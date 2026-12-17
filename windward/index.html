@@ -159,6 +159,8 @@ header .btns{display:flex;gap:8px;align-items:center}
     <canvas id="polarC" width="150" height="130" aria-label="Polar diagram"></canvas>
   </div>
   <div class="hud" id="board" hidden></div>
+  <div class="hud" id="pbar" role="button" aria-label="Ship status: tap for details"><b id="pbSpd">0.0</b><small>kn</small><span id="pbHull"></span><span id="pbGold"></span><span id="pbNext"></span></div>
+  <div id="helmDrag" aria-label="Helm: drag left or right to steer" role="slider"><div class="trk"><span>◀</span><i id="hdLbl">Amidships</i><span>▶</span></div><div class="knob"></div></div>
   <div id="wheel" aria-label="Ship's wheel: drag to steer" role="slider"><svg viewBox="-100 -100 200 200" aria-hidden="true">
     <defs><radialGradient id="whW" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#9a6433"/><stop offset=".6" stop-color="#6b4020"/><stop offset="1" stop-color="#3e230f"/></radialGradient>
       <radialGradient id="whB" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#d9a441"/><stop offset="1" stop-color="#7a5517"/></radialGradient></defs>
@@ -226,6 +228,7 @@ summary{font-weight:700;font-size:16px;min-height:44px;display:flex;align-items:
   <p class="note" style="margin-top:6px">In 3D views, drag on the water to look around; double-tap to reset.</p>
   <h3>Conditions</h3>
   <select id="preset" aria-label="Conditions"><option>Light sea breeze</option><option selected>Moderate</option><option>Fresh and gusty</option><option>Squally</option><option>Fog</option></select>
+  <div id="helmOpt" hidden><h3>Helm</h3><div class="seg" id="helmSeg" style="grid-template-columns:1fr 1fr"><button data-h="wheel">Ship's wheel</button><button data-h="drag">Drag left / right</button></div><p class="note" style="margin-top:6px">Drag: put your thumb anywhere bottom left and slide it sideways. Let go and she comes back amidships.</p></div>
   <h3>Display and assists</h3>
   <div class="sl"><label for="c_zoom">Zoom<span id="v_zoom">1×</span></label><input type="range" id="c_zoom" min=".5" max="2" step=".05" value="1"></div>
   <label class="tg"><input type="checkbox" id="o_auto"> Auto-trim the sheet (easier on a phone)</label>
@@ -384,64 +387,70 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 @media (max-width:700px),(max-height:500px){#lesson{bottom:auto;top:calc(104px + var(--st));font-size:13px;padding:10px 12px}#lesson p{margin:4px 0 6px}#ump{top:calc(120px + var(--st))}#count.seq{font-size:13px}#count.seq b{font-size:34px}}
 </style>
 <style id="bsPhone">
-/* Broadside on phones: slim top strip, sea kept clear, thumb-zone controls.
-   Left thumb = wheel (+ fleet orders above it). Right thumb = guns and sails:
-   fire port | fire starboard at the bottom, bow guns + board above, sheets up the right edge. */
-@media (max-width:700px),(max-height:500px){
- :root[data-game=broadside] #fab,:root[data-game=broadside] #fab2,:root[data-game=broadside] #fab3{width:40px;height:40px;font-size:18px}
- :root[data-game=broadside] #fab2{top:calc(50px + var(--st))}:root[data-game=broadside] #fab3{top:calc(94px + var(--st))}
- :root[data-game=broadside] #ammoBtn,:root[data-game=broadside] #pumpBtn,:root[data-game=broadside] #stunBtn,:root[data-game=broadside] #chaseBtn,:root[data-game=broadside] #trim{display:none!important}
- :root[data-game=broadside] #stats{top:calc(6px + var(--st));left:calc(52px + var(--sl));right:calc(78px + var(--sr));width:auto;min-height:0;padding:4px 10px;gap:0 8px;border-width:2px}
- :root[data-game=broadside] #stats .big{font-size:26px;line-height:1}:root[data-game=broadside] #stats .big small{font-size:12px}
- :root[data-game=broadside] #mini{font-size:12px}
- :root[data-game=broadside] #raceLbl{font-size:12px}:root[data-game=broadside] #race b{font-size:16px}
- :root[data-game=broadside] #inst{top:calc(6px + var(--st));right:calc(6px + var(--sr));padding:2px}
- :root[data-game=broadside] #compass{width:64px!important;height:64px!important}
- :root[data-game=broadside] #board{top:calc(74px + var(--st));left:calc(52px + var(--sl));right:auto;bottom:auto;width:auto;max-width:calc(100% - 140px);padding:3px 10px;font-size:12px;border-width:2px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
- :root[data-game=broadside] #board b{font-size:14px;white-space:nowrap}
- :root[data-game=broadside] #board:not(.exp) .lb{display:none}:root[data-game=broadside] #board:not(.exp) .lb.hl{display:flex;margin:0}
- :root[data-game=broadside] #board.exp{display:block;max-width:220px}
- :root[data-game=broadside] #toast{top:calc(104px + var(--st));left:calc(52px + var(--sl));right:auto;transform:translateY(-8px);font-size:13px;line-height:1.3;padding:5px 10px;max-width:calc(100% - 60px - var(--sl) - var(--sr));width:max-content}
- :root[data-game=broadside] #toast.show{transform:none}
- :root[data-game=broadside] #lead{bottom:auto;top:calc(150px + var(--st));font-size:12px;padding:4px 10px;max-width:calc(100% - 24px)}
- :root[data-game=broadside] #lead span{font-size:11px}
- :root[data-game=broadside] #ropes{top:calc(104px + var(--st));left:calc(52px + var(--sl));right:calc(6px + var(--sr));transform:none;width:auto;min-width:0;padding:8px 12px;font-size:12.5px;line-height:1.3}
- :root[data-game=broadside] #ropes h3,:root[data-game=broadside] #ropes h2{font-size:20px;margin:2px 0}
- :root[data-game=broadside] #rpD{font-size:12.5px;margin:4px 0}
- :root[data-game=broadside] #pausedTag{font-size:28px}
- :root[data-game=broadside] #wheel{width:132px;height:132px;left:calc(6px + var(--sl));bottom:calc(6px + var(--sb))}
- :root[data-game=broadside] #touch{padding:0}
- :root[data-game=broadside] #touch button{position:absolute!important;pointer-events:auto;margin:0;line-height:1.05}
- :root[data-game=broadside] #tr{display:contents}
- /* bottom row: big guns, port on the left, starboard on the right */
- :root[data-game=broadside] #touch #tKite{right:calc(90px + var(--sr));bottom:calc(10px + var(--sb));width:76px;height:76px;font-size:17px}
- :root[data-game=broadside] #touch #tStbd{right:calc(8px + var(--sr));bottom:calc(10px + var(--sb));width:76px;height:76px;font-size:17px}
- /* sheets up the right edge: in above, out below */
- :root[data-game=broadside] #touch [data-k=up]{right:calc(8px + var(--sr));bottom:calc(152px + var(--sb));width:56px;height:56px;font-size:13px}
- :root[data-game=broadside] #touch [data-k=down]{right:calc(8px + var(--sr));bottom:calc(92px + var(--sb));width:56px;height:56px;font-size:13px}
- /* second row: bow guns over port, board beside them */
- :root[data-game=broadside] #touch #tChase{right:calc(100px + var(--sr));bottom:calc(92px + var(--sb));width:58px;height:58px;font-size:13px}
- :root[data-game=broadside] #touch #tBoard{right:calc(166px + var(--sr));bottom:calc(62px + var(--sb));width:62px;height:62px;font-size:15px}
- /* third row, smaller: stun'sls, ammo, pumps (pumps only when leaking) */
- :root[data-game=broadside] #touch #tStun{right:calc(72px + var(--sr));bottom:calc(158px + var(--sb));width:48px;height:48px;font-size:11px}
- :root[data-game=broadside] #touch #tAmmo{right:calc(126px + var(--sr));bottom:calc(158px + var(--sb));width:48px;height:48px;font-size:12px}
- :root[data-game=broadside] #touch #tPump{right:calc(180px + var(--sr));bottom:calc(134px + var(--sb));width:48px;height:48px;font-size:12px}
- /* fleet orders sit over the wheel for the left thumb */
- :root[data-game=broadside] #touch #tFleet{left:calc(8px + var(--sl));right:auto;bottom:calc(146px + var(--sb));width:48px;height:48px;font-size:11px}
- :root[data-game=broadside] #touch #tCmd{left:calc(62px + var(--sl));right:auto;bottom:calc(146px + var(--sb));width:48px;height:48px;font-size:11px}
- :root[data-game=broadside] #touch #tRw{display:none}
- :root[data-game=broadside] #melee{bottom:auto;top:calc(104px + var(--st));left:calc(52px + var(--sl));right:calc(6px + var(--sr));transform:none;width:auto;max-width:none}
-}
-@media (max-height:500px){
- :root[data-game=broadside] #stats{right:auto;width:min(420px,52vw)}
- :root[data-game=broadside] #board{top:calc(6px + var(--st));left:auto;right:calc(78px + var(--sr));max-width:200px}
- :root[data-game=broadside] #toast{top:calc(60px + var(--st));left:calc(52px + var(--sl))}
- :root[data-game=broadside] #lead{top:calc(100px + var(--st));left:auto;right:calc(78px + var(--sr));transform:none;max-width:44vw}
- :root[data-game=broadside] #ropes{top:calc(56px + var(--st));width:min(460px,56vw);left:auto;right:calc(78px + var(--sr));transform:none}
- :root[data-game=broadside] #wheel{width:118px;height:118px}
- :root[data-game=broadside] #touch #tFleet{left:calc(130px + var(--sl));bottom:calc(10px + var(--sb))}
- :root[data-game=broadside] #touch #tCmd{left:calc(130px + var(--sl));bottom:calc(64px + var(--sb))}
- :root[data-game=broadside] #melee{top:calc(56px + var(--st));left:calc(52px + var(--sl));right:auto;width:min(460px,56vw)}
+/* desktop/iPad: the phone-only pieces stay hidden */
+#pbar,#helmDrag{display:none}
+:root[data-game=broadside][data-helm=drag] #wheel{display:none}
+:root[data-game=broadside][data-helm=drag] #helmDrag{display:block;position:absolute;left:calc(12px + var(--sl));bottom:calc(10px + var(--sb));width:230px;height:120px;z-index:3;touch-action:none}
+:root[data-game=broadside] body.inmenu #helmDrag{display:none}
+#helmDrag .trk{position:absolute;left:0;right:0;bottom:0;height:60px;border-radius:30px;background:linear-gradient(#6b4420,#3f240f);border:3px solid #2e1b0c;box-shadow:0 0 0 2px #d9a441,0 8px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#f3dfb0;font:600 18px Georgia,serif}
+#helmDrag .trk i{font:700 11px Georgia,serif;font-style:normal;letter-spacing:.04em;color:#e8c77a;opacity:.85}
+#helmDrag .knob{position:absolute;left:50%;bottom:4px;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#d9a441 45%,#8a5a1a);box-shadow:0 3px 8px rgba(0,0,0,.5);pointer-events:none}
+#helmDrag.on .knob{box-shadow:0 0 0 4px rgba(255,220,140,.45),0 3px 8px rgba(0,0,0,.5)}
+#helmDrag.on .trk{box-shadow:0 0 0 2px #ffe08a,0 8px 18px rgba(0,0,0,.45)}
+/* ---- phone mode: an iPhone or any small touch screen ---- */
+:root[data-phone][data-game=broadside] #stats,:root[data-phone][data-game=broadside] #board,:root[data-phone][data-game=broadside] #fab2{display:none!important}
+:root[data-phone][data-game=broadside][data-hudx] #stats{display:grid!important;top:calc(48px + var(--st));left:calc(6px + var(--sl));right:calc(6px + var(--sr));width:auto;padding:6px 10px;font-size:12px}
+:root[data-phone][data-game=broadside][data-hudx] #board{display:block!important;top:auto;bottom:calc(330px + var(--sb));left:calc(6px + var(--sl));right:auto;max-width:220px;font-size:12px;padding:6px 10px}
+:root[data-phone][data-game=broadside] #ammoBtn,:root[data-phone][data-game=broadside] #pumpBtn,:root[data-phone][data-game=broadside] #stunBtn,:root[data-phone][data-game=broadside] #chaseBtn,:root[data-phone][data-game=broadside] #trim,:root[data-phone][data-game=broadside] #inst .key,:root[data-phone][data-game=broadside] #polarC{display:none!important}
+:root[data-phone][data-game=broadside] #fab{top:calc(6px + var(--st));left:calc(6px + var(--sl));width:36px;height:36px;font-size:16px}
+:root[data-phone][data-game=broadside] #fab3{top:calc(6px + var(--st));right:calc(58px + var(--sr));left:auto;width:36px;height:36px}
+:root[data-phone][data-game=broadside] #fab3 svg{width:18px;height:18px}
+:root[data-phone][data-game=broadside] #pbar{display:flex;position:absolute;top:calc(6px + var(--st));left:calc(48px + var(--sl));right:calc(98px + var(--sr));height:36px;align-items:baseline;gap:8px;padding:0 10px;box-sizing:border-box;border-radius:10px;background:linear-gradient(#5b3719,#3f240f);border:2px solid #2e1b0c;box-shadow:0 0 0 1.5px #d9a441,0 4px 10px rgba(0,0,0,.4);color:#f3dfb0;font:600 12px 'IM Fell English',Georgia,serif;white-space:nowrap;overflow:hidden;cursor:pointer;line-height:32px;z-index:4}
+:root[data-phone][data-game=broadside] #pbar b{font:700 20px 'UnifrakturCook','IM Fell English',Georgia,serif;color:#ffd770}
+:root[data-phone][data-game=broadside] #pbar small{margin-left:-6px;opacity:.8}
+:root[data-phone][data-game=broadside] #pbar span:empty{display:none}
+:root[data-phone][data-game=broadside] #pbNext{overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:.9}
+:root[data-phone][data-game=broadside][data-hudx] #pbar{box-shadow:0 0 0 2px #ffe08a,0 4px 10px rgba(0,0,0,.4)}
+:root[data-phone][data-game=broadside] #inst{top:calc(2px + var(--st));right:calc(4px + var(--sr));padding:0;background:none;border:0;box-shadow:none}
+:root[data-phone][data-game=broadside] #compass{width:50px!important;height:50px!important;border-radius:50%;background:radial-gradient(#4a2c12,#2e1b0c);box-shadow:0 0 0 1.5px #d9a441,0 3px 8px rgba(0,0,0,.45)}
+:root[data-phone][data-game=broadside] #toast{top:calc(78px + var(--st));left:50%;right:auto;transform:translate(-50%,-6px);font-size:12px;line-height:1.3;padding:4px 10px;max-width:calc(100% - 20px);width:max-content}
+:root[data-phone][data-game=broadside] #toast.show{transform:translate(-50%,0)}
+:root[data-phone][data-game=broadside] #lead{top:calc(48px + var(--st));bottom:auto;left:50%;right:auto;transform:translateX(-50%);font-size:12px;line-height:1.2;padding:3px 10px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:14px}
+:root[data-phone][data-game=broadside] #lead span{font-size:11px;opacity:.85}:root[data-phone][data-game=broadside] #lead em{font-style:normal;font-weight:700;display:inline;margin:0}
+:root[data-phone][data-game=broadside] #ropes{top:calc(48px + var(--st));left:calc(6px + var(--sl));right:calc(6px + var(--sr));transform:none;width:auto;min-width:0;padding:6px 10px;font-size:12px;line-height:1.25}
+:root[data-phone][data-game=broadside] #ropes h3,:root[data-phone][data-game=broadside] #ropes h2{font-size:17px;margin:1px 0}
+:root[data-phone][data-game=broadside] #rpD{font-size:12px;margin:3px 0}
+:root[data-phone][data-game=broadside] #melee{bottom:auto;top:calc(48px + var(--st));left:calc(6px + var(--sl));right:calc(6px + var(--sr));transform:none;width:auto;max-width:none}
+:root[data-phone][data-game=broadside] #pausedTag{font-size:26px}
+:root[data-phone][data-game=broadside] #wheel{width:120px;height:120px;left:calc(6px + var(--sl));bottom:calc(6px + var(--sb))}
+:root[data-phone][data-game=broadside][data-helm=drag] #helmDrag{left:calc(8px + var(--sl));bottom:calc(10px + var(--sb));width:min(42vw,170px);height:110px}
+:root[data-phone][data-game=broadside] #touch{padding:0}
+:root[data-phone][data-game=broadside] #touch button{position:absolute!important;pointer-events:auto;margin:0;line-height:1.05}
+:root[data-phone][data-game=broadside] #tr{display:contents}
+:root[data-phone][data-game=broadside] #touch #tKite{right:calc(90px + var(--sr));bottom:calc(10px + var(--sb));width:76px;height:76px;font-size:17px}
+:root[data-phone][data-game=broadside] #touch #tStbd{right:calc(8px + var(--sr));bottom:calc(10px + var(--sb));width:76px;height:76px;font-size:17px}
+:root[data-phone][data-game=broadside] #touch [data-k=up]{right:calc(8px + var(--sr));bottom:calc(152px + var(--sb));width:56px;height:56px;font-size:13px}
+:root[data-phone][data-game=broadside] #touch [data-k=down]{right:calc(8px + var(--sr));bottom:calc(92px + var(--sb));width:56px;height:56px;font-size:13px}
+:root[data-phone][data-game=broadside] #touch #tChase{right:calc(100px + var(--sr));bottom:calc(92px + var(--sb));width:58px;height:58px;font-size:13px}
+:root[data-phone][data-game=broadside] #touch #tBoard{right:calc(162px + var(--sr));bottom:calc(66px + var(--sb));width:60px;height:60px;font-size:14px}
+:root[data-phone][data-game=broadside] #touch #tStun{right:calc(72px + var(--sr));bottom:calc(158px + var(--sb));width:48px;height:48px;font-size:11px}
+:root[data-phone][data-game=broadside] #touch #tAmmo{right:calc(126px + var(--sr));bottom:calc(158px + var(--sb));width:48px;height:48px;font-size:12px}
+:root[data-phone][data-game=broadside] #touch #tPump{right:calc(180px + var(--sr));bottom:calc(134px + var(--sb));width:48px;height:48px;font-size:12px}
+:root[data-phone][data-game=broadside] #touch #tFleet{left:calc(8px + var(--sl));right:auto;bottom:calc(134px + var(--sb));width:46px;height:46px;font-size:11px}
+:root[data-phone][data-game=broadside] #touch #tCmd{left:calc(60px + var(--sl));right:auto;bottom:calc(134px + var(--sb));width:46px;height:46px;font-size:11px}
+:root[data-phone][data-game=broadside] #touch #tRw{display:none}
+@media (orientation:landscape){
+ :root[data-phone][data-game=broadside] #pbar{right:auto;width:min(440px,calc(100% - 210px))}
+ :root[data-phone][data-game=broadside] #fab3{right:calc(58px + var(--sr))}
+ :root[data-phone][data-game=broadside] #lead{top:calc(46px + var(--st));left:calc(48px + var(--sl));transform:none;max-width:52vw}
+ :root[data-phone][data-game=broadside] #toast{top:calc(46px + var(--st))}
+ :root[data-phone][data-game=broadside] #ropes,:root[data-phone][data-game=broadside] #melee{top:calc(46px + var(--st));left:auto;right:calc(6px + var(--sr));width:min(440px,54vw)}
+ :root[data-phone][data-game=broadside] #wheel{width:110px;height:110px}
+ :root[data-phone][data-game=broadside][data-helm=drag] #helmDrag{width:180px;height:90px}
+ :root[data-phone][data-game=broadside] #touch #tFleet{left:calc(196px + var(--sl));bottom:calc(10px + var(--sb))}
+ :root[data-phone][data-game=broadside] #touch #tCmd{left:calc(196px + var(--sl));bottom:calc(62px + var(--sb))}
+ :root[data-phone][data-game=broadside][data-hudx] #stats{right:auto;width:min(440px,60vw)}
+ :root[data-phone][data-game=broadside][data-hudx] #board{bottom:auto;top:calc(48px + var(--st));left:auto;right:calc(6px + var(--sr))}
 }
 </style>
 
@@ -643,6 +652,10 @@ const cc=$('compass'),ccx=cc.getContext('2d'),pc=$('polarC'),pcx=pc.getContext('
 const fogC=document.createElement('canvas'),fx=fogC.getContext('2d');
 let Wd=createWorld(7),boats=[],S=null,paused=false,started=false,mode='fleet',course=null,HOLD=false,VOY=false;
 const SMALL=matchMedia('(max-width:700px),(max-height:500px)'),TAB=matchMedia('(hover:none) and (pointer:coarse)'),LOG=()=>SMALL.matches||TAB.matches;
+// phone mode: slim HUD, wider chase camera, choice of helm. On for iPhones, or any small touch screen
+const isPhone=()=>/iPhone|iPod/.test(navigator.userAgent)||SMALL.matches&&matchMedia('(pointer:coarse)').matches;
+function phoneSync(){document.documentElement.toggleAttribute('data-phone',isPhone())}phoneSync();addEventListener('resize',phoneSync);
+const PHONE=()=>document.documentElement.hasAttribute('data-phone');
 const K={},O={lay:true,vec:false,opt:false,puff:false,polar:true,auto:false,zoom:1,streaks:true};
 const GAME=document.documentElement.dataset.game==='broadside'?'broadside':'windward',BS=GAME==='broadside';   // one source, two games: Windward (racing) and Broadside (pirates)
 const WAR={cutter:1,sloop:1,ship:1,ghost:1},SQ={ship:1,ghost:1},BKEY=BS?'bs_boat':'ww_boat';   // Broadside ships; SQ = full-rigged models
@@ -2267,8 +2280,9 @@ function camUpdate(rt,dt){const c=T3.cam,b=S,k=CAMS[b.type]||1,vw=S.attract&&men
   if(vw==='helm'){c.fov=72;const o=T3.boatObj.get(b);if(o){o.grp.updateMatrixWorld();const hp=HELM[b.type]||HELM.yacht,p=V3(...hp);p.x+=camSide*(HSIDE[b.type]||HSIDE.yacht);o.inner.localToWorld(p);c.position.copy(p);
     const tg=V3(Math.sin(dYaw)*30*k,hp[1]-1.4-dH*8,-Math.cos(dYaw)*30*k);o.inner.localToWorld(tg);c.lookAt(tg)}}
   else{c.fov=vw==='high'?50:58;let yaw=camYaw+dYaw,dist=22*k,ht=6.5*k;if(vw==='high'){dist=58*k;ht=36*k}else if(vw==='orbit'){yaw=rt*.07+dYaw;dist=30*k;ht=8*k}
+    const pk=PHONE()?(innerHeight>innerWidth?2:1.3):1,pz=vw==='high'?1+(pk-1)*.35:pk;dist*=pz;ht*=pz;if(pk>1.5)c.fov+=6;
     ht=Math.max(1.8,ht*(1+dH));const fx=Math.sin(yaw),fz=-Math.cos(yaw),cxp=b.x-fx*dist,czp=b.y-fz*dist;
-    c.position.set(cxp,Math.max(ht,waveAt(T3.WV,cxp,czp,rt)+1.2),czp);let lx=b.x+fx*(vw==='orbit'?0:9*k),lz=b.y+fz*(vw==='orbit'?0:9*k);
+    c.position.set(cxp,Math.max(ht,waveAt(T3.WV,cxp,czp,rt)+1.2),czp);let lx=b.x+fx*(vw==='orbit'?0:9*k*pz*(pk>1.5?1.6:1)),lz=b.y+fz*(vw==='orbit'?0:9*k*pz*(pk>1.5?1.6:1));
     if(b.attract&&menuOpen()&&innerWidth>1000){const dx=b.x-cxp,dz=b.y-czp,dl=Math.hypot(dx,dz)||1,off=dl*.42;lx+=dz/dl*off;lz-=dx/dl*off}c.lookAt(lx,2.2*k,lz)}
   const cO=window.__camO;if(cO){const fx=Math.sin(b.h),fz=-Math.cos(b.h),rx=Math.cos(b.h),rz=Math.sin(b.h),P=(a,u,r)=>[b.x+fx*a+rx*r,u,b.y+fz*a+rz*r];c.position.set(...P(cO.p[2],cO.p[1],cO.p[0]));c.lookAt(...P(cO.l[2],cO.l[1],cO.l[0]))}
   c.updateProjectionMatrix()}
@@ -2645,8 +2659,8 @@ function rain2D(rt){if(envP.rain>.03){const n=Math.round(envP.rain*320),wx=-Math
 function setView(v){if(v!=='top'&&!init3D()){toast('3D view needs WebGL, which this device does not offer');v='top'}view=v;try{localStorage.setItem('ww_view',v)}catch(e){}
   g3c.style.display=v==='top'?'none':'block';glc.style.display=v==='top'?'block':'none';dYaw=0;dH=0;camYaw=null;if(S)cam={x:S.x,y:S.y};
   for(const b of document.querySelectorAll('#viewSeg button'))b.classList.toggle('on',b.dataset.v===v);$('viewTop').textContent='View: '+VIEWS[v]}
-{let dr=null;stage.addEventListener('pointerdown',e=>{if(dr||e.target.tagName!=='CANVAS'||e.target.closest('button,.hud,#touch,#wheel'))return;dr={x:e.clientX,y:e.clientY,id:e.pointerId}});
- addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id||view==='top'||WH.drag)return;dYaw-=(e.clientX-dr.x)*.006;dH=clamp(dH+(e.clientY-dr.y)*.004,-.75,3);dr={x:e.clientX,y:e.clientY}});
+{let dr=null;stage.addEventListener('pointerdown',e=>{if(dr||e.target.tagName!=='CANVAS'||e.target.closest('button,.hud,#touch,#wheel,#helmDrag'))return;dr={x:e.clientX,y:e.clientY,id:e.pointerId}});
+ addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id||view==='top'||WH.drag)return;dYaw-=(e.clientX-dr.x)*.006;dH=clamp(dH+(e.clientY-dr.y)*.004,-.75,3);dr.x=e.clientX;dr.y=e.clientY});
  addEventListener('pointerup',e=>{if(dr&&e.pointerId===dr.id)dr=null});addEventListener('pointercancel',e=>{if(dr&&e.pointerId===dr.id)dr=null});stage.addEventListener('dblclick',()=>{dYaw=0;dH=0})}
 
 for(const b of document.querySelectorAll('#viewSeg button'))b.onclick=()=>{setView(b.dataset.v);if(SMALL.matches)setPanel(false)};
@@ -3045,9 +3059,9 @@ function leadTick(rd){const el=$('lead');if(!el)return;if(!PI||!S||S.sunk||mode!
   else if(aUnder<=0){lvl=2;msg=(ah.r&&ah.r.type==='reef'?'Reef ahead':'Shoal water ahead')+', '+secs+' s off'}
   else if(under<1.5||aUnder<1.2){lvl=2;msg='Shoaling fast!'}
   else if(kd<dr+7)lvl=1;
-  const show=lvl>0||PI.tut&&PI.tut.lead;LEAD.t-=rd;
+  const show=(PHONE()?lvl>1:lvl>0)||PI.tut&&PI.tut.lead;LEAD.t-=rd;
   if(show){const call=leadCall(kd);if(call!==LEAD.call&&(LEAD.t<=0||kd<dr+2.5)){LEAD.call=call;LEAD.t=2*ts;if(lvl>=1)SND.beep(lvl>=2)}
-    const txt=`<b>⚓ Leadsman:</b> “${LEAD.call||call}” <span>${kd>50?'deep water':Math.round(kd*10)/10+' m'} · she draws ${dr.toFixed(1)} m</span>${msg?'<em>'+msg+'</em>':''}`;if(txt!==LEAD.html){LEAD.html=txt;el.innerHTML=txt}
+    const txt=PHONE()?`⚓ ${kd>50?'Deep':Math.round(kd*10)/10+' m'} <span>(draws ${dr.toFixed(1)})</span>${msg?' · <em>'+msg+'</em>':''}`:`<b>⚓ Leadsman:</b> “${LEAD.call||call}” <span>${kd>50?'deep water':Math.round(kd*10)/10+' m'} · she draws ${dr.toFixed(1)} m</span>${msg?'<em>'+msg+'</em>':''}`;if(txt!==LEAD.html){LEAD.html=txt;el.innerHTML=txt}
     el.className='l'+lvl;if(el.hidden)el.hidden=false}else if(!el.hidden)el.hidden=true;
   if(lvl===3&&!(S.stuck>0)&&Wd.t>LEAD.warnT){LEAD.warnT=Wd.t+20;toast(msg);SND.horn(.25,520)}}
 const LEAD={call:'',t:0,html:'',warnT:0};
@@ -3205,6 +3219,21 @@ if(BS){const wh=$('wheel'),ang=e=>{const r=wh.getBoundingClientRect();return Mat
   wh.addEventListener('pointerdown',e=>{e.stopPropagation();try{wh.setPointerCapture(e.pointerId)}catch(err){}WH.drag={p:ang(e),a:WH.a};wh.classList.add('grab');e.preventDefault()});
   wh.addEventListener('pointermove',e=>{if(!WH.drag)return;const q=ang(e);let d=q-WH.drag.p;d=((d+540)%360)-180;WH.drag.p=q;WH.drag.a=clamp(WH.drag.a+d,-360,360);WH.a=WH.drag.a});
   const up=()=>{WH.drag=null;wh.classList.remove('grab')};wh.addEventListener('pointerup',up);wh.addEventListener('pointercancel',up);wh.addEventListener('lostpointercapture',up);wh.addEventListener('dblclick',()=>{WH.a=0})}
+// drag helm: thumb anywhere in the bottom-left zone, slide sideways; 70 px is hard over, let go and she eases amidships
+let HELMT='wheel';
+if(BS){const hd=$('helmDrag');let id=null,x0=0;
+  hd.addEventListener('pointerdown',e=>{if(id!==null)return;e.preventDefault();e.stopPropagation();id=e.pointerId;x0=e.clientX-WH.a/360*70;try{hd.setPointerCapture(id)}catch(_){}hd.classList.add('on');WH.drag={stick:1}});
+  hd.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let d=(e.clientX-x0)/70;if(Math.abs(d)>1){x0+=(Math.abs(d)-1)*70*Math.sign(d);d=Math.sign(d)}WH.a=clamp(d,-1,1)*360});
+  const hup=e=>{if(e.pointerId!==id)return;id=null;hd.classList.remove('on');WH.drag=null};['pointerup','pointercancel','lostpointercapture'].forEach(n=>hd.addEventListener(n,hup));
+  const setHelm=h=>{HELMT=h==='drag'?'drag':'wheel';document.documentElement.dataset.helm=HELMT;WH.drag=null;for(const b of document.querySelectorAll('#helmSeg button'))b.classList.toggle('on',b.dataset.h===HELMT)};
+  let h0=null;try{h0=localStorage.getItem('bs_helm')}catch(e){}setHelm(h0||(isPhone()?'drag':'wheel'));$('helmOpt').hidden=false;
+  for(const b of document.querySelectorAll('#helmSeg button'))b.onclick=()=>{setHelm(b.dataset.h);try{localStorage.setItem('bs_helm',HELMT)}catch(e){}};
+  // phone status bar: speed, hull, gold, next target in one line; tap it for the full panels
+  $('pbar').onclick=()=>document.documentElement.toggleAttribute('data-hudx');
+  setInterval(()=>{if(!PHONE()||!S)return;const w=(id,t)=>{const el=$(id);if(el.textContent!==t)el.textContent=t};
+    w('pbSpd',$('spd').textContent);w('pbHull',mode==='pirate'?'Hull '+Math.max(0,Math.round(S.hull||0))+'%':'');
+    w('pbGold',mode==='pirate'?$('timer').textContent:'');const bt=$('board').querySelector('b'),sq=bt&&/squadron (\d+ of \d+)/.exec(bt.textContent);
+    w('pbNext',(sq?'Sqn '+sq[1]+' · ':'')+$('raceLbl').textContent.replace('Nearest: ','▸ '))},250)}
 function pirateTarget(){if(!PI)return null;let best=null,bd=1e9;for(const t of PI.tre){if(t.got)continue;const d=dist(t,S);if(d<bd){bd=d;best={x:t.x,y:t.y,n:LOOT[t.t].n}}}
   if(!best)for(const f of PI.forts){if(f.dead)continue;const d=dist(f,S);if(d<bd){bd=d;best={x:f.x,y:f.y,n:'Fort'}}}
   if(!best)for(const b of boats){if(!b.navy||b.sunk)continue;const d=dist(b,S);if(d<bd){bd=d;best={x:b.x,y:b.y,n:b.name}}}return best}
@@ -3568,7 +3597,7 @@ function tickHook(rd,dt){
   for(const b of boats){if(b.sunk||!(b.dmg>.3)||dist(b,S)>600)continue;b.smk=(b.smk||0)+rd*(3+b.dmg*6);while(b.smk>1){b.smk--;gunSmoke.push({x:b.x+(Math.random()-.5)*8,y:b.y+(Math.random()-.5)*8,z:6,vx:0,vy:0,r:1.6,a:0,l:5,dark:true})}}
   let n=0;for(const p of spray){p.a+=rd;p.x+=p.vx*rd;p.y+=p.vy*rd;p.vz-=14*rd;p.z+=p.vz*rd;if(p.z<0)p.a=p.l;if(p.a<p.l)spray[n++]=p}spray.length=n;
   n=0;for(const f of flashes){f.a+=rd;if(f.a<f.l)flashes[n++]=f}flashes.length=n}
-function frameHook(rd){if(BS){const r=$('whRot');if(r)r.setAttribute('transform','rotate('+WH.a.toFixed(1)+')');const l=$('whLbl'),a=Math.round(WH.a/360*35),t=Math.abs(a)<2?'Amidships':(a<0?'Port ':'Starboard ')+Math.abs(a)+'°';if(l.textContent!==t)l.textContent=t}SND.update();if(umpT>0){umpT-=rd;if(umpT<=0)$('ump').classList.remove('show')}if(GHO.g)ghostPos();$('rwTag').style.display=RW.held&&rewindOK()?'block':'none'}
+function frameHook(rd){if(BS){const r=$('whRot');if(r)r.setAttribute('transform','rotate('+WH.a.toFixed(1)+')');if(HELMT==='drag'){const kn=$('helmDrag').lastChild,tx='translateX('+(WH.a/360*70).toFixed(1)+'px)';if(kn.style.transform!==tx)kn.style.transform=tx;const a2=Math.round(WH.a/360*35),t2=Math.abs(a2)<2?'Amidships':(a2<0?'Port ':'Stbd ')+Math.abs(a2)+'°',hl=$('hdLbl');if(hl.textContent!==t2)hl.textContent=t2}const l=$('whLbl'),a=Math.round(WH.a/360*35),t=Math.abs(a)<2?'Amidships':(a<0?'Port ':'Starboard ')+Math.abs(a)+'°';if(l.textContent!==t)l.textContent=t}SND.update();if(umpT>0){umpT-=rd;if(umpT<=0)$('ump').classList.remove('show')}if(GHO.g)ghostPos();$('rwTag').style.display=RW.held&&rewindOK()?'block':'none'}
 
 /* ===== Time of day ===== */
 const TODS={day:{el:38,az:-140,sun:[1,.94,.86],si:1,disc:1,top:[1,1,1],hor:[1,1,1],L:1,n:0,ov:null},
