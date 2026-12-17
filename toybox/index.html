@@ -189,6 +189,9 @@ button:active{transform:scale(.97)}
 #fail p{margin:6px 0 10px;font-weight:600;font-size:14px;word-break:break-word}#fail button{color:#fff;background:#ff5b45;border-color:#ff5b45;width:100%}
 
 </style>
+<!-- home-screen web app fix: keep the page pinned so taps land where the buttons are -->
+<style>html,body{overflow:hidden;overscroll-behavior:none}</style>
+<script>(function(){var sa=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);if(!sa)return;function fix(){if(window.scrollX||window.scrollY)window.scrollTo(0,0);}['load','pageshow','resize','orientationchange','focusout','visibilitychange'].forEach(function(e){addEventListener(e,function(){fix();setTimeout(fix,250);setTimeout(fix,1000);});});if(window.visualViewport){visualViewport.addEventListener('resize',fix);visualViewport.addEventListener('scroll',fix);}})();</script>
 </head>
 <body>
 <canvas id="view" aria-label="Race view"></canvas>

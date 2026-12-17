@@ -27,6 +27,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 button.solid{background:var(--coral);border-color:var(--coral);color:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<!-- home-screen web app fix: keep the page pinned so taps land where the buttons are -->
+<style>html,body{overflow:hidden;overscroll-behavior:none}</style>
+<script>(function(){var sa=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);if(!sa)return;function fix(){if(window.scrollX||window.scrollY)window.scrollTo(0,0);}['load','pageshow','resize','orientationchange','focusout','visibilitychange'].forEach(function(e){addEventListener(e,function(){fix();setTimeout(fix,250);setTimeout(fix,1000);});});if(window.visualViewport){visualViewport.addEventListener('resize',fix);visualViewport.addEventListener('scroll',fix);}})();</script>
 </head>
 <body>
 <style>
