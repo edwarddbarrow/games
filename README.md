@@ -7,6 +7,7 @@ Live at https://edwarddbarrow.github.io/games/ (GitHub Pages from `main`, root).
 | `windward/` | Windward (sailing) - publish the iPad build (Windward-iPad.html) |
 | `broadside/` | Broadside (pirates) |
 | `toybox/` | Toybox Turbo (kart racer) |
+| `paperskies/` | Paper Skies (paper plane folding and flying) |
 
 ## Publishing an update
 
