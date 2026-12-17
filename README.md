@@ -1,0 +1,20 @@
+# Games
+
+Live at https://edwarddbarrow.github.io/games/ (GitHub Pages from `main`, root).
+
+| Folder | Game |
+|---|---|
+| `windward/` | Windward (sailing) - publish the iPad build (Windward-iPad.html) |
+| `broadside/` | Broadside (pirates) |
+| `toybox/` | Toybox Turbo (kart racer) |
+
+## Publishing an update
+
+Always publish through `publish.py`, never by copying files in by hand. It adds the
+home-screen icon and the fix that keeps taps working when a game is added to an iPad
+Home Screen with "Open as Web App" on.
+
+    python3 publish.py <folder> <path/to/build.html>
+    git add -A && git commit -m "Update <game>" && git push
+
+A new game: pick a new folder name, run the same command, then add a card for it to `index.html`.
