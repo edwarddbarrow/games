@@ -2462,34 +2462,34 @@ var TRACKS = {
     theme: { sky: '#7fb3de', fog: '#e9cfa6', sun: '#fff1d6', sunIntensity: 2.7, ambient: '#ffe9cc', ambientIntensity: 0.95, hemiGround: '#b0805a', fogNear: 500, fogFar: 3600 },
     // [x, z, elevation, half-width, kind, opts]
     ctrl: [
-      [0, 320, 0, 20, 'arena'],
-      [0, 0, 0, 20, 'arena', { start: true }],
-      [0, -360, 0, 22, 'open'],
-      [40, -800, 3, 26, 'open'],
-      [250, -1200, 6, 26, 'open'],
-      [650, -1420, 10, 26, 'open'],
-      [1100, -1380, 16, 24, 'open'],
-      [1450, -1150, 20, 20, 'canyon'],
-      [1560, -820, 22, 18, 'canyon'],
-      [1300, -560, 20, 18, 'canyon'],
-      [1560, -300, 18, 18, 'canyon'],
-      [1600, -60, 18, 17, 'ramp', { rampH: 5.5 }],
-      [1590, 170, 18, 17, 'gap'],
-      [1565, 265, 13, 17, 'canyon'],
-      [1450, 520, 8, 16, 'cave'],
-      [1250, 700, 4, 15, 'cave'],
-      [1000, 720, 2, 15, 'cave'],
-      [780, 640, 8, 18, 'ledge', { drop: 'R' }],
-      [520, 620, 30, 18, 'ledge', { drop: 'R' }],
-      [260, 760, 42, 18, 'ledge', { drop: 'R' }],
-      [20, 900, 34, 21, 'open'],
-      [-260, 830, 18, 22, 'open'],
-      [-340, 570, 7, 22, 'open'],
-      [-190, 420, 1, 22, 'open']
+      [0, 320, 0, 22, 'arena'],
+      [0, 0, 0, 22, 'arena', { start: true }],
+      [0, -360, 0, 28, 'open'],
+      [40, -800, 3, 32, 'open'],
+      [250, -1200, 6, 32, 'open'],
+      [650, -1420, 10, 32, 'open'],
+      [1100, -1380, 16, 30, 'open'],
+      [1450, -1150, 20, 31, 'canyon'],
+      [1560, -820, 22, 29, 'canyon'],
+      [1300, -560, 20, 29, 'canyon'],
+      [1560, -300, 18, 29, 'canyon'],
+      [1600, -60, 18, 28, 'ramp', { rampH: 5.5 }],
+      [1590, 170, 18, 28, 'gap'],
+      [1565, 265, 13, 28, 'canyon'],
+      [1450, 520, 8, 25, 'cave'],
+      [1250, 700, 4, 24, 'cave'],
+      [1000, 720, 2, 24, 'cave'],
+      [780, 640, 8, 25, 'ledge', { drop: 'R' }],
+      [520, 620, 30, 25, 'ledge', { drop: 'R' }],
+      [260, 760, 42, 25, 'ledge', { drop: 'R' }],
+      [20, 900, 34, 27, 'open'],
+      [-260, 830, 18, 28, 'open'],
+      [-340, 570, 7, 28, 'open'],
+      [-190, 420, 1, 28, 'open']
     ],
     branches: [
       { name: 'Slot canyon', from: 8, to: 10, kind: 'slot',
-        pts: [[1560, -820, 22, 9], [1620, -640, 23, 8], [1615, -470, 21, 8], [1560, -300, 18, 9]] }
+        pts: [[1560, -820, 22, 15], [1630, -640, 23, 13], [1625, -470, 21, 13], [1560, -300, 18, 15]] }
     ]
   }
 };
@@ -2769,11 +2769,12 @@ function buildWorld(T){
     var edge = I.hw + 2.5, wall = side == 'R' ? I.wallR : I.wallL, drop = side == 'R' ? I.dropR : I.dropL;
     var road = TRK.info(P, n.i, n.t, M.clamp(n.s, -edge, edge)).y;
     var along = n.d - d; // distance beyond a path end (branches)
-    if(d < edge) return I.floor ? road - 0.6 : I.yc - 120;
-    if(I.kind == 'cave') return I.yc + 48 + NOISE.fbm2(x / 80, z / 80, 3) * 10;
-    if(wall > 1){
+    if(d < edge) return I.floor ? road - (Math.max(I.wallL, I.wallR) > 1 ? 1.2 : 0.6) : I.yc - 120;
+    if(I.kind == 'cave'){ var mt = I.yc + 48 + NOISE.fbm2(x / 80, z / 80, 3) * 10; return d < edge + 6 ? road - 3 : M.lerp(road - 3, mt, M.smooth(edge + 6, edge + 18, d)); }
+    if(wall > 1){   // sink the ground at the cliff foot so the coarse terrain never bleeds onto the road; the cliff mesh covers it
       var plateau = I.yc + wall + 6 + NOISE.fbm2(x / 90, z / 90, 3) * 9;
-      return M.lerp(road, plateau, M.smooth(edge, edge + 16, d));
+      if(d < edge + 7) return road - 3;
+      return M.lerp(road - 3, plateau, M.smooth(edge + 7, edge + 22, d));
     }
     if(WALLISH[I.kind] && !drop){ // canyon junction opening: flat floor, then plateau
       return M.lerp(road, I.yc + 58, M.smooth(edge + 26, edge + 60, d));
@@ -2851,10 +2852,10 @@ function buildWorld(T){
         for(var r = 0; r <= ROWS; r++){
           var f = r / ROWS, hgt = wh * Math.pow(f, 0.92);
           // cliff profile: slight overhangs and ledges, then a lip that runs back over the plateau
-          var wx = ex + rx * 0, out = hw + 2.5 + f * 4 + Math.sin(f * 7.0 + i * 0.05) * 1.4 + (r == ROWS ? 14 : 0);
+          var out = hw + 2.5 + f * 5 + Math.max(0, Math.sin(f * 7.0 + i * 0.05)) * 1.4 + (r == ROWS ? 14 : 0);
           var px = ex + rx * sg * out, pz = ez + rz * sg * out;
           var nn = NOISE.fbm3(px / 22, (P.Y[i] + hgt) / 14, pz / 22, 3), groove = NOISE.v2((i * P.step) / 7, hgt / 60) * 1.6;
-          var push = (nn * 5.5 + groove) * (wh > 1 ? 1 : 0) * Math.sin(Math.min(1, f * 1.1) * Math.PI * 0.95 + 0.15);
+          var push = Math.max(0, (nn * 0.5 + 0.5) * 6 + groove * 0.8) * (wh > 1 ? 1 : 0) * Math.min(1, f * 4);   // erosion only ever cuts back into the cliff
           px += rx * sg * push; pz += rz * sg * push;
           var yb = P.Y[i] - sg * (hw + 2) * Math.tan(P.bank[i]) - 0.6;
           posA.push(px, yb + hgt + (r == ROWS ? NOISE.v2(px / 30, pz / 30) * 3 : 0), pz);
@@ -2885,7 +2886,7 @@ function buildWorld(T){
       for(var r = 0; r <= ring; r++){
         var a = Math.PI * r / ring, cs = Math.cos(a), sn = Math.sin(a);
         var px = ex + rx * cs * hw * 1.05, pz = ez + rz * cs * hw * 1.05, py = y0 + sn * (KINDS.cave.ceil + 4) * (0.6 + 0.4 * openK) + (sn < 0.3 ? 0 : 0);
-        var nn = NOISE.fbm3(px / 9, py / 7, pz / 9, 3) * 3.2;
+        var nn = -Math.abs(NOISE.fbm3(px / 9, py / 7, pz / 9, 3)) * 3.2;   // only hollows outward
         px -= rx * cs * nn; pz -= rz * cs * nn; py -= sn * nn * 0.7;
         posA.push(px, py, pz);
         if(q % 3 == 0 && r > 1 && r < ring - 1 && RNG() < 0.33) crystalPos.push(px - rx * cs * 1.2, py - sn * 1.0, pz - rz * cs * 1.2, a);
@@ -2941,7 +2942,7 @@ function buildWorld(T){
   var standMat = rockMaterial({ color: 0xf2e0c8 }), metal = new THREE.MeshStandardMaterial({ color: 0x5b5650, roughness: 0.45, metalness: 0.8 });
   var crowd = [], CROWD_COLS = [0xc9a27a, 0x8a6a4a, 0xe8dcc8, 0x6a4a3a, 0xb04a3a, 0xd8a040, 0x4a6a8a, 0x9a8a6a, 0xe06040, 0x3a8a7a];
   [-1, 1].forEach(function(sg){
-    var L = 420, hw = 20, tiers = 7, g = new THREE.Group();
+    var L = 420, hw = T.main.hw[T.startIdx], tiers = 7, g = new THREE.Group();
     for(var t = 0; t < tiers; t++){
       var bx = new THREE.Mesh(new THREE.BoxGeometry(5, 3 + t * 2.4, L), standMat);
       bx.position.set(sg * (hw + 9 + t * 4.2), (3 + t * 2.4) / 2 - 0.5, 0); bx.castShadow = true; bx.receiveShadow = true; g.add(bx);
@@ -2954,7 +2955,7 @@ function buildWorld(T){
     for(var pz = -L / 2; pz <= L / 2; pz += 35){ var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 26, 8), metal); pole.position.set(sg * (hw + 39), 12.5, pz); pole.castShadow = true; g.add(pole);
       var fl = new THREE.Mesh(new THREE.PlaneGeometry(4, 7), new THREE.MeshStandardMaterial({ color: CROWD_COLS[(pz / 35 + 8 | 0) % 8], side: THREE.DoubleSide })); fl.position.set(sg * (hw + 39), 22, pz + 2.2); fl.rotation.y = Math.PI / 2; g.add(fl); }
     // barrier wall
-    var bw = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, L), metal); bw.position.set(sg * (hw + 1.5), 0.6, 0); g.add(bw);
+    var bw = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, L), metal); bw.position.set(sg * (hw + 3.2), 0.6, 0); g.add(bw);
     g.position.set(sF.x, sF.y, sF.z - 40); g.rotation.y = -sF.h; arena.add(g);
   });
   var nc = crowd.length / 4, crG = mergeGeos([new THREE.BoxGeometry(0.62, 1.0, 0.45).translate(0, 0.5, 0), new THREE.BoxGeometry(0.34, 0.34, 0.34).translate(0, 1.2, 0)]);
@@ -3092,6 +3093,7 @@ function mergeGeos(list){
 // Pods: creation, hover physics on the track paths, walls, jumps, heat/boost, damage/repair, crash + respawn,
 // and per-frame visuals (engine sway, energy binder, tether cables, exhaust flames, heat glow, dust).
 var HOVER = 1.7, GRAV = 30, HALF_W = 4.6;
+var OPENABLE = { canyon: 1, slot: 1, ramp: 1, gap: 1, cave: 1 };
 
 function newPod(podId, parts, paint, isPlayer, name){
   var p = {
@@ -3218,8 +3220,13 @@ function drivePod(p, inp, dt){
   // ---- walls / limits
   var side = n.s > 0 ? 'R' : 'L', sg = n.s > 0 ? 1 : -1, wall = side == 'R' ? I.wallR : I.wallL, drop = side == 'R' ? I.dropR : I.dropL;
   var limit = -1;
-  if(wall > 1 || (I.kind == 'arena' && wall > 0.5)) limit = I.hw - HALF_W + 1.2;
+  if(wall > 1 || (I.kind == 'arena' && wall > 0.5)) limit = I.hw + 2.2 - HALF_W;   // engines touch the cliff face (which starts at hw + 2.5)
   else if(!drop && I.soft > 0 && as > I.hw + I.soft) limit = I.hw + I.soft;
+  // openings where a shortcut joins: solid, except where you are actually on the other path's road
+  if(limit < 0 && !drop && wall <= 1 && OPENABLE[I.kind] && as > I.hw + 2.2 - HALF_W){
+    var na2 = TRK.nearAll(T, p.x, p.z, 1);
+    if(!(na2 && na2.P !== P && Math.abs(na2.s) < na2.P.hw[na2.i] + 1.5)) limit = I.hw + 2.2 - HALF_W;
+  }
   if(limit > 0 && as > limit && !(p.air && p.y > I.yc + wall + 2)){
     var f = TRK.frame(P, n.i, n.t), trx = f.rx * sg, trz = f.rz * sg;
     var over = as - limit; p.x -= trx * over; p.z -= trz * over;
@@ -3241,8 +3248,8 @@ function drivePod(p, inp, dt){
   if(WORLD && I.ceil <= 0){
     var base = floorOK ? ground : I.yc, th = WORLD.terrainH(p.x, p.z);
     var onRoad = as < I.hw - 0.5;
-    if(!onRoad && th > Math.max(base, p.y - HOVER) + 4){ var na = TRK.nearAll(T, p.x, p.z, 1); if(na && Math.abs(na.s) < na.P.hw[na.i] - 0.5 && na.P.floor[na.i]) onRoad = true; }
-    if(!onRoad && th > Math.max(base, p.y - HOVER) + 4){
+    if(!onRoad && th > Math.max(base, p.y - HOVER) + 2.5){ var na = TRK.nearAll(T, p.x, p.z, 1); if(na && Math.abs(na.s) < na.P.hw[na.i] - 0.5 && na.P.floor[na.i]) onRoad = true; }
+    if(!onRoad && th > Math.max(base, p.y - HOVER) + 2.5){
       var e = 2.5, gx = WORLD.terrainH(p.x + e, p.z) - WORLD.terrainH(p.x - e, p.z), gz = WORLD.terrainH(p.x, p.z + e) - WORLD.terrainH(p.x, p.z - e), gl = Math.hypot(gx, gz);
       var nx = gl > 1e-3 ? -gx / gl : -fx, nz = gl > 1e-3 ? -gz / gl : -fz;   // away from the rock
       p.x = px0 + nx * 0.4; p.z = pz0 + nz * 0.4;
