@@ -853,6 +853,12 @@ h2.mid{font-size:clamp(22px,5vw,30px);color:#3a2310}
 #ghWait{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);padding:10px 18px;border-radius:16px;
   background:rgba(20,14,10,.82);color:#f3e6c4;font:600 15px Georgia,serif;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none;z-index:6}
 
+.mp-code-row{display:flex;gap:8px;margin-top:6px}.mp-code-row input{flex:1;margin:0;text-transform:uppercase;letter-spacing:.25em;font-weight:700;text-align:center}
+.mp-invite{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px;border-radius:12px;background:rgba(120,80,30,.14);margin-bottom:10px}
+.mp-invite span{font-weight:600;opacity:.8}.mp-code{font:700 30px/1 Georgia,serif;letter-spacing:.18em;color:#5a2a12}
+.mp-share{display:flex;gap:8px;margin-bottom:8px}.mp-share .mp-btn{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.mp-btn.wa{background:linear-gradient(#2fbe5f,#1e9a48);color:#fff;border-color:#17803b}
+
 </style>
 <style>
 /* GH.Puzzles: parchment, brass and wood. Every class is prefixed pz-. */
@@ -8352,7 +8358,8 @@ function hostSetup(){
   });
 }
 function lobbyList(){
-  var node = mpNode('<div class="mp-list" id="mpList"><p class="mp-dim">Looking for games...</p></div>');
+  var node = mpNode('<label class="mp-l">Have a code?<span class="mp-code-row"><input id="mpCode" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Game code"><button class="mp-btn ok" id="mpCodeGo">Join</button></span></label>' +
+    '<p class="mp-dim" style="margin:.8em 0 .2em">Or pick an open castle:</p><div class="mp-list" id="mpList"><p class="mp-dim">Looking for games...</p></div>');
   var stop = null;
   return GH.UI.modal({ title: 'Join a game', seal: 'green', node: node, closable: true, cancelValue: 0, buttons: [], open: function(host, close){
     function render(all){ var now = Date.now(), list = Object.keys(all || {}).map(function(k){ return Object.assign({ id: k }, all[k]); })
@@ -8363,8 +8370,39 @@ function lobbyList(){
         : '<p class="mp-dim">No open games right now. Ask a friend to host one, or host your own.</p>';
       $$('.mp-game', el).forEach(function(b){ b.addEventListener('click', function(){ if(stop) stop(); close(b.dataset.g); }); }); }
     stop = MP.db.listen('lobby', render);
-  } }).then(function(gid){ if(stop) stop(); if(!gid) return; MP.pending = { role: 'guest', gid: gid }; GH.UI.openChars(); });
+    var inp = host.querySelector('#mpCode'), go = function(){ var c = (inp.value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if(c.length < 4){ inp.focus(); return; } if(stop) stop(); close(c); };
+    host.querySelector('#mpCodeGo').addEventListener('click', go); inp.addEventListener('keydown', function(e){ if(e.key == 'Enter') go(); });
+  } }).then(function(gid){ if(stop) stop(); if(gid) joinByCode(gid); });
 }
+// join a castle by its code (typed in, or from an invite link): checks it exists, then picks a student and knocks
+function joinByCode(code){
+  return MP.db.get('games/' + code + '/meta').then(function(meta){
+    if(!meta){ Engine.ui.toast('No castle with the code ' + code + '. Check it and try again.', 2400); return; }
+    return MP.db.get('games/' + code + '/seats').then(function(seats){
+      var mine = (seats || []).some(function(s){ return s && s.pid == MP.me.id; });
+      return MP.db.get('games/' + code + '/started').then(function(started){
+        if(mine && started){ rejoin(code); return; }
+        if(started){ Engine.ui.toast('That night has already started without you.', 2400); return; }
+        if((seats || []).length >= 4){ Engine.ui.toast('That castle is full (4 players).', 2200); return; }
+        MP.pending = { role: 'guest', gid: code }; GH.UI.openChars();
+      });
+    });
+  }).catch(function(){ Engine.ui.toast('Couldn\'t reach the game server.', 2000); });
+}
+// opened from an invite link (...?join=CODE): ask for a name, then straight to the knock
+MP.deepJoin = function(code){
+  var db = netDB(); if(!db || !code) return; MP.me = Engine.net.me();
+  var node = mpNode('<p>You\'ve been invited to a castle: code <b class="mp-code">' + esc(code) + '</b>.</p><label class="mp-l">Your name<input id="mpName" maxlength="18" autocomplete="off" value="' + esc(MP.me.name) + '" placeholder="Name"></label>');
+  return GH.UI.modal({ title: 'Join the night', seal: 'green', node: node, closable: true, cancelValue: 0, buttons: [{ label: 'Join', value: 1, cls: 'primary' }] }).then(function(v){
+    if(!v) return; var nm = (document.getElementById('mpName') || {}).value || MP.me.name || 'Player'; MP.me = Engine.net.setName(nm.trim() || 'Player'); return joinByCode(code); });
+};
+function inviteURL(code){ var u = location.origin && location.origin != 'null' ? location.origin + location.pathname : 'https://edwarddbarrow.github.io/games/allhallows/'; return u + '?join=' + code; }
+function shareInvite(code){
+  var url = inviteURL(code), text = 'Come and solve a mystery with me in All Hallows! Tap to join my castle (code ' + code + '): ' + url;
+  if(navigator.share){ navigator.share({ title: 'All Hallows', text: 'Come and solve a mystery with me in All Hallows! Code ' + code, url: url }).catch(function(){}); return; }
+  try{ navigator.clipboard.writeText(text).then(function(){ Engine.ui.toast('Invite link copied: paste it into a message.', 2200); }, function(){ Engine.ui.toast(url, 4000); }); }catch(e){ Engine.ui.toast(url, 4000); }
+}
+
 // called from onStart when the character picker finishes while a host/join is pending
 MP.picked = function(o){
   var p = MP.pending; MP.pending = null; if(!p) return false;
@@ -8379,7 +8417,10 @@ function hostRoom(o, mode){
   MP.db.put('games/' + gid, game).then(function(){ return lob(1, 'open'); });
   MP.beat = setInterval(function(){ if(MP.gid == gid && (!G || !G.over)) MP.db.patch('lobby/' + gid, { t: Date.now() }).catch(function(){}); }, 20000);
   var seats = [seat0], reqs = {}, stopG = null;
-  var node = mpNode('<p>Your castle is open. Friends choose it from <b>Join a game</b>; let them in here.</p><div id="mpSeats" class="mp-list"></div><div id="mpReqs" class="mp-list"></div><button class="mp-btn ok mp-go" id="mpGo" disabled>Start the night</button>');
+  var wa = 'https://wa.me/?text=' + encodeURIComponent('Come and solve a mystery with me in All Hallows! Tap to join my castle (code ' + gid + '): ' + inviteURL(gid));
+  var node = mpNode('<div class="mp-invite"><span>Castle code</span><b class="mp-code">' + gid + '</b></div>' +
+    '<div class="mp-share"><button class="mp-btn" id="mpShare">Share invite link</button><a class="mp-btn wa" id="mpWa" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a></div>' +
+    '<p>Send the link (or the code) to friends: it opens their game straight at your door. Let them in here.</p><div id="mpSeats" class="mp-list"></div><div id="mpReqs" class="mp-list"></div><button class="mp-btn ok mp-go" id="mpGo" disabled>Start the night</button>');
   GH.UI.modal({ title: (mode == 'race' ? 'Race' : 'Co-op') + ' game: waiting for players', seal: 'green', node: node, closable: true, cancelValue: 0, buttons: [],
     open: function(host, close){
       function render(){ var s = host.querySelector('#mpSeats'), r = host.querySelector('#mpReqs'); if(!s) return;
@@ -8395,6 +8436,7 @@ function hostRoom(o, mode){
       }
       stopG = MP.db.listen('games/' + gid + '/requests', function(v){ reqs = v || {}; if(Object.keys(reqs).some(function(k){ return reqs[k].status == 'pending'; })) Engine.audio.play('caw'); render(); });
       host.querySelector('#mpGo').addEventListener('click', function(){ if(seats.length >= 2) close('go'); });
+      host.querySelector('#mpShare').addEventListener('click', function(){ shareInvite(gid); });
       render();
     } }).then(function(v){
     if(stopG) stopG();
@@ -8606,6 +8648,9 @@ function boot(){
     if(e.code == 'Enter' && !W.rotating && !BUSY && SCREENS.current == null && !document.querySelector('.ov')) endTurn(); });
   $('#view').addEventListener('webglcontextlost', function(e){ e.preventDefault(); if(window.__ghFail) window.__ghFail('The graphics reset (the device may be low on memory). Reload, then choose Settings > Graphics > Fast.'); });
   attract(); if(GH.UI.title) GH.UI.title(); else SCREENS.show('title');
+  // invite links: ...?join=CODE opens the join flow straight away (the code is then removed from the address)
+  try{ var jq = new URLSearchParams(location.search).get('join') || (location.hash.match(/join=([A-Za-z0-9]{4,8})/) || [])[1];
+    if(jq){ jq = jq.toUpperCase(); history.replaceState(null, '', location.pathname); setTimeout(function(){ MP.deepJoin(jq); }, 600); } }catch(e){}
   if(GH.Sound){ GH.Sound.music(true); GH.Sound.ambience(true); GH.Sound.night(0.1); }
   LOOP = Engine.loop.create({ fixed: 1 / 30, maxFrame: 0.1, step: function(){}, frame: function(a, dt){ frameWorld(dt); } });
   LOOP.start();
