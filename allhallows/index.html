@@ -8015,12 +8015,12 @@ function showCaptive(c){ var g = GH.Art.makeToken('captive', { charDef: CASE.cap
 function openNotebook(){ if(GH.UI && GH.UI.notebook) GH.UI.notebook(stateForUI(), CASE); }
 
 // ---------- end of turn: the clock, the patrols, the night ----------
-function endTurn(){
-  if(BUSY || !G || G.over || !myTurn()) return; BUSY = true; MP.dirty = true; clearMarks(); G.phase = 'world'; setActions();
+function endTurn(force){
+  if(BUSY || !G || G.over || (!myTurn() && force !== 'absent')) return; BUSY = true; MP.dirty = true; clearMarks(); G.phase = 'world'; setActions();
   var P = G.player; P.glimmer = 0; G.canAccuse = false; TURNABLE = null;
   // whose turn next (players who are out are skipped); the clock and the patrols move once per round
   var n = G.players.length, next = G.seat, wrapped = false;
-  for(var k = 1; k <= n; k++){ var j = (G.seat + k) % n; if(j <= G.seat) wrapped = true; if(!G.players[j].out){ next = j; break; } }
+  for(var k = 1; k <= n; k++){ var j = (G.seat + k) % n; if(j <= G.seat) wrapped = true; if(!G.players[j].out && !isAbsent(j)){ next = j; break; } }
   if(n == 1) wrapped = true;
   var pr = Promise.resolve(), before = G.minutes;
   if(wrapped){ G.minutes += ({ first: 6, prefect: 8, head: 10 })[G.diff] || TURN_MIN; G.turn++;
@@ -8243,10 +8243,13 @@ function loadGame(){
 //                  requests: { pid: { name, charId, wandId, status: 'pending'|'ok'|'no' } },
 //                  started, snap: { rev, by, data }, notes: { links, crossed } (co-op notebook), seen: { pid: time } }
 var NET_URL_DEFAULT = 'https://allhallows-multiplayer-default-rtdb.europe-west1.firebasedatabase.app';   // the Firebase Realtime Database
-var MP = { on: false, db: null, gid: null, mySeat: 0, rev: 0, role: null, mode: 'coop', pending: null, stops: [], beat: null, lastLogN: 0 };
+var MP = { seen: {}, on: false, db: null, gid: null, mySeat: 0, rev: 0, role: null, mode: 'coop', pending: null, stops: [], beat: null, lastLogN: 0 };
 
 function netURL(){ return Engine.storage.get('allhallows-net-url', '') || NET_URL_DEFAULT; }
 function netDB(){ var u = netURL(); if(!u) return null; if(!MP.db || MP.db.url != u){ MP.db = Engine.net.firebase(u, 'allhallows'); MP.db.url = u; } return MP.db; }
+// a player counts as away when their device hasn't checked in for 45 seconds (they closed the game or lost signal)
+function isAbsent(i){ if(!MP.on || !G || i == MP.mySeat) return false; var pl = G.players[i]; if(!pl || !pl.pid) return false;
+  return Date.now() - (MP.seen[pl.pid] || 0) > 45000; }
 function myTurn(){ return !MP.on || (G && G.seat == MP.mySeat); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function mpNode(html){ var d = document.createElement('div'); d.className = 'mp'; d.innerHTML = html; return d; }
@@ -8333,11 +8336,11 @@ MP.start = function(){
   var node = mpNode('<p>Play with up to four friends in the same castle, taking turns. Everyone needs the game open on the Games site.</p>' +
     '<label class="mp-l">Your name<input id="mpName" maxlength="18" autocomplete="off" value="' + esc(MP.me.name) + '" placeholder="Name"></label>');
   return GH.UI.modal({ title: 'Play together', seal: 'green', node: node, closable: true, cancelValue: 0,
-    buttons: [{ label: 'Join a game', value: 'join' }, { label: 'Host a game', value: 'host', cls: 'primary' }] }).then(function(v){
+    buttons: (myGames().length ? [{ label: 'My games', value: 'mine' }] : []).concat([{ label: 'Join a game', value: 'join' }, { label: 'Host a game', value: 'host', cls: 'primary' }]) }).then(function(v){
     if(!v) return; var nm = (document.getElementById('mpName') || {}).value || MP.me.name || 'Player'; MP.me = Engine.net.setName(nm.trim() || 'Player');
     return db.ok('lobby').then(function(ok){
       if(!ok) return GH.UI.modal({ title: 'Can\'t reach the game server', seal: 'black', html: '<p>Check your internet connection. Online play works from the Games site, not inside a preview.</p>', buttons: [{ label: 'OK', value: 1, cls: 'primary' }] });
-      return v == 'host' ? hostSetup() : lobbyList();
+      return v == 'host' ? hostSetup() : v == 'mine' ? myGamesList() : lobbyList();
     });
   });
 };
@@ -8400,7 +8403,7 @@ function hostRoom(o, mode){
     startRun({ seats: seats, diff: o.diff, mode: mode });
     G.rev = 0; MP.lastLogN = G.logN || 0;
     MP.db.patch('games/' + gid, { started: true }); lob(seats.length, 'playing');
-    MP.push(); listenGame(gid);
+    MP.push(); listenGame(gid); rememberGame(gid, mode);
     var pr = GH.UI.intro ? GH.UI.intro(CASE) : Promise.resolve(); pr.then(function(){ showPlay(); turnBanner(); });
   });
 }
@@ -8419,17 +8422,60 @@ function guestJoin(gid, o){
     if(v == 'no'){ Engine.ui.toast('The host couldn\'t let you in this time.', 2200); MP.leave(); return; }
     if(v != 'go'){ MP.db.remove('games/' + gid + '/requests/' + me.id).catch(function(){}); MP.leave(); return; }
     MP.on = true; MP.rev = 0; G = null; BOARD = null;
-    MP.onFirst = function(){ var pr = GH.UI.intro ? GH.UI.intro(CASE) : Promise.resolve(); pr.then(function(){ showPlay(); turnBanner(); }); };
+    MP.onFirst = function(){ rememberGame(gid, G.mode); var pr = GH.UI.intro ? GH.UI.intro(CASE) : Promise.resolve(); pr.then(function(){ showPlay(); turnBanner(); }); };
     listenGame(gid);
   });
 }
+// nights this device has played online, so they can be picked up again later
+function myGames(){ var a = Engine.storage.get('allhallows-mygames', []) || []; var cut = Date.now() - 14 * 864e5; return a.filter(function(g){ return g.t > cut; }); }
+function rememberGame(gid, mode){ var a = myGames().filter(function(g){ return g.gid != gid; });
+  a.unshift({ gid: gid, mode: mode, t: Date.now(), names: G ? G.players.map(function(p){ return p.name; }).join(', ') : '' }); Engine.storage.set('allhallows-mygames', a.slice(0, 8)); }
+function forgetGame(gid){ Engine.storage.set('allhallows-mygames', myGames().filter(function(g){ return g.gid != gid; })); }
+function myGamesList(){
+  var node = mpNode('<div class="mp-list" id="mpMine"><p class="mp-dim">Checking your nights...</p></div>');
+  return GH.UI.modal({ title: 'My games', seal: 'green', node: node, closable: true, cancelValue: 0, buttons: [], open: function(host, close){
+    var list = myGames();
+    Promise.all(list.map(function(g){ return Promise.all([MP.db.get('games/' + g.gid + '/seats').catch(function(){ return null; }), MP.db.get('games/' + g.gid + '/snap/data/G/over').catch(function(){ return null; }),
+      MP.db.get('games/' + g.gid + '/snap/data/G/minutes').catch(function(){ return null; })]).then(function(r){ return { g: g, seats: r[0], over: r[1], minutes: r[2] }; }); }))
+    .then(function(rows){ var el = host.querySelector('#mpMine'); if(!el) return;
+      rows = rows.filter(function(x){ return x.seats && !x.over && (x.seats || []).some(function(s){ return s && s.pid == MP.me.id; }); });
+      el.innerHTML = rows.length ? rows.map(function(x){ return '<button class="plaque mp-game" data-g="' + esc(x.g.gid) + '"><span><b>' + esc((x.seats || []).map(function(s){ return s.name; }).join(', ')) + '</b><br><small>' +
+        (x.g.mode == 'race' ? 'Race' : 'Co-op') + (x.minutes != null ? ' · ' + clockText(x.minutes) : '') + ' · last played ' + new Date(x.g.t).toLocaleDateString() + '</small></span></button>'; }).join('')
+        : '<p class="mp-dim">No unfinished online nights on this device.</p>';
+      $$('.mp-game', el).forEach(function(b){ b.addEventListener('click', function(){ close(b.dataset.g); }); }); });
+  } }).then(function(gid){ if(gid) rejoin(gid); });
+}
+MP.rejoin = function(gid){ return rejoin(gid); };
+function rejoin(gid){
+  MP.db.get('games/' + gid + '/seats').then(function(seats){
+    var i = (seats || []).findIndex(function(s){ return s && s.pid == MP.me.id; }); if(i < 0){ Engine.ui.toast('You are not in that game.', 1800); forgetGame(gid); return; }
+    MP.gid = gid; MP.role = 'guest'; MP.mySeat = i; MP.on = true; MP.rev = 0; G = null; BOARD = null;
+    MP.onFirst = function(){ rememberGame(gid, G.mode); showPlay(); turnBanner(); Engine.ui.toast('Welcome back. It is ' + clockText(G.minutes) + '.', 2200); };
+    listenGame(gid);
+  }).catch(function(){ Engine.ui.toast('Couldn\'t reach that game.', 1800); });
+}
 function listenGame(gid){
+  // check in every 10 seconds so the others know this device is still here
+  var beat = function(){ if(MP.on && MP.gid == gid) MP.db.put('games/' + gid + '/seen/' + MP.me.id, Date.now()).catch(function(){}); };
+  beat(); MP.presence = setInterval(beat, 10000);
+  MP.stops.push(MP.db.listen('games/' + gid + '/seen', function(v){ MP.seen = v || {}; }));
+  MP.watch = setInterval(watchAbsent, 5000);
   MP.stops.push(MP.db.listen('games/' + gid + '/snap', onSnap));
   MP.stops.push(MP.db.listen('games/' + gid + '/notes', onNotes));
 }
+// if the player whose turn it is has gone, the first player still here skips their turn for them
+function watchAbsent(){
+  if(!MP.on || !G || G.over || BUSY || !BOARD) return; if(G.seat == MP.mySeat || !isAbsent(G.seat)) return;
+  for(var i = 0; i < G.players.length; i++){ if(i == G.seat || G.players[i].out) continue; if(i == MP.mySeat) break; if(!isAbsent(i)) return; }
+  Engine.ui.toast(G.players[G.seat].name + ' has left the castle: skipping their turn.', 2200); log(G.players[G.seat].name + ' is away; their turn was skipped.');
+  endTurn('absent');
+}
 MP.leave = function(){
+  if(MP.on && MP.gid && MP.db && MP.me) MP.db.put('games/' + MP.gid + '/seen/' + MP.me.id, 0).catch(function(){});
+  if(MP.presence) clearInterval(MP.presence); if(MP.watch) clearInterval(MP.watch); MP.presence = MP.watch = null;
   MP.stops.forEach(function(f){ try{ f(); }catch(e){} }); MP.stops = []; if(MP.beat) clearInterval(MP.beat); MP.beat = null;
-  if(MP.role == 'host' && MP.gid && MP.db) MP.db.patch('lobby/' + MP.gid, { status: 'closed', t: 0 }).catch(function(){});
+  if(MP.role == 'host' && MP.gid && MP.db && (!G || G.over)) MP.db.patch('lobby/' + MP.gid, { status: 'closed', t: 0 }).catch(function(){});
+  if(MP.gid && G && G.over) forgetGame(MP.gid);
   MP.on = false; MP.gid = null; MP.role = null; MP.pending = null; MP.rev = 0; showWaiting();
 };
 
