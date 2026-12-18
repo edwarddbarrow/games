@@ -2951,7 +2951,7 @@ const ROPEL=[
  {t:'Command your fleet',d:'You are now an admiral. Press F (or Fleet) to signal your fleet to follow you or to engage at will, then press N (or Swap ship) to take command of your new ship. Your old one joins the fleet.',set(){PI.tut.f=0;PI.tut.n=0},chk(){return ((PI.tut.f?1:0)+(PI.tut.n?1:0))/2}},
  {t:'Mind the shallows',d:'The leadsman at the bottom of the screen calls the depth as you sail into shallow water, in fathoms: "by the mark five" is about 9 m, "quarter less three" about 5 m. Your ship draws the depth it shows: any shallower and her keel hits the bottom. Shallows are pale on the chart; reefs are red and tear the hull. A sandbar lies ahead: sail over it without running aground. Small ships draw little water and can cross bars where a ship of the line can\'t follow.',set(){const fx=Math.sin(S.h),fy=-Math.cos(S.h);PI.reefs.push({x:S.x+fx*150,y:S.y+fy*150,a:60,b:30,c:Math.cos(S.h+Math.PI/2),s:Math.sin(S.h+Math.PI/2),ang:S.h+Math.PI/2,d:draftOf(S)+1,type:'bar',id:PI.reefs.length});PI.tut.lead=1;PI.tut.sh=0},chk(rd){const kd=S.kd===undefined?99:S.kd;if(kd<draftOf(S)+2.2&&!(S.stuck>0))PI.tut.sh+=rd;return PI.tut.sh/3}},
  {t:'Man the pumps',d:'Shot holes let the sea in, and fires break out. Your hold is flooding and there is a fire on deck: press P (or Pumps) to man the pumps until she is dry and the fire is out. Your guns reload slower while the men pump.',set(){S.leak=.006;S.flood=.3;S.fire=10},chk(){return S.flood<.02&&!(S.fire>0)?1:clamp(1-S.flood/.3,0,.95)}},
- {t:'Bring her into harbour',d:'Safe havens fly the black flag; navy forts fly red and gold. Port Mercy lies ahead: steer for the gap in the reef (watch the leadsman), slow to under 3 knots by easing the sheets, and come alongside the quay. Then press B (or Dock) to tie up, and the shipwright will patch you up. Cast off when you are done.',
+ {t:'Bring her into harbour',d:'Safe havens fly the black flag; navy forts fly red and gold. Port Mercy lies ahead: sail in between the harbour walls, slow to under 3 knots by easing the sheets, and come alongside the quay. Then press B (or Dock) to tie up, and the shipwright will patch you up. Cast off when you are done.',
   set(){const p=havens()[0];PI.tut.docked=0;if(!p){PI.tut.docked=1;return}p.name='Port Mercy';PI.tut.port=p;S.x=p.mx+p.dx*230;S.y=p.my+p.dy*230;S.h=p.h+Math.PI;S.u=3;S.v=0;S.hull=Math.min(S.hull,70);cam={x:S.x,y:S.y}},
   chk(){const p=PI.tut.port;return PI.tut.docked?1:p?clamp(1-Math.hypot(S.x-p.qx1,S.y-p.qy1)/480,0,.9):1}}];
 function tutStart(){PI.tut={i:-1};boats=boats.filter(b=>!b.navy);PI.navyN=0;tutNext();$('ropes').hidden=false}
@@ -3758,16 +3758,25 @@ syncOpts();syncSnd();
 window.WW={get PI(){return PI},T:{results,restart,setupRace,begin,firePlayer,toggleAmmo,boardPlayer,fleetOrder,capture,takeCommand,seaDepth,keelDepth,draftOf,aimStart,aimEnd,openRefit,tutNext,chaseFire,get TUT(){return ROPEL},spawnWave,dismast,duelStart,get AIM(){return AIM},get DU(){return DU},fireSide,foeInArc,ghostSave,openMenu,setView,setBoat,get T3(){return T3}},get SC(){return SC},GHO,RW,SND,get spray(){return spray},get S(){return S},get mode(){return mode},get boats(){return boats},get R(){return R},get course(){return course},get Wd(){return Wd},C};
 // idle preview behind the intro card
 /* ===== Safe havens: pirate ports where you dock, repair, bank your gold and manage your fleet (Broadside) ===== */
-// Each map has one or two havens: village islands flying the black flag, with a long quay, a lighthouse and a battery that
-// fires on the navy. Navy forts fly red and gold. A haven's harbour is protected water: pirates in it can't be harmed and
-// can't fire, and the navy stands off outside. You get in through a channel in the fringing reef, slow down, and come
-// alongside the quay. Havens come from the map seed, so every player in an online battle has the same ones.
+// Each map has one or two havens: village islands flying the black flag, with a long quay, a battery that fires on the navy,
+// and stone harbour walls in the manner of Lyme Regis's Cobb: a long curved arm that wraps round from one side with a
+// lighthouse on its head, and a short pier on the other, leaving a wide entrance a ship of the line can take easily.
+// Navy forts fly red and gold. Inside the walls is protected water: pirates there can't be harmed and can't fire, and the
+// navy stands off outside. Havens come from the map seed, so every player in an online battle has the same ones.
 const PORT_NAMES=['Port Mercy','Blackwater Cove','Lantern Key','Corsair\u2019s Rest','Rumrunner Bay','Smuggler\u2019s Reach'],PORT_R=140,PORT_JL=44;
 const PORTUI={tab:'yard',job:null,hint:null};
 function mkPort(I,a,name){const R0=islR(I,a),dx=Math.cos(a),dy=Math.sin(a),px=-dy,py=dx,j0=R0*.94,at=(s,l)=>({x:I.x+dx*s+px*l,y:I.y+dy*s+py*l});
-  const c=at(R0+70,0),m=at(R0+165,0),q0=at(j0,0),q1=at(j0+PORT_JL,0),fl=at(j0-3,9);
+  const c=at(R0+75,10),q0=at(j0,0),q1=at(j0+PORT_JL,0),fl=at(j0-3,9);
+  // the walls, in harbour co-ordinates (s out from the island, l across): the Cobb's long curved arm, and a short pier
+  const arm=[[R0+30,-112],[R0+90,-110],[R0+138,-94],[R0+172,-62],[R0+190,-24],[R0+192,6]].map(([s,l])=>at(s,l)),
+    pier=[[R0+30,132],[R0+78,126]].map(([s,l])=>at(s,l)),
+    // run each wall's root back to dry land, so nothing can slip round behind it
+    root=w=>{const q=w[0];let x=q.x,y=q.y;const ux=(I.x-x),uy=(I.y-y),L=Math.hypot(ux,uy);for(let k=0;k<90;k++){if(Math.hypot(x-I.x,y-I.y)<islR(I,Math.atan2(y-I.y,x-I.x))-4)break;x+=ux/L*4;y+=uy/L*4}w.unshift({x,y});return w};
+  // round the arm off into a smooth curve, like the Cobb's
+  const chaikin=w=>{let q=w;for(let k=0;k<2;k++){const o=[q[0]];for(let i=0;i<q.length-1;i++){const A=q[i],B=q[i+1];o.push({x:A.x*.75+B.x*.25,y:A.y*.75+B.y*.25},{x:A.x*.25+B.x*.75,y:A.y*.25+B.y*.75})}o.push(q[q.length-1]);q=o}return q};
+  const walls=[root(chaikin(arm)),root(pier)],hd=arm[arm.length-1],pe=pier[pier.length-1],m={x:(hd.x+pe.x)/2,y:(hd.y+pe.y)/2};
   return{isl:I,a,name,R0,j0,jl:PORT_JL,dx,dy,px,py,x:c.x,y:c.y,R:PORT_R,mx:m.x,my:m.y,qx0:q0.x,qy0:q0.y,qx1:q1.x,qy1:q1.y,fx:fl.x,fy:fl.y,h:Math.atan2(dx,-dy),
-    anc:[at(R0+62,-36),at(R0+92,-34),at(R0+122,-26),at(R0+120,28)],state:'haven'}}
+    walls,head:hd,gap:Math.hypot(hd.x-pe.x,hd.y-pe.y),anc:[at(R0+60,-62),at(R0+98,-70),at(R0+132,-58),at(R0+140,-20)],state:'haven'}}
 // pick the havens: the biggest fort-free islands, each with a harbour mouth facing clear water
 function genPorts(isl,forts,rnd){const fi=new Set(forts.map(f=>f.isl)),ports=[];
   const hit=(I,x,y,pad)=>isl.some(J=>J!==I&&Math.hypot(x-J.x,y-J.y)<islR(J,Math.atan2(y-J.y,x-J.x))+pad);
@@ -3784,14 +3793,11 @@ function genPorts(isl,forts,rnd){const fi=new Set(forts.map(f=>f.isl)),ports=[];
     const fa=best-Math.min(.9,60/I.r),Rf=islR(I,fa);
     const f={x:I.x+Math.cos(fa)*(Rf-8),y:I.y+Math.sin(fa)*(Rf-8),a:fa,isl:I,hp:3,cd:6,dx:I.x+Math.cos(fa)*(Rf+22),dy:I.y+Math.sin(fa)*(Rf+22),dead:false,friend:true,port:p};forts.push(f);p.fort=f}
   return ports}
-// a fringing reef round each harbour, open only at the channel; and clear anything else out of the approach
-function portReefs(){if(!PI||!PI.ports)return;let id=1000;
-  for(const p of PI.ports){const I=p.isl,W=(s,l)=>({x:I.x+p.dx*s+p.px*l,y:I.y+p.dy*s+p.py*l});
-    PI.reefs=PI.reefs.filter(r=>{const dx=r.x-I.x,dy=r.y-I.y,s=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;return !(s>p.R0-30&&s<p.R0+360&&Math.abs(l)<150)});
-    for(const sd of[-1,1]){const A=W(p.R0+4,sd*88),B=W(p.R0+165,sd*30),n=4,ang=Math.atan2(B.y-A.y,B.x-A.x),seg=Math.hypot(B.x-A.x,B.y-A.y)/n;
-      for(let k=0;k<n;k++){const t=(k+.5)/n,x=A.x+(B.x-A.x)*t,y=A.y+(B.y-A.y)*t;PI.reefs.push({x,y,a:seg/2+6,b:7,c:Math.cos(ang),s:Math.sin(ang),ang,d:.5,type:'reef',id:id++,port:p.i})}}}}
+// keep reefs and sandbars out of each harbour and its approach
+function portReefs(){if(!PI||!PI.ports)return;
+  for(const p of PI.ports){const I=p.isl;PI.reefs=PI.reefs.filter(r=>{const dx=r.x-I.x,dy=r.y-I.y,s=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;return !(s>p.R0-40&&s<p.R0+420&&l>-200&&l<260)})}}
 // the harbour basin is dredged deep enough for a ship of the line
-function portBasin(x,y){if(!PI||!PI.ports)return false;for(const p of PI.ports){const dx=x-p.isl.x,dy=y-p.isl.y,s=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;if(s>p.R0-14&&s<p.R0+178&&Math.abs(l)<72)return true}return false}
+function portBasin(x,y){if(!PI||!PI.ports)return false;for(const p of PI.ports){const dx=x-p.isl.x,dy=y-p.isl.y,s=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;if(s>p.R0-14&&s<p.R0+240&&l>-108&&l<200)return true}return false}
 const havens=()=>PI&&PI.ports?PI.ports.filter(p=>p.state==='haven'):[];
 function havenAt(o,pad){for(const p of havens())if(Math.hypot(o.x-p.x,o.y-p.y)<p.R+(pad||0))return p;return null}
 function nearestHaven(o){let best=null,bd=1e9;for(const p of havens()){const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<bd){bd=d;best=p}}return best}
@@ -3808,11 +3814,14 @@ function lootLoss(o){if(!PI||PI.tut||!(PI.gold>0))return;const lost=Math.max(1,M
 function portTick(rd,dt){if(!PI||!PI.ports)return;
   for(const b of boats){if(b.net)continue;const pir=b===S||b.fleet;b.inPort=pir&&!b.sunk?havenAt(b):null;if(b.safeT>0)b.safeT-=dt;b.safe=pir&&!b.sunk&&!!(b.docked||b.inPort||b.safeT>0)}
   if(!S||S.sunk)return;
-  // the quay: come alongside gently; hit it at speed and it hurts
-  for(const p of PI.ports){if(Math.hypot(S.x-p.x,S.y-p.y)>p.R+120)continue;
-    for(const b of[S,...fleetOf()]){if(b.docked||b.sunk)continue;const ex=p.qx1-p.qx0,ey=p.qy1-p.qy0,L2=ex*ex+ey*ey;let push=0,sgn=0;
-      for(const v of hullPoly(b)){const t=clamp(((v.x-p.qx0)*ex+(v.y-p.qy0)*ey)/L2,0,1),cx2=p.qx0+ex*t,cy2=p.qy0+ey*t,dd=Math.hypot(v.x-cx2,v.y-cy2);if(dd<1.6&&1.6-dd>push){push=1.6-dd;sgn=Math.sign((v.x-cx2)*p.px+(v.y-cy2)*p.py)||1}}
-      if(push>0){b.x+=p.px*sgn*(push+.2);b.y+=p.py*sgn*(push+.2);if(b===S&&S.u>4&&Wd.t>(S.quayCd||0)){S.quayCd=Wd.t+10;S.hull=Math.max(0,S.hull-4);shake=.4;SND.crunch();toast('You struck the quay! Hull at '+Math.round(S.hull)+'%. Come alongside under 3 knots');hullCheck()}b.u*=.7}}}
+  // the quay and the harbour walls are solid: come alongside gently; hit them at speed and it hurts
+  for(const p of PI.ports){const segs=portSegs(p);
+    for(const b of boats){if(b.docked||b.sunk||b.net||Math.hypot(b.x-p.x,b.y-p.y)>p.R+200)continue;const P=hullPoly(b);let hit=null;
+      for(const g of segs){const ex=g[2]-g[0],ey=g[3]-g[1],L2=ex*ex+ey*ey||1;let push=0,nx=0,ny=0;
+        for(const v of P){const t=clamp(((v.x-g[0])*ex+(v.y-g[1])*ey)/L2,0,1),cx2=g[0]+ex*t,cy2=g[1]+ey*t,ddx=v.x-cx2,ddy=v.y-cy2,dd=Math.hypot(ddx,ddy);
+          if(dd<g[4]&&g[4]-dd>push){push=g[4]-dd;const bx=b.x-cx2,by=b.y-cy2,bl=Math.hypot(bx,by)||1;nx=bx/bl;ny=by/bl}}
+        if(push>0){b.x+=nx*(push+.2);b.y+=ny*(push+.2);hit=g}}
+      if(hit){if(b===S&&S.u>4&&Wd.t>(S.quayCd||0)){S.quayCd=Wd.t+10;S.hull=Math.max(0,S.hull-4);shake=.4;SND.crunch();toast((hit[5]?'You struck the quay':'You scraped along the harbour wall')+'! Hull at '+Math.round(S.hull)+'%');hullCheck()}b.u*=.8}}}
   // tied up: the lines hold her alongside
   if(S.docked&&S.berth){const B=S.berth,k=Math.min(1,rd*2);S.x+=(B.x-S.x)*k;S.y+=(B.y-S.y)*k;S.h+=wrap(B.h-S.h)*k;S.u=0;S.v=0;S.vx=0;S.vy=0;S.sheet=0;S.fire=0;
     const J=PORTUI.job;if(J){J.t-=rd;if(J.t<=0){PORTUI.job=null;J.f();SND.coin();toast(J.n+': done');if(!$('port').hidden)portDraw()}else if(!$('port').hidden&&Math.random()<rd*4)portJobBar()}}
@@ -3828,6 +3837,8 @@ function portTick(rd,dt){if(!PI||!PI.ports)return;
   // wisps of smoke from the haven's chimneys
   PORTUI.smT=(PORTUI.smT||0)-rd;if(PORTUI.smT<=0){PORTUI.smT=1.4;for(const q of havens()){const K=q.isl.k;if(!K||!K.vil||Math.hypot(S.x-q.x,S.y-q.y)>700)continue;
     gunSmoke.push({x:K.vx+(Math.random()-.5)*14,y:K.vz+(Math.random()-.5)*14,z:7,vx:.4+Math.random()*.4,vy:-.3,r:.9,a:0,l:11+Math.random()*4})}}}
+// solid pieces of a harbour: [x0,y0,x1,y1,half-thickness,isQuay]
+function portSegs(p){if(p.segs)return p.segs;const g=[[p.qx0,p.qy0,p.qx1,p.qy1,1.6,1]];for(const w of p.walls)for(let i=1;i<w.length;i++)g.push([w[i-1].x,w[i-1].y,w[i].x,w[i].y,4,0]);return p.segs=g}
 function compassDir(o){const a=Math.atan2(o.x-S.x,-(o.y-S.y))/D,P=['N','NE','E','SE','S','SW','W','NW'];return P[Math.round(((a%360)+360)%360/45)%8]}
 // the navy stands off outside a haven: never chase into it, never wait in it
 function portAvoid(b,wp){for(const p of havens()){const dw=Math.hypot(wp.x-p.x,wp.y-p.y),db=Math.hypot(b.x-p.x,b.y-p.y);
@@ -3923,15 +3934,19 @@ function portScenery(g){if(!PI.ports)return;
     {const[x,z]=[p.fx,p.fy],y=Math.max(1.2,islH(I,x,z));parts.push([new THREE.CylinderGeometry(.16,.24,17,6),MX(x,y+8.5,z),'#4a3624'],[new THREE.SphereGeometry(.35,8,6),MX(x,y+17.1,z),'#d9b45a']);
       const fg=new THREE.PlaneGeometry(6.4,4.2,8,1);fg.translate(3.2,0,0);const fl=new THREE.Mesh(fg,new THREE.MeshStandardMaterial({map:portFlagTex(p.state==='haven'?'pirate':'navy'),side:THREE.DoubleSide,roughness:.85}));
       fl.position.set(x,y+15,z);g.add(fl);p.flag3=fl}
-    // the lighthouse on the headland beside the harbour mouth
-    {const la=p.a+Math.min(.85,62/I.r),R0=islR(I,la)*.93,x=I.x+Math.cos(la)*R0,z=I.y+Math.sin(la)*R0,y=Math.max(1,islH(I,x,z));
+    // the harbour walls: dressed stone with a sloping seaward face, a walkway on top, and bollards
+    for(const w of p.walls)for(let i=1;i<w.length;i++){const A=w[i-1],B=w[i],L=Math.hypot(B.x-A.x,B.y-A.y),mx=(A.x+B.x)/2,mz=(A.y+B.y)/2,r3=-Math.atan2(B.y-A.y,B.x-A.x),nx=-(B.y-A.y)/L,nz=(B.x-A.x)/L,sg=((mx-p.x)*nx+(mz-p.y)*nz)>0?3.3:-3.3;
+      parts.push([boxU(L+4,4.6,11,3),MX(mx,-1.6,mz,r3),'#4f5240'],[boxU(L+4,4.8,8.4,3),MX(mx,1.9,mz,r3),'#c2a878'],[boxU(L+4.2,.5,5.6,3),MX(mx,4.5,mz,r3),'#d8c7a0'],[boxU(L+7.2,1.1,.8,3),MX(mx+nx*sg,5.2,mz+nz*sg,r3),'#a88f63']);
+      for(let t=12;t<L;t+=24){const x=A.x+(B.x-A.x)*t/L,z=A.y+(B.y-A.y)*t/L;parts.push([new THREE.CylinderGeometry(.35,.42,.9,8),MX(x,4.9,z),'#2e2a26'])}}
+    // the lighthouse on the head of the Cobb
+    {const hd=p.head,x=hd.x,z=hd.y,y=4.5;
       parts.push([new THREE.CylinderGeometry(1.6,2.4,13,10),MX(x,y+6.5,z),'#f1ece0'],[new THREE.CylinderGeometry(1.75,1.85,2.2,10),MX(x,y+9.2,z),'#b8302a'],[new THREE.CylinderGeometry(2.3,2.3,.5,10),MX(x,y+13.2,z),'#3a3028'],
         [new THREE.CylinderGeometry(1.2,1.2,2,8),MX(x,y+14.4,z),'#ffe3a0'],[new THREE.ConeGeometry(1.6,1.6,10),MX(x,y+16.2,z),'#3a3028']);
       const lm=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffe6a8,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));lm.position.set(x,y+14.4,z);lm.scale.set(14,14,1);g.add(lm);p.lamp=lm}
     // lanterns along the quay
     p.glows=[];for(let s=6;s<p.jl;s+=12){const[x,z]=at(p.j0+s,-1.3),gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffcf80,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.position.set(x,3.2,z);gl.scale.set(4,4,1);g.add(gl);p.glows.push(gl)}
-    // two merchantmen lying at anchor, sails furled
-    for(const[s,l,col]of[[p.R0+30,-58,'#5a3a22'],[p.R0+150,48,'#3f3a34']]){const[x,z]=at(s,l),r2=ry+.3;
+    // two merchantmen lying at anchor in the lee of the wall, sails furled
+    for(const[s,l,col]of[[p.R0+30,-80,'#5a3a22'],[p.R0+110,-88,'#3f3a34']]){const[x,z]=at(s,l),r2=ry+.3;
       parts.push([boxU(3.4,2.2,13,2),MX(x,.5,z,r2),col],[boxU(3.1,.25,12.6,1),MX(x,1.65,z,r2),'#9a7a52'],
         [new THREE.CylinderGeometry(.14,.2,13,6),MX(x,8,z),'#3a2c1e'],[new THREE.CylinderGeometry(.35,.35,6.2,8),MX(x,11.5,z,r2+Math.PI/2,1,1,1,Math.PI/2),'#e9e2cf'],[new THREE.CylinderGeometry(.28,.28,4.6,8),MX(x,7,z,r2+Math.PI/2,1,1,1,Math.PI/2),'#e9e2cf'])}
     if(parts.length)g.add(new THREE.Mesh(mergeParts(parts),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85})))}}
@@ -3949,11 +3964,14 @@ function portLabels(cx,P){if(!PI||!PI.ports||!S)return;cx.font='700 12px "Barlow
   for(const f of PI.forts){if(f.dead||f.friend||f.port)continue;const d=dist(f,S);if(d>520)continue;const q=P(f.x,f.y,17);if(!q||!q.on)continue;const tx='\u2694 Navy fort',w=cx.measureText(tx).width+26;
     cx.fillStyle='rgba(150,28,24,.9)';cx.beginPath();cx.roundRect(q.x-w/2,q.y-9,w,17,8);cx.fill();cx.fillStyle='#b8202a';cx.fillRect(q.x-w/2+5,q.y-5,10,7);cx.fillStyle='#f1c232';cx.fillRect(q.x-w/2+5,q.y-3,10,3);cx.fillStyle='#fff';cx.fillText(tx,q.x+7,q.y+4)}}
 function port2D(cx,sx,sy){if(!PI||!PI.ports)return;
-  for(const p of PI.ports){cx.strokeStyle='#8a6a44';cx.lineWidth=Math.max(2,PX*2.4);cx.beginPath();cx.moveTo(sx(p.qx0),sy(p.qy0));cx.lineTo(sx(p.qx1),sy(p.qy1));cx.stroke();
+  for(const p of PI.ports){cx.strokeStyle='#a39882';cx.lineCap='round';cx.lineWidth=Math.max(3,PX*8);for(const w of p.walls){cx.beginPath();w.forEach((q,i)=>i?cx.lineTo(sx(q.x),sy(q.y)):cx.moveTo(sx(q.x),sy(q.y)));cx.stroke()}
+    cx.fillStyle='#f1ece0';cx.beginPath();cx.arc(sx(p.head.x),sy(p.head.y),Math.max(2.5,PX*2.6),0,7);cx.fill();cx.lineCap='butt';
+    cx.strokeStyle='#8a6a44';cx.lineWidth=Math.max(2,PX*2.4);cx.beginPath();cx.moveTo(sx(p.qx0),sy(p.qy0));cx.lineTo(sx(p.qx1),sy(p.qy1));cx.stroke();
     if(p.state==='haven'){cx.strokeStyle='rgba(255,215,112,.35)';cx.setLineDash([6,6]);cx.lineWidth=1.5;cx.beginPath();cx.arc(sx(p.x),sy(p.y),p.R*PX,0,7);cx.stroke();cx.setLineDash([])}
     const X=sx(p.fx),Y=sy(p.fy);cx.strokeStyle='#3a2c1e';cx.lineWidth=2;cx.beginPath();cx.moveTo(X,Y);cx.lineTo(X,Y-PX*12);cx.stroke();
     cx.fillStyle=p.state==='haven'?'#111':'#b8202a';cx.fillRect(X,Y-PX*12,PX*8,PX*5);if(p.state==='haven'){cx.fillStyle='#f2efe6';cx.beginPath();cx.arc(X+PX*4,Y-PX*9.8,PX*1.2,0,7);cx.fill()}else{cx.fillStyle='#f1c232';cx.fillRect(X,Y-PX*10.3,PX*8,PX*1.6)}}}
 function portChart(c,ox,oy,sc){if(!PI||!PI.ports)return;for(const p of PI.ports){const X=ox+p.x*sc,Y=oy+p.y*sc,hv=p.state==='haven';
+    c.strokeStyle='rgba(235,228,210,.95)';c.lineWidth=1.6;for(const w of p.walls){c.beginPath();w.forEach((q,i)=>i?c.lineTo(ox+q.x*sc,oy+q.y*sc):c.moveTo(ox+q.x*sc,oy+q.y*sc));c.stroke()}
     c.fillStyle=hv?'#111':'#b8202a';c.strokeStyle=hv?'#ffd770':'#fff';c.lineWidth=1.2;c.beginPath();c.arc(X,Y,5,0,7);c.fill();c.stroke();
     c.fillStyle=hv?'#ffd770':'#fff';c.font='700 8px sans-serif';c.textAlign='center';c.fillText(hv?'\u2693':'\u2694',X,Y+3)}}
 function portNote(){if(!PI||!PI.ports||PI.tut||!S||S.docked)return'';const h=nearestHaven(S);if(!h)return'';const d=Math.hypot(h.x-S.x,h.y-S.y);
