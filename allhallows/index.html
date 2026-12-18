@@ -12888,7 +12888,7 @@ function nightUpdate(dt){
   // moonlight window: lands on the side away from the light, stretched by how low the light is
   var pl = NL.pool, stretch = Math.min(1.7, 1 + 0.5 / Math.max(0.35, Math.tan(el))), pd = Math.min(rad * 0.4 + 5, 14);
   pl.position.x = NL.cx - hx * pd; pl.position.z = NL.cz - hz * pd; pl.rotation.y = Math.atan2(hx, hz) + Math.PI;
-  pl.scale.set(9, 15 * stretch, 1); pl.material.color.copy(V.pool).multiplyScalar(V.poolI * (1 + pu * 0.4)); pl.visible = V.poolI > 0.01;
+  pl.scale.set(9, 15 * stretch, 1); pl.material.color.copy(V.pool).multiplyScalar(V.poolI * (1 + pu * 0.4)); pl.visible = false; // the window patch on the table is switched off (Ed did not like it)
   // dawn rises at the far edge, opposite the night's first light
   var dg = NL.dawnG, dd = Math.min(rad, 20) * 0.6 + 9; dg.position.x = NL.cx + hx * dd; dg.position.z = NL.cz + hz * dd; dg.scale.set(56, 56, 1);
   NL.tmp.setRGB(1.0, 0.34, 0.3).multiplyScalar(V.dawn * 0.42); dg.material.color.copy(NL.tmp); dg.visible = V.dawn > 0.01;
