@@ -834,6 +834,12 @@ h2.mid{font-size:clamp(22px,5vw,30px);color:#3a2310}
 }
 @media (max-width:480px){.dicetray .drow{gap:6px}.dicetray .grp{gap:4px;padding:2px}.dicetray .grp + .grp{padding-left:8px}.dslot{width:54px;height:54px}.cube{--s:48px;--h:24px}.dicetray .dtot{gap:10px;font-size:15px}.dicetray .dtot b{font-size:22px}}
 
+/* next objective, under the clock */
+#ghGoal{position:fixed;top:calc(env(safe-area-inset-top,0px) + 108px);left:50%;transform:translateX(-50%);max-width:min(520px,70vw);
+  padding:7px 16px;border-radius:14px;background:linear-gradient(#f3e6c4,#e2cc98);color:#3a2614;font:600 14px/1.3 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.45),inset 0 0 0 1px rgba(120,80,30,.35);pointer-events:none;z-index:5}
+@media (max-width:600px){#ghGoal{top:calc(env(safe-area-inset-top,0px) + 96px);font-size:12.5px;max-width:86vw}}
+
 </style>
 <style>
 /* GH.Puzzles: parchment, brass and wood. Every class is prefixed pz-. */
@@ -7177,7 +7183,7 @@ function npcMesh(n){ var g = W.npcs[n.id]; if(g) return g; g = GH.Art.makeCreatu
   var o = slotOffset(n.kind), p = wpos(n.gx, n.gy); g.position.set(p.x + o[0], figY(n.gx, n.gy), p.z + o[1]); return g; }
 
 // ---------- markers ----------
-var MARK_COL = { move: 0x8fd18a, explore: 0xffc35a, locked: 0xd0584a, fight: 0xff6a4a, mirror: 0x8ac8ff, here: 0xfff0c0 };
+var MARK_COL = { move: 0x8fd18a, explore: 0xffc35a, far: 0xa07a3a, locked: 0xd0584a, fight: 0xff6a4a, mirror: 0x8ac8ff, here: 0xfff0c0 };
 function clearMarks(){ W.marks.forEach(function(m){ W.markG.remove(m); }); W.marks = []; }
 function showMarks(list){ clearMarks();
   list.forEach(function(it){ var m = GH.Art.makeHighlight({ color: MARK_COL[it.type] || 0xffffff, type: it.type }); var p = wpos(it.x, it.y);
@@ -7279,7 +7285,24 @@ function stateForUI(){
     npcs: G.npcs.map(function(n){ return { kind: n.kind, gx: n.gx, gy: n.gy, name: n.name }; }) };
 }
 function rollUI(d, o){ return window.__ghFast || !GH.UI || !GH.UI.rollDice ? Promise.resolve() : GH.UI.rollDice(d, o); }
-function hud(){ if(GH.UI && GH.UI.hud) try{ GH.UI.hud(stateForUI()); }catch(e){ console.error(e); } updateStack(STACK ? STACK.count : 0); }
+// what to do next, shown under the clock (so a finished part of the castle never looks like a dead end)
+function goalText(){
+  if(!G || G.over) return ''; var P = G.player, f = G.flags;
+  if(G.canAccuse) return 'Open your notebook and name the culprit at the seal.';
+  for(var i = 0; i < 3; i++){ var col = ZONES[i]; if(f['door_' + col]) continue;
+    var hasKey = hasItem(function(it){ return it.kind == 'key' && it.color == col; });
+    if(i == 2 && !hasKey) return f.lairPlaced ? 'Beat the Thornwight in the Briar Cloister: it guards the gold key.' : 'Explore beyond the silver door to find the Briar Cloister.';
+    if(!G.doorsPlaced[col]) return 'Explore: the way deeper into the castle is a ' + col + ' door.';
+    return hasKey ? 'Take the ' + col + ' key to the ' + col + ' door.' : (zoneSaturated(i) ? 'This part of the castle is fully explored. ' : '') + 'Find the ' + col + ' key: search rooms with a glowing envelope.';
+  }
+  if(!f.archiveOpen){ var n = P.items.filter(function(it){ return it.kind == 'fragment'; }).length;
+    return f.archivePlaced ? 'Open the Restricted Stacks lock (you know ' + n + ' of 3 runes).' : 'Explore beyond the gold door to find the Restricted Stacks.'; }
+  return f.undercroftPlaced ? 'Go to the Undercroft and break the seal.' : 'Explore to find the Undercroft.';
+}
+function showGoal(){ var el = document.getElementById('ghGoal');
+  if(!el){ el = document.createElement('div'); el.id = 'ghGoal'; (document.getElementById('hud') || document.body).appendChild(el); }
+  var t = goalText(); el.textContent = t; el.hidden = !t; }
+function hud(){ showGoal(); if(GH.UI && GH.UI.hud) try{ GH.UI.hud(stateForUI()); }catch(e){ console.error(e); } updateStack(STACK ? STACK.count : 0); }
 
 function startRun(o){
   G = newG(o); RNG = Engine.rng.create(G.seed ^ 0x5bd1e995);
@@ -7341,14 +7364,22 @@ function reachable(){
   return out;
 }
 // open doorways from the player's tile onto empty cells
-function exploreOptions(){
-  var P = G.player, c = hereCell(), out = []; if(!c || P.ap < 1) return out;
+// open doorways onto empty ground from a tile (default: the tile you are on)
+function exploreOptions(from){
+  var P = G.player, c = from || hereCell(), out = []; if(!c || (!from && P.ap < 1)) return out;
   for(var e = 0; e < 4; e++){ if(!c.exits[e]) continue; var x = c.x + DX[e], y = c.y + DY[e]; if(BOARD.has(x, y)) continue;
     var tz = BOARD.port(c, e), az = BOARD.altPort(c, e); if(az != null) tz = az; if(tz < 0 || tz > MAXZ) continue;
     var d = doorAt(c, e), res = G.reserved[cellKey(x, y)];
     if(res != null && !d) continue;   // the ground beyond a door is only reached through it
     if(!d && zoneSaturated(c.data.zone)) continue;   // this part of the castle is fully explored
-    out.push({ x: x, y: y, z: tz, edge: e, door: d, locked: !!(d && !d.data.doorOpen), color: d ? d.data.doorColor : null }); }
+    out.push({ x: x, y: y, z: tz, edge: e, door: d, locked: !!(d && !d.data.doorOpen), color: d ? d.data.doorColor : null, from: c }); }
+  return out;
+}
+// every open doorway you can walk to, castle-wide, with the walk needed to reach the tile it opens from
+function allDoorways(){
+  var P = G.player, D = BOARD.dist({ x: P.gx, y: P.gy }, passDoor), out = [];
+  Object.keys(D).forEach(function(k){ var c = BOARD.get.apply(null, k.split(',').map(Number)); if(!c || D[k] == 0) return;
+    exploreOptions(c).forEach(function(o){ o.walk = D[k]; out.push(o); }); });
   return out;
 }
 // locked doors between explored tiles next to you
@@ -7362,6 +7393,9 @@ function refreshMarks(){
   var list = [], R = reachable();
   Object.keys(R).forEach(function(k){ var r = R[k]; list.push({ x: r.x, y: r.y, type: creatureAt(r.x, r.y) ? 'fight' : 'move' }); });
   exploreOptions().forEach(function(o){ list.push({ x: o.x, y: o.y, z: o.z, type: o.locked ? 'locked' : 'explore', explore: true }); });
+  // doorways further away glow dimmer, so you can always see where the castle can still grow
+  var near = {}; list.forEach(function(m){ near[cellKey(m.x, m.y)] = 1; });
+  allDoorways().forEach(function(o){ var k = cellKey(o.x, o.y); if(near[k]) return; near[k] = 1; list.push({ x: o.x, y: o.y, z: o.z, type: o.locked ? 'locked' : 'far', explore: true }); });
   var P = G.player, c = hereCell();
   if(c) for(var e = 0; e < 4; e++){ var n = BOARD.get(c.x + DX[e], c.y + DY[e]); if(n && lockedNeighbour(n.x, n.y)) list.push({ x: n.x, y: n.y, type: 'locked' }); }
   showMarks(list);
@@ -7375,6 +7409,8 @@ function onBoardTap(cx, cy){
   if(p.x == P.gx && p.y == P.gy){ if(TURNABLE && TURNABLE.cell === hereCell()) turnNewTile(); else inspectHere(); return; }
   var ex = exploreOptions().find(function(o){ return o.x == p.x && o.y == p.y; });
   if(ex){ act(function(){ return doExplore(ex); }); return; }
+  var far = BOARD.has(p.x, p.y) ? null : allDoorways().filter(function(o){ return o.x == p.x && o.y == p.y; }).sort(function(a, b){ return a.walk - b.walk; })[0];
+  if(far){ act(function(){ return walkThenExplore(far); }); return; }
   var ln = lockedNeighbour(p.x, p.y);
   if(ln){ act(function(){ return tryUnlock(ln.door, function(){ return doMove(reachable()[cellKey(p.x, p.y)] || { x: p.x, y: p.y, path: [{ x: P.gx, y: P.gy }, { x: p.x, y: p.y }], cost: 1 }); }); }); return; }
   var r = reachable()[cellKey(p.x, p.y)];
@@ -7392,6 +7428,20 @@ function afterAction(){ checkStuck(); hud(); setActions(); refreshMarks(); syncS
   if(TURNABLE && OPT.tutorial && !G._turnHint){ G._turnHint = true; uiHint('The new tile turned itself to fit. Tap it again if you would like its doorways to face another way (free, until you do anything else).', null); }
   else if(G.player.ap <= 0 && !G.over && OPT.tutorial && !G._apHint){ G._apHint = true; uiHint('Out of actions. Tap the wax seal to end your turn: the clock moves on and the patrols move.', '#actions [data-act=endturn]'); } }
 function uiHint(t, sel){ if(GH.UI && GH.UI.hint) GH.UI.hint(t, sel); else Engine.ui.toast(t, 3000); }
+
+// tap a far doorway: walk to its tile, then explore it if you still have an action left
+function walkThenExplore(o){
+  var P = G.player, path = BOARD.path({ x: P.gx, y: P.gy }, { x: o.from.x, y: o.from.y }, passDoor); if(!path) return;
+  var steps = Math.min(path.length - 1, P.ap); if(steps <= 0){ Engine.ui.toast('No actions left this turn.', 1400); return; }
+  // stop before a creature (you can still choose to fight it by tapping it)
+  for(var i = 1; i <= steps; i++) if(creatureAt(path[i].x, path[i].y)){ steps = i; break; }
+  var to = path[steps];
+  return doMove({ x: to.x, y: to.y, path: path.slice(0, steps + 1), cost: steps }).then(function(){
+    if(!G || G.over) return;
+    if(P.gx == o.from.x && P.gy == o.from.y && P.ap >= 1){ var ex = exploreOptions().find(function(q){ return q.x == o.x && q.y == o.y; }); if(ex) return doExplore(ex); }
+    else if(P.gx != o.from.x || P.gy != o.from.y) Engine.ui.toast('That doorway is further than you can go this turn. Keep going next turn.', 2000);
+  });
+}
 
 // ---------- moving ----------
 function doMove(r){
@@ -8171,7 +8221,7 @@ function boot(){
     startRun: startRun, showPlay: showPlay, toTitle: toTitle, act: act, onAct: onAct, endTurn: endTurn, exploreOptions: exploreOptions, reachable: reachable,
     doExplore: doExplore, doMove: doMove, accuse: accuse, state: stateForUI, saveGame: saveGame, loadGame: loadGame, tutorialStart: tutorialStart,
     busy: function(){ return BUSY; }, zoneSaturated: function(z){ return zoneSaturated(z); },
-    openFrontier: function(c){ return BOARD.frontier(c.x, c.y).filter(function(f){ return G.reserved[cellKey(f.x, f.y)] == null; }).length && !zoneSaturated(c.data.zone); }, hereCell: hereCell, useItem: useItem, frame: frameWorld, refreshMarks: refreshMarks, syncSearchMarks: syncSearchMarks, pickCell: pickCell };
+    openFrontier: function(c){ return BOARD.frontier(c.x, c.y).filter(function(f){ return G.reserved[cellKey(f.x, f.y)] == null; }).length && !zoneSaturated(c.data.zone); }, hereCell: hereCell, useItem: useItem, frame: frameWorld, refreshMarks: refreshMarks, syncSearchMarks: syncSearchMarks, allDoorways: function(){ return allDoorways(); }, goalText: function(){ return goalText(); }, pickCell: pickCell };
 }
 boot();
 
