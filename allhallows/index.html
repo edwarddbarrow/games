@@ -1422,16 +1422,16 @@ h2.mid{font-size:clamp(22px,5vw,30px);color:#3a2310}
 
 /* ---------- the stage: dice, sum, verdict ---------- */
 .duelpanel.staged > .cscroll,.duelpanel.staged > .cbtns,.duelpanel.staged > .dvs{visibility:hidden}
-.dstage{position:absolute;inset:14px 16px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;opacity:0;transform:scale(.97);transition:opacity .16s,transform .16s}
-.dstage.in{opacity:1;transform:none}
+.dstage{position:absolute;inset:14px 16px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;opacity:0;transition:opacity .16s}
+.dstage.in{opacity:1}
 .dstage .dlabel{font:700 17px var(--serif);letter-spacing:.12em;text-transform:uppercase;color:#7a1913;text-align:center}
 .dfelt{position:relative;width:min(100%,520px);border-radius:12px;padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:10px;
   background:var(--grain),radial-gradient(120% 120% at 50% 40%,#2f5a3c,#1b3626 70%,#10231a);background-size:120px,100% 100%;
-  box-shadow:inset 0 6px 14px rgba(0,0,0,.7),inset 0 0 0 2px rgba(0,0,0,.35),0 0 0 5px #5a3519,0 0 0 6px #2c170a,0 10px 22px rgba(0,0,0,.35);transition:box-shadow .3s}
+  box-shadow:inset 0 6px 14px rgba(0,0,0,.7),inset 0 0 0 2px rgba(0,0,0,.35),0 0 0 5px #5a3519,0 0 0 6px #2c170a,0 10px 22px rgba(0,0,0,.35)}
 .dfelt .drow{display:flex;gap:26px;justify-content:center;perspective:700px;min-height:92px;align-items:center}
-.dstage .dslot{width:78px;height:78px;animation-duration:1.1s}
-.dstage .cube{--s:70px;--h:35px;transition:transform 1.2s cubic-bezier(.12,.6,.22,1);will-change:transform;backface-visibility:hidden}
-.dstage .cube.now{transition:none}
+/* the dice tumble exactly like the search dice tray (same throw, timing and cube size), on their own compositing layer */
+.dstage .dslot{width:62px;height:62px}
+.dfelt .drow{perspective:600px;transform:translateZ(0)}
 .dstage.skipped .dslot{animation:none}
 .eq{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:2px 8px;min-height:62px;color:#f3e3bd;text-shadow:0 1px 2px #000}
 .eq .term{display:flex;flex-direction:column;align-items:center;line-height:1;min-width:2.1em}
@@ -10391,7 +10391,7 @@ S.theme.observatory = function(c){ if(c.feature === 'orrery') return; motes(c, 1
         tray.classList.add('landed'); snd(opts.target != null ? 'chime' : 'click');
         var hold = opts.hold != null ? opts.hold : 900; if(hold > 0 && isFinite(hold)) t2 = setTimeout(close, hold); }
       function close(){ if(closed) return; closed = true; clearTimeout(t2); tray.classList.remove('in'); setTimeout(function(){ if(tray.parentNode) tray.parentNode.removeChild(tray); }, 240); res(); }
-      requestAnimationFrame(function(){ tray.classList.add('in'); cubes.forEach(function(c, i){ c.classList.remove('now'); c.style.transform = finals[i]; }); snd('dice'); });
+      requestAnimationFrame(function(){ tray.classList.add('in'); cubes.forEach(function(c, i){ c.classList.remove('now'); c.style.transform = finals[i]; }); });
       t1 = setTimeout(function(){ land(false); }, 1020);
       tray.addEventListener('click', function(){ if(!landed) land(true); else close(); });
     });
@@ -10512,16 +10512,16 @@ S.theme.observatory = function(c){ if(c.feature === 'orrery') return; motes(c, 1
         c.classList.add('now'); c.style.transform = 'rotateZ(' + (z + 140) + 'deg) rotateX(' + (f[0] - 720 - R() * 90).toFixed(0) + 'deg) rotateY(' + (f[1] - 360 - R() * 90).toFixed(0) + 'deg)';
         finals.push('rotateZ(' + z + 'deg) rotateX(' + f[0] + 'deg) rotateY(' + f[1] + 'deg)'); });
       void st.offsetWidth;
-      requestAnimationFrame(function(){ requestAnimationFrame(function(){ st.classList.add('in'); cubes.forEach(function(c, i){ c.classList.remove('now'); c.style.transform = finals[i]; }); }); });
+      st.classList.add('in'); requestAnimationFrame(function(){ cubes.forEach(function(c, i){ c.classList.remove('now'); c.style.transform = finals[i]; }); });
       var terms = $$('.term, .op, .bkl', eq), tt = $('.tt b', eq);
       function show(sel){ $$(sel, eq).forEach(function(n){ n.classList.add('on'); }); }
       function count(){ if(!tt) return; var n = 0, steps = Math.abs(bonus), dir = bonus < 0 ? -1 : 1;
         (function tick(){ if(over) return; tt.textContent = sum + dir * n; if(n++ < steps) T.push(setTimeout(tick, 150 / steps)); })(); }
       function end(){ if(over) return; over = true; T.forEach(clearTimeout); terms.forEach(function(n){ n.classList.add('on'); }); if(tt) tt.textContent = tot; st.classList.add('landed', 'summed', cmp); cubes.forEach(function(c, i){ c.classList.add('now'); c.style.transform = finals[i]; });
         DUEL.onTap = null; res({ total: tot, result: cmp }); }
-      var seq = o.calm ? [[1200, function(){ st.classList.add('landed'); snd('click'); show('.ds'); }], [1450, function(){ show('.cmp, .st'); snd('seal'); }], [1700, end]] :
-        [[1200, function(){ st.classList.add('landed'); snd('click'); show('.ds'); }], [1420, function(){ show('.op:nth-child(2), .bn, .bkl'); snd('click'); }],
-         [1640, function(){ show('.op:nth-child(4), .tt'); count(); }], [1880, function(){ show('.cmp, .st'); snd('seal'); }], [2100, end]];
+      var seq = o.calm ? [[1000, function(){ st.classList.add('landed'); snd('click'); show('.ds'); }], [1250, function(){ show('.cmp, .st'); snd('seal'); }], [1500, end]] :
+        [[1000, function(){ st.classList.add('landed'); snd('click'); show('.ds'); }], [1220, function(){ show('.op:nth-child(2), .bn, .bkl'); snd('click'); }],
+         [1440, function(){ show('.op:nth-child(4), .tt'); count(); }], [1680, function(){ show('.cmp, .st'); snd('seal'); }], [1900, end]];
       seq.forEach(function(s){ T.push(setTimeout(s[1], s[0])); });
       DUEL.onTap = function(){ st.classList.add('skipped'); end(); };
     });
