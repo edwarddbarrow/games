@@ -390,7 +390,8 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 #mpov{z-index:60}.mpcard{max-width:460px}
 #mpC .mpl{display:block;margin:10px 0;font-weight:600}#mpC .mpl input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:9px 10px;margin-top:4px;border-radius:8px;border:1px solid rgba(127,127,127,.5);background:rgba(255,255,255,.08);color:inherit}
 #mpList{display:grid;gap:8px;margin-top:6px}#mpC .mp-game{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:10px 12px;width:100%}#mpC .mp-game span{font-size:13px;opacity:.75}
-#mpC .mp-pl{list-style:none;padding:0;margin:10px 0}#mpC .mp-pl li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(127,127,127,.25)}#mpC .mp-pl i{width:12px;height:12px;border-radius:50%;flex:none}#mpC .mp-pl small{opacity:.65}#mpC .mp-pl span{margin-left:auto;font-size:13px;opacity:.8}
+#mpC .mp-pl{list-style:none;padding:0;margin:10px 0}#mpC .mp-pl li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(127,127,127,.25)}#mpC .mp-pl i{width:12px;height:12px;border-radius:50%;flex:none}#mpC .mp-pl small{opacity:.65}
+#mpC .mpinv{margin:12px 0;padding:10px 12px;border-radius:10px;background:rgba(127,127,127,.12)}#mpC .mpinv span{display:block;font-size:13px;opacity:.8;margin:2px 0 6px}#mpC .mpinv input{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 8px;border-radius:6px;border:1px solid rgba(127,127,127,.45);background:rgba(255,255,255,.08);color:inherit}#mpC .mpinv .row{margin-top:8px}#mpC a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;padding:8px 14px;border-radius:8px;border:1px solid rgba(127,127,127,.5)}#mpC a.mpwa{background:#25d366;color:#05301a;border-color:#1da851;font-weight:700}#mpC .chips{display:flex;flex-wrap:wrap;gap:6px}#mpC .chips+.row{margin-top:14px}#mpC .mp-pl span{margin-left:auto;font-size:13px;opacity:.8}
 </style>
 <style id="bsPhone">
 /* desktop/iPad: the phone-only pieces stay hidden */
@@ -3819,8 +3820,33 @@ function mpRoom(){if(MP.on||$('mpov').hidden)return;const m=MP.meta||{},pl=Objec
   mpCard(`<h2>${MP.host?'Your':esc(hostNm)+'\'s'} ${BS?'battle':'race'}</h2><p class="note">${BS?(m.dur||10)+' minutes · '+(m.navy||5)+' navy ships':(m.nAI||0)+' AI boats'} · game code ${esc(MP.gid)}</p>
     <ul class="mp-pl">${pl.map(([pid,p],i)=>`<li><i style="background:${MP_COL[i%4]}"></i><b>${esc(p.nm)}</b>${pid===m.host?' <small>host</small>':''}${pid===MP.me?' <small>you</small>':''}${BS?'<span>'+esc((TYPES[p.b]||{}).name||'')+'</span>':''}</li>`).join('')}</ul>
     <p class="note" id="mpWait">${MP.host?(pl.length<2?'Waiting for friends to join. You can also start now and sail against the AI.':'Start when everyone is aboard.'):'Waiting for '+esc(hostNm)+' to start…'}</p>
+    <div class="mpinv"><b>Invite friends</b><span>Send this link: it opens the game and takes them straight to this waiting room.</span>
+      <input id="mpLink" readonly value="${esc(mpInviteURL())}"><div class="row"><button id="mpShare">Share link…</button><a class="btn mpwa" id="mpWA" target="_blank" rel="noopener" href="${esc(mpWhatsApp())}">WhatsApp</a><button id="mpCopy">Copy</button></div></div>
     <div class="row">${MP.host?'<button class="solid" id="mpStart">Start</button><button id="mpCancel">Close game</button>':'<button id="mpCancel">Leave</button>'}</div>`);
-  if(MP.host)$('mpStart').onclick=mpHostStart;$('mpCancel').onclick=mpCancel}
+  if(MP.host)$('mpStart').onclick=mpHostStart;$('mpCancel').onclick=mpCancel;
+  $('mpCopy').onclick=mpCopy;$('mpShare').onclick=()=>{const u=mpInviteURL();if(navigator.share)navigator.share({title:BS?'Broadside':'Windward',text:mpInviteText(),url:u}).catch(()=>{});else mpCopy()};
+  $('mpLink').onclick=e=>e.target.select()}
+// invite links: the Games site page for this game with ?join=CODE (from a file or the Claude preview, the Games site address)
+function mpInviteURL(){const ok=/^https?:$/.test(location.protocol)&&!/claude|anthropic|localhost|127\.0\.0\.1/.test(location.hostname);
+  return (ok?location.origin+location.pathname:'https://edwarddbarrow.github.io/games/'+mpRoot()+'/')+'?join='+MP.gid}
+function mpInviteText(){const nm=NET.me().name||'A friend';return nm+(BS?' has a pirate battle waiting for you in Broadside. Tap to join:':' has a sailing race waiting for you in Windward. Tap to join:')}
+function mpWhatsApp(){return 'https://wa.me/?text='+encodeURIComponent(mpInviteText()+' '+mpInviteURL())}
+function mpCopy(){const u=mpInviteURL(),el=$('mpLink'),done=()=>toast('Link copied: paste it into WhatsApp or a message');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(done,()=>{if(el){el.select();document.execCommand('copy');done()}});else if(el){el.select();document.execCommand('copy');done()}}
+// opened from an invite link: ask for a name (and, in Broadside, a ship), then go straight into that waiting room
+async function mpDeepJoin(code){MP.me=NET.me().id;$('mpov').hidden=false;$('intro').hidden=true;document.body.classList.add('inmenu');const db=mpDB();
+  if(!db){mpOpen();return}mpCard('<h2>Finding the game…</h2>');
+  let g=null;try{g=await db.get('lobby/'+code)}catch(e){mpCard('<h2>Play online</h2><p>Can\'t reach the online server from here. Open the link in Safari or Chrome.</p><div class="row"><button id="mpBack">Back</button></div>');$('mpBack').onclick=()=>{mpClose();openMenu(false)};return}
+  if(!g||g.s!=='open'){mpCard(`<h2>That game has ${g&&g.s==='started'?'already started':'closed'}</h2><p>Ask for a new link, or host your own.</p><div class="row"><button class="solid" id="mpHome">Play online</button><button id="mpBack">Main menu</button></div>`);$('mpHome').onclick=mpHome;$('mpBack').onclick=()=>{mpClose();openMenu(false)};return}
+  const me=NET.me(),ships=BS?Object.keys(WAR).filter(t=>TYPES[t]):[];
+  mpCard(`<h2>Join ${esc(g.h)}'s ${BS?'battle':'race'}</h2><p class="note">${esc(g.d||'')} · ${g.n||1} of 4 aboard</p>
+    <label class="mpl">Your name<input id="mpName" maxlength="16" autocomplete="off" value="${esc(me.name)}" placeholder="Name"></label>
+    ${BS?`<h3>Your ship</h3><div class="chips" id="mpShips">${ships.map(t=>`<button data-s="${t}"${t===O.boat?' class="on"':''}>${esc(TYPES[t].name)}</button>`).join('')}</div>`:''}
+    <div class="row"><button class="solid" id="mpGoJ">Join</button><button id="mpBack">Not now</button></div>`);
+  for(const b of document.querySelectorAll('#mpShips button'))b.onclick=()=>{setBoat(b.dataset.s);for(const c of document.querySelectorAll('#mpShips button'))c.classList.toggle('on',c===b)};
+  $('mpBack').onclick=()=>{mpClose();openMenu(false)};$('mpGoJ').onclick=()=>{if(mpNameOK())mpJoin(code)};if(!me.name)setTimeout(()=>$('mpName').focus(),80)}
+{const q=new URLSearchParams(location.search).get('join'),code=q&&q.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code&&code.length>=4&&code.length<=8){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(()=>mpDeepJoin(code),400)}}
 async function mpCancel(){const db=mpDB();if(MP.host){db.patch(mpP('meta'),{s:'closed'}).catch(()=>{});db.del('lobby/'+MP.gid).catch(()=>{})}else db.del(mpP('players/'+MP.me)).catch(()=>{});mpStopGame();mpHome()}
 function mpStopGame(){if(MP.stop){MP.stop();MP.stop=null}clearInterval(MP.hb);MP.gid=null;MP.players={};MP.meta=null;MP.host=false;MP.seen.clear()}
 async function mpHostStart(){const db=mpDB(),pl=Object.entries(MP.players||{}).sort((a,b)=>(a[1].t||0)-(b[1].t||0)).slice(0,4);
