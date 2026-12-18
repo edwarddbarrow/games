@@ -2441,6 +2441,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     glimmer:   { id: 'glimmer',   name: 'Glimmer',    cost: 1, text: 'Light up hidden doorways on this tile and the tiles next to it, and +2 to search this turn.', when: 'explore' },
     emberlash: { id: 'emberlash', name: 'Emberlash',  cost: 1, text: '+3 to one fight roll.', when: 'combat', atk: 3 },
     wardsong:  { id: 'wardsong',  name: 'Wardsong',   cost: 1, text: 'If you lose this fight, you lose no health.', when: 'combat', ward: true },
+    sunderlight: { id: 'sunderlight', name: 'Sunderlight', cost: 2, text: '+4 to one fight roll. The strongest fight spell you can find.', when: 'combat', atk: 4 },
+    hearthfire:  { id: 'hearthfire',  name: 'Hearthfire',  cost: 1, text: '+2 to one fight roll.', when: 'combat', atk: 2 },
     mendweave: { id: 'mendweave', name: 'Mendweave',  cost: 2, text: 'Heal 2 health.', when: 'explore', heal: 2 },
     hushfall:  { id: 'hushfall',  name: 'Hushfall',   cost: 1, text: 'The caretaker and his raven lose your trail: they skip their next move.', when: 'explore' },
     starstep:  { id: 'starstep',  name: 'Starstep',   cost: 2, text: 'Step to any explored tile within 3 moves, ignoring creatures.', when: 'explore' },
@@ -7828,7 +7830,7 @@ function giveItem(kind){
   return modal({ title: 'You found: ' + it.name, html: '<p>' + it.text + '</p>', seal: 'green', buttons: [{ label: 'Take it', value: 1, cls: 'primary' }] });
 }
 function learnSpell(title){
-  var opts = ['wardsong', 'mendweave', 'hushfall', 'starstep'].filter(function(s){ return !haveSpell(s); });
+  var opts = ['wardsong', 'mendweave', 'hushfall', 'starstep', 'sunderlight', 'hearthfire'].filter(function(s){ return !haveSpell(s); });
   if(!opts.length) return giveItem('tonic');
   RNG.shuffle(opts); opts = opts.slice(0, 2);
   Engine.audio.play('spell');
