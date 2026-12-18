@@ -1429,8 +1429,9 @@ h2.mid{font-size:clamp(22px,5vw,30px);color:#3a2310}
   background:var(--grain),radial-gradient(120% 120% at 50% 40%,#2f5a3c,#1b3626 70%,#10231a);background-size:120px,100% 100%;
   box-shadow:inset 0 6px 14px rgba(0,0,0,.7),inset 0 0 0 2px rgba(0,0,0,.35),0 0 0 5px #5a3519,0 0 0 6px #2c170a,0 10px 22px rgba(0,0,0,.35);transition:box-shadow .3s}
 .dfelt .drow{display:flex;gap:26px;justify-content:center;perspective:700px;min-height:92px;align-items:center}
-.dstage .dslot{width:78px;height:78px;animation-duration:.6s}
-.dstage .cube{--s:70px;--h:35px;transition-duration:.6s}
+.dstage .dslot{width:78px;height:78px;animation-duration:1.1s}
+.dstage .cube{--s:70px;--h:35px;transition:transform 1.2s cubic-bezier(.12,.6,.22,1);will-change:transform;backface-visibility:hidden}
+.dstage .cube.now{transition:none}
 .dstage.skipped .dslot{animation:none}
 .eq{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:2px 8px;min-height:62px;color:#f3e3bd;text-shadow:0 1px 2px #000}
 .eq .term{display:flex;flex-direction:column;align-items:center;line-height:1;min-width:2.1em}
@@ -10511,16 +10512,16 @@ S.theme.observatory = function(c){ if(c.feature === 'orrery') return; motes(c, 1
         c.classList.add('now'); c.style.transform = 'rotateZ(' + (z + 140) + 'deg) rotateX(' + (f[0] - 720 - R() * 90).toFixed(0) + 'deg) rotateY(' + (f[1] - 360 - R() * 90).toFixed(0) + 'deg)';
         finals.push('rotateZ(' + z + 'deg) rotateX(' + f[0] + 'deg) rotateY(' + f[1] + 'deg)'); });
       void st.offsetWidth;
-      requestAnimationFrame(function(){ st.classList.add('in'); cubes.forEach(function(c, i){ c.classList.remove('now'); c.style.transform = finals[i]; }); });
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ st.classList.add('in'); cubes.forEach(function(c, i){ c.classList.remove('now'); c.style.transform = finals[i]; }); }); });
       var terms = $$('.term, .op, .bkl', eq), tt = $('.tt b', eq);
       function show(sel){ $$(sel, eq).forEach(function(n){ n.classList.add('on'); }); }
       function count(){ if(!tt) return; var n = 0, steps = Math.abs(bonus), dir = bonus < 0 ? -1 : 1;
         (function tick(){ if(over) return; tt.textContent = sum + dir * n; if(n++ < steps) T.push(setTimeout(tick, 150 / steps)); })(); }
       function end(){ if(over) return; over = true; T.forEach(clearTimeout); terms.forEach(function(n){ n.classList.add('on'); }); if(tt) tt.textContent = tot; st.classList.add('landed', 'summed', cmp); cubes.forEach(function(c, i){ c.classList.add('now'); c.style.transform = finals[i]; });
         DUEL.onTap = null; res({ total: tot, result: cmp }); }
-      var seq = o.calm ? [[620, function(){ st.classList.add('landed'); snd('click'); show('.ds'); }], [820, function(){ show('.cmp, .st'); snd('seal'); }], [1020, end]] :
-        [[620, function(){ st.classList.add('landed'); snd('click'); show('.ds'); }], [800, function(){ show('.op:nth-child(2), .bn, .bkl'); snd('click'); }],
-         [980, function(){ show('.op:nth-child(4), .tt'); count(); }], [1180, function(){ show('.cmp, .st'); snd('seal'); }], [1360, end]];
+      var seq = o.calm ? [[1200, function(){ st.classList.add('landed'); snd('click'); show('.ds'); }], [1450, function(){ show('.cmp, .st'); snd('seal'); }], [1700, end]] :
+        [[1200, function(){ st.classList.add('landed'); snd('click'); show('.ds'); }], [1420, function(){ show('.op:nth-child(2), .bn, .bkl'); snd('click'); }],
+         [1640, function(){ show('.op:nth-child(4), .tt'); count(); }], [1880, function(){ show('.cmp, .st'); snd('seal'); }], [2100, end]];
       seq.forEach(function(s){ T.push(setTimeout(s[1], s[0])); });
       DUEL.onTap = function(){ st.classList.add('skipped'); end(); };
     });
@@ -12529,6 +12530,7 @@ MP.leave = function(){
 var MO = { pool: null, rings: [], motes: [], hops: [], cam: { on: false, x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, lx: null, lz: null }, markT: 0 };
 
 // ---------- easing ----------
+var MO_SLOW = 1.7; // overall pace of castle motion (tiles, turns, hops)
 function moC01(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
 function moSeg(t, a, d){ return moC01((t - a) / d); }
 function moInOut(k){ return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
@@ -12613,7 +12615,7 @@ function motionPlace(cell, rot){
   back.position.copy(from); back.rotation.y = W.stack.rotation.y || 0; W.root.add(back); Engine.audio.play('tile');
   var g = tileMesh(cell); g.visible = false; g.rotation.y = ry; moParts(g);
   var b0 = back.rotation.y, b1 = moNear(b0, ry), phase = 0, T = 0.94;
-  return tween(T, function(k){ var t = k * T;
+  return tween(T * MO_SLOW, function(k){ var t = k * T;
     if(t < 0.3){ var u = moInOut(t / 0.3);
       back.position.set(M.lerp(from.x, p.x, u), M.lerp(from.y, hy, u) + Math.sin(u * Math.PI) * 1.7, M.lerp(from.z, p.z, u));
       back.rotation.y = M.lerp(b0, b1, u); back.rotation.z = Math.sin(u * Math.PI) * 0.12; return; }
@@ -12637,7 +12639,7 @@ function motionRot(cell, rot){ var g = W.tiles[cellKey(cell.x, cell.y)]; if(!g) 
   var a0 = g.rotation.y, a1 = moNear(a0, -rot * Math.PI / 2), b0 = cellBase(cell), heavy = cell.def.kind == 'pivot', clicked = false, swapped = false;
   g.userData.rot = rot; var T = heavy ? 0.75 : 0.36, tok = g.userData._moRot = (g.userData._moRot || 0) + 1;   // a newer turn takes over
   if(heavy) Engine.audio.play('click');
-  return tween(T, function(k){ var t = k * T; if(g.userData._moRot !== tok) return;
+  return tween(T * MO_SLOW, function(k){ var t = k * T; if(g.userData._moRot !== tok) return;
     if(heavy){ var u = moSeg(t, 0, 0.62), p = u < 1 ? moInOut(u) : 1, s = moSeg(t, 0.62, 0.13);
       g.rotation.y = a0 + (a1 - a0) * (p + 0.035 * Math.sin(s * Math.PI) * (1 - s));
       if(!swapped && p > 0.5){ swapped = true; applyView(cell); }
@@ -12660,7 +12662,7 @@ function motionHop(obj, x, y, kind, h){
   var fly = h > 1, lift = fly ? h : Math.max(0.05, h * 0.55), T = fly ? Math.min(0.75, 0.4 + dist * 0.025) : Math.min(0.55, 0.3 + dist * 0.02);
   if(dist < 0.05 && Math.abs(ty - fy) < 0.05){ T = 0.12; lift = Math.min(lift, 0.08); }
   var slot = moFast() ? null : moHopSlot(obj), ud = obj.userData;
-  return tween(T, function(k){ var bx, bz, base, yy;
+  return tween(T * MO_SLOW, function(k){ var bx, bz, base, yy;
     if(fly){ var u = moInOut(k); bx = M.lerp(fx, tx, u); bz = M.lerp(fz, tz, u); base = M.lerp(fy, ty, u); yy = base + Math.sin(k * Math.PI) * lift; obj.rotation.y = M.lerp(a0, a1, moOut(moC01(k * 2.5))); }
     else {
       var up = moSeg(k, 0, 0.2), gl = moInOut(moSeg(k, 0.12, 0.68)), dn = moSeg(k, 0.74, 0.2), bo = moSeg(k, 0.92, 0.08);
