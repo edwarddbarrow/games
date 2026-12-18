@@ -214,6 +214,18 @@ body:not(.mp) .mpOnly,body.mp .spOnly{display:none!important}
 .hostset #lbTrack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .hostset #lbTrack button{padding:0 4px}
 
+/* invite links */
+.invite{background:rgba(255,255,255,.07);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.invite p{margin:0;font-size:14px;font-weight:700;opacity:.85}
+.invite .link{font:700 14px/1.3 var(--font);color:var(--gold);word-break:break-all;-webkit-user-select:all;user-select:all}
+.invbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.invbtns button,.invbtns .btn{min-height:48px;font-size:16px;border-radius:14px}
+.btn{display:flex;align-items:center;justify-content:center;font:800 16px/1 var(--font);color:#fff;text-decoration:none;border:3px solid #fff;padding:0 14px}
+.btn.whats{background:#25d366;border-color:#fff;color:#073b1c}
+[data-screen=online] .linkonly{display:none}
+[data-screen=online].fromlink .linkonly{display:block}[data-screen=online].fromlink .nolink{display:none}
+.invited{margin:0;font-weight:800;font-size:18px}
+
 </style>
 <link rel="apple-touch-icon" href="icon.png">
 <!-- home-screen web app fix: keep the page pinned so taps land where the buttons are -->
@@ -279,16 +291,23 @@ body:not(.mp) .mpOnly,body.mp .spOnly{display:none!important}
 
   <section data-screen="online" class="screen sheet" hidden>
     <header class="bar"><button class="back" data-go="title" aria-label="Back">‹</button><h2>Race friends online</h2></header>
+    <p class="linkonly invited">You're invited to race in room <b id="mpLinkCode" class="code"></b></p>
     <label class="field"><span>Your name</span><input id="mpName" maxlength="18" autocomplete="nickname" placeholder="Type your name"></label>
-    <button class="primary big" id="mpCreate">Create a room</button>
-    <div class="or"><span>or join a friend</span></div>
-    <div class="joinrow"><input id="mpCode" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Room code"><button id="mpJoin">Join</button></div>
+    <button class="primary big linkonly" id="mpJoinLink">Join the race</button>
+    <button class="primary big nolink" id="mpCreate">Create a room</button>
+    <div class="or nolink"><span>or join a friend</span></div>
+    <div class="joinrow nolink"><input id="mpCode" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Room code"><button id="mpJoin">Join</button></div>
     <p id="mpStatus" class="note" role="status"></p>
     <details class="adv"><summary>Online server</summary><label class="field"><span>Database address</span><input id="mpUrl" inputmode="url" autocomplete="off" spellcheck="false"></label></details>
   </section>
 
   <section data-screen="lobby" class="screen sheet tall" hidden>
-    <header class="bar"><button class="back" data-go="mp-leave" aria-label="Leave room">‹</button><h2>Room <span id="lbCode" class="code"></span></h2><button id="lbShare" class="mini">Share</button></header>
+    <header class="bar"><button class="back" data-go="mp-leave" aria-label="Leave room">‹</button><h2>Room <span id="lbCode" class="code"></span></h2><span></span></header>
+    <div class="invite">
+      <p>Send this link. Tapping it opens the game straight into this room.</p>
+      <div class="link" id="lbLink"></div>
+      <div class="invbtns"><a id="lbWhats" class="btn whats" target="_blank" rel="noopener">WhatsApp</a><button id="lbShare">Share…</button><button id="lbCopy">Copy link</button></div>
+    </div>
     <ol id="lbPlayers" class="players"></ol>
     <button data-go="mp-racer">Change my racer</button>
     <div class="hostset">
@@ -6053,7 +6072,8 @@ function mpEnter(){
     MP.sendAI = MP.db.sendLatest(MP.path('live/ai'));
     if(MP.stop) MP.stop();
     MP.stop = MP.db.listen(MP.path(), mpOnRoom, function(){ Engine.ui.toast('Connection lost', 2000); });
-    $('#lbCode').textContent = MP.code;
+    $('#lbCode').textContent = MP.code; mpRefreshInvite();
+    document.querySelector('[data-screen="online"]').classList.remove('fromlink');
     SCREENS.show('lobby');
   });
 }
@@ -6124,8 +6144,41 @@ function buildOnlineUI(){
   $$('#lbFill button').forEach(function(b){ b.addEventListener('click', function(){ Engine.audio.play('click'); mpSetRoom({ fill: +b.dataset.v }); }); });
   $$('#lbDiff button').forEach(function(b){ b.addEventListener('click', function(){ Engine.audio.play('click'); mpSetRoom({ diff: b.dataset.v }); }); });
   $('#lbStart').addEventListener('click', function(){ Engine.audio.play('click'); mpHostStart(); });
-  $('#lbShare').addEventListener('click', function(){ var t = 'Race me in Toybox Turbo! Room code ' + MP.code;
-    try{ navigator.clipboard.writeText(t).then(function(){ Engine.ui.toast('Copied: ' + t, 2200); }, function(){ Engine.ui.toast('Room code ' + MP.code, 2200); }); }catch(e){ Engine.ui.toast('Room code ' + MP.code, 2200); } });
+  $('#lbShare').addEventListener('click', function(){ Engine.audio.play('click'); mpShare(); });
+  $('#lbWhats').addEventListener('click', function(){ Engine.audio.play('click'); });
+  $('#lbCopy').addEventListener('click', function(){ Engine.audio.play('click'); mpCopy(mpInviteLink()); });
+  $('#mpJoinLink').addEventListener('click', function(){ Engine.audio.play('click'); mpJoin(); });
+}
+
+// ---- invite links: <games site>/toybox/?room=CODE opens the game straight into that room ----
+var GAMES_URL = 'https://edwarddbarrow.github.io/games/toybox/';
+function mpInviteLink(){
+  var here = /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent/.test(location.host) ? location.origin + location.pathname : GAMES_URL;
+  var db = (location.search.match(/[?&]db=([^&]+)/) || [])[1];
+  return here + '?room=' + MP.code + (db ? '&db=' + db : '');
+}
+function mpInviteText(){ var me = Engine.net.me(); return (me.name ? me.name + ' wants' : 'Come') + ' to race you in Toybox Turbo! Tap to join room ' + MP.code + ': ' + mpInviteLink(); }
+function mpCopy(t){ try{ navigator.clipboard.writeText(t).then(function(){ Engine.ui.toast('Link copied', 1600); }, function(){ Engine.ui.toast(t, 3500); }); }catch(e){ Engine.ui.toast(t, 3500); } }
+function mpShare(){
+  var link = mpInviteLink(), text = mpInviteText();
+  if(navigator.share) navigator.share({ title: 'Toybox Turbo race', text: text.replace(': ' + link, ''), url: link }).catch(function(){});
+  else mpCopy(text);
+}
+function mpRefreshInvite(){
+  var link = mpInviteLink(); $('#lbLink').textContent = link.replace(/^https?:\/\//, '');
+  $('#lbWhats').href = 'https://wa.me/?text=' + encodeURIComponent(mpInviteText());
+  $('#lbShare').hidden = !navigator.share;
+}
+// opened from an invite link: show the join card with the code filled in, and join at once if we know the player's name
+function mpFromLink(){
+  var m = location.search.match(/[?&]room=([A-Za-z0-9]{4,6})/); if(!m) return false;
+  var code = m[1].toUpperCase();
+  $('#mpCode').value = code; $('#mpLinkCode').textContent = code;
+  document.querySelector('[data-screen="online"]').classList.add('fromlink');
+  SCREENS.show('online');
+  if(history.replaceState) try{ history.replaceState(null, '', location.pathname + location.search.replace(/([?&])room=[^&]*&?/, '$1').replace(/[?&]$/, '') + location.hash); }catch(e){}
+  if(Engine.net.me().name) mpJoin(); else setTimeout(function(){ try{ $('#mpName').focus(); }catch(e){} }, 300);
+  return true;
 }
 
 // ---- starting a race ----
@@ -6445,7 +6498,7 @@ function boot(){
   if(TK.Models.releasePortraits) TK.Models.releasePortraits();
   $('#view').addEventListener('webglcontextlost', function(e){ e.preventDefault(); if(window.__tkFail) window.__tkFail('The graphics reset (the phone may be low on memory). Tap to reload, or choose Settings > Graphics > Fast after reloading.'); });
   startDemo();
-  SCREENS.show('title');
+  if(!mpFromLink()) SCREENS.show('title');
   LOOP = Engine.loop.create({ fixed: 1 / 60, maxFrame: 0.1, step: step, frame: frame, shouldStep: function(){ return true; } });
   LOOP.start();
   document.addEventListener('visibilitychange', function(){ if(document.hidden && !MP.on) pause(); });
