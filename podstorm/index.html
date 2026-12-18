@@ -2529,7 +2529,7 @@ var TRK = (function(){
       // walls blend over the last/first part of a segment so canyon mouths rise quickly but not instantly
       var wb = M.smooth(0.55, 1, f), wallA = KA.wall, wallB = KB.wall;
       var wl = M.lerp(wallA, wallB, wb), wr = wl;
-      if(ka == 'ledge' || kb == 'ledge'){
+      if(ka == 'ledge' || (kb == 'ledge' && ka != 'cave')){
         var la = ka == 'ledge', lb = kb == 'ledge';
         var dropSide = (la ? oa.drop : (optsOf(k2) || {}).drop) || 'R';
         var inA = la ? KA.wall : wallA, inB = lb ? KB.wall : wallB, outA = la ? 0 : wallA, outB = lb ? 0 : wallB;
@@ -3210,6 +3210,7 @@ function drivePod(p, inp, dt){
 
   // ---- move
   var fx = Math.sin(p.h), fz = -Math.cos(p.h), rx = Math.cos(p.h), rz = Math.sin(p.h);
+  var px0 = p.x, pz0 = p.z;
   p.x += (fx * p.v + rx * p.vs) * dt; p.z += (fz * p.v + rz * p.vs) * dt;
   n = TRK.nearestRaw(P, p.x, p.z, p.i, 4); p.i = n.i; p.pt = n.t; p.s = n.s; as = Math.abs(n.s);
   I = TRK.info(P, n.i, n.t, n.s);
@@ -3234,9 +3235,35 @@ function drivePod(p, inp, dt){
     }
   }
 
-  // ---- vertical: hover spring, gravity, jumps, ceilings
+  // ---- solid rock: anywhere the terrain rises well above the pod (junction openings, wall ends, shortcut mouths)
   var floorOK = I.floor && !(drop && as > I.hw + 3);
   var ground = floorOK ? (as > I.hw + 2 && WORLD && I.soft > 0 ? Math.max(I.y - 3, WORLD.terrainH(p.x, p.z)) : I.y) : -1e4;
+  if(WORLD && I.ceil <= 0){
+    var base = floorOK ? ground : I.yc, th = WORLD.terrainH(p.x, p.z);
+    var onRoad = as < I.hw - 0.5;
+    if(!onRoad && th > Math.max(base, p.y - HOVER) + 4){ var na = TRK.nearAll(T, p.x, p.z, 1); if(na && Math.abs(na.s) < na.P.hw[na.i] - 0.5 && na.P.floor[na.i]) onRoad = true; }
+    if(!onRoad && th > Math.max(base, p.y - HOVER) + 4){
+      var e = 2.5, gx = WORLD.terrainH(p.x + e, p.z) - WORLD.terrainH(p.x - e, p.z), gz = WORLD.terrainH(p.x, p.z + e) - WORLD.terrainH(p.x, p.z - e), gl = Math.hypot(gx, gz);
+      var nx = gl > 1e-3 ? -gx / gl : -fx, nz = gl > 1e-3 ? -gz / gl : -fz;   // away from the rock
+      p.x = px0 + nx * 0.4; p.z = pz0 + nz * 0.4;
+      var Wx = fx * p.v + rx * p.vs, Wz = fz * p.v + rz * p.vs, wn = -(Wx * nx + Wz * nz);
+      if(wn > 0){
+        Wx += nx * wn * 1.35; Wz += nz * wn * 1.35;
+        var wl = M.clamp(wn / Math.max(20, p.v) * 0.9, 0.05, 0.6); Wx *= 1 - wl; Wz *= 1 - wl;
+        p.v = Math.max(0, Wx * fx + Wz * fz); p.vs = Wx * rx + Wz * rz;
+        p.h = M.angLerp(p.h, Math.atan2(Wx, -Wz), 0.35);
+        var rside = (nx * rx + nz * rz) > 0 ? 'L' : 'R';
+        if(wn > 6){ damagePod(p, rside, (wn - 6) * 0.011); p.lastHitT = G.t; }
+        if(p.vis && wn > 3) FX.spark(p.x - nx * HALF_W, p.y, p.z - nz * HALF_W, Wx * 0.5, 2, Wz * 0.5, Math.min(20, 4 + wn | 0));
+        if(p.player && wn > 5 && p.wallT <= 0){ Engine.audio.play('bump', { k: M.clamp(wn / 30, 0.3, 1) }); RIG.shake = Math.max(RIG.shake, M.clamp(wn / 40, 0.2, 0.9)); p.wallT = 0.25; }
+      }
+      n = TRK.nearestRaw(P, p.x, p.z, p.i, 6); p.i = n.i; p.pt = n.t; p.s = n.s; as = Math.abs(n.s); I = TRK.info(P, n.i, n.t, n.s);
+      floorOK = I.floor && !(drop && as > I.hw + 3);
+      ground = floorOK ? (as > I.hw + 2 && I.soft > 0 ? Math.max(I.y - 3, WORLD.terrainH(p.x, p.z)) : I.y) : -1e4;
+    }
+  }
+
+  // ---- vertical: hover spring, gravity, jumps, ceilings
   var target = ground + HOVER + Math.sin(G.t * 3.1 + p.x * 0.01) * 0.12;
   var a = -GRAV, dy = p.y - target;
   if(dy < 2.2){ a += -dy * 70 - p.vy * 12; }
@@ -3246,7 +3273,7 @@ function drivePod(p, inp, dt){
   p.air = dy > 2.5;
   p.airT = p.air ? p.airT + dt : 0;
   if(I.ceil > 0){ var cy = I.yc + I.ceil - 2.2; if(p.y > cy){ p.y = cy; p.vy = Math.min(p.vy, 0); } }
-  if(p.y < I.yc - 30) crashPod(p, drop ? 'Over the edge!' : 'Into the chasm!');
+  if(p.y < I.yc - 30 || (!floorOK && WORLD && p.y < WORLD.terrainH(p.x, p.z) + 1)) crashPod(p, drop ? 'Over the edge!' : 'Into the chasm!');
 
   // ---- safe point for respawns
   p.safeT -= dt;
@@ -4049,6 +4076,8 @@ function chaseCam(p, dt, view){
   var gy = I.floor ? I.y : I.yc; if(ty < gy + 1.6) ty = gy + 1.6;
   if(I.ceil > 0) ty = Math.min(ty, I.yc + I.ceil - 1.2);
   if(WORLD){ var th = WORLD.terrainH(tx, tz); if(I.soft > 0 && ty < th + 1.5) ty = th + 1.5; }
+  // never park the camera inside rock: slide it towards the pod until it is clear
+  if(WORLD && I.ceil <= 0){ for(var it = 0; it < 5 && WORLD.terrainH(tx, tz) > ty - 1.2; it++){ tx = M.lerp(tx, p.x, 0.45); tz = M.lerp(tz, p.z, 0.45); ty = Math.max(ty, p.y + 1.5); } }
   var k = 1 - Math.exp(-12 * dt), ky = 1 - Math.exp(-7 * dt);
   CR.x += (tx - CR.x) * k; CR.z += (tz - CR.z) * k; CR.y += (ty - CR.y) * ky;
   var shk = RIG.shake * OPT.shake * (0.35 + spd * 0.4); RIG.shake = Math.max(0, RIG.shake - dt * 1.6);
@@ -4167,7 +4196,7 @@ function boot(){
     $('#loading').hidden = true;
     var L = Engine.loop.create({ fixed: 1 / 60, maxFrame: 0.1, step: step, frame: frame, shouldStep: function(){ return G.phase != 'paused'; } });
     G.loop = L; L.start();
-    window.PODSTORM = { G: G, SAVE: SAVE, R3: R3, TRK: TRK, startRace: startRace, enterGarage: enterGarage, toMenu: toMenu, loop: L, CAM: CAM, step: step, frame: frame, INPUT: INPUT, OPT: OPT, warp: function(frac){ var p = G.player, P = G.track.main, i = Math.floor(P.N * frac) % P.N; placePod(p, P, i, 0); p.v = 120; CR.init = false; G.pods.forEach(function(o, k){ if(o !== p){ placePod(o, P, (i + 8 + k * 6) % P.N, (k % 3 - 1) * 6); o.v = 110; } }); }, sim: function(sec, inp){ for(var k = 0; k < sec * 60; k++){ if(inp) Object.assign(INPUT.held, inp); step(1 / 60); } }, draw: function(dt){ frame(0, dt || 1 / 60); }, GAR: GAR };
+    window.PODSTORM = { G: G, SAVE: SAVE, R3: R3, TRK: TRK, startRace: startRace, enterGarage: enterGarage, toMenu: toMenu, loop: L, CAM: CAM, step: step, frame: frame, INPUT: INPUT, OPT: OPT, warp: function(frac){ var p = G.player, P = G.track.main, i = Math.floor(P.N * frac) % P.N; placePod(p, P, i, 0); p.v = 120; CR.init = false; G.pods.forEach(function(o, k){ if(o !== p){ placePod(o, P, (i + 8 + k * 6) % P.N, (k % 3 - 1) * 6); o.v = 110; } }); }, sim: function(sec, inp){ for(var k = 0; k < sec * 60; k++){ if(inp) Object.assign(INPUT.held, inp); step(1 / 60); } }, draw: function(dt){ frame(0, dt || 1 / 60); }, GAR: GAR, placePod: placePod, terrainH: function(x, z){ return WORLD.terrainH(x, z); } };
   }, 30);
 }
 if(document.readyState == 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
