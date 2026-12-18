@@ -840,6 +840,19 @@ h2.mid{font-size:clamp(22px,5vw,30px);color:#3a2310}
   text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.45),inset 0 0 0 1px rgba(120,80,30,.35);pointer-events:none;z-index:5}
 @media (max-width:600px){#ghGoal{top:calc(env(safe-area-inset-top,0px) + 96px);font-size:12.5px;max-width:86vw}}
 
+/* online play */
+.mp p{margin:.3em 0 .7em}.mp-dim{opacity:.7;font-style:italic}
+.mp-l{display:block;font-weight:600;margin:.4em 0}.mp-l input{display:block;width:100%;margin-top:6px;font:16px/1.3 Georgia,serif;padding:10px 12px;border-radius:10px;border:1px solid #9a7a4a;background:#fffaf0;color:#2a1a0c}
+.mp-list{display:flex;flex-direction:column;gap:8px;margin:.6em 0}
+.mp-game{width:100%;text-align:left;min-height:56px}
+.mp-row{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:rgba(120,80,30,.12)}
+.mp-ask span{flex:1}
+.mp-btn{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #7a5a30;background:#efe0bc;color:#3a2614;font:600 15px Georgia,serif}
+.mp-btn.ok{background:linear-gradient(#5a8a4a,#3e6a32);color:#fff;border-color:#2e5024}
+.mp-go{width:100%;margin-top:6px;min-height:52px;font-size:16px}.mp-go:disabled{opacity:.55;background:#cdbf9c;color:#5a4a30;border-color:#9a8a6a}
+#ghWait{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);padding:10px 18px;border-radius:16px;
+  background:rgba(20,14,10,.82);color:#f3e6c4;font:600 15px Georgia,serif;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none;z-index:6}
+
 </style>
 <style>
 /* GH.Puzzles: parchment, brass and wood. Every class is prefixed pz-. */
@@ -1132,6 +1145,7 @@ h2.mid{font-size:clamp(22px,5vw,30px);color:#3a2310}
       <button class="plaque prime" data-go="new" autofocus><span class="seal red"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 3l2.3 5.6 6 .5-4.6 3.9 1.4 5.9L12 15.8 6.9 18.9l1.4-5.9L3.7 9.1l6-.5z"/></svg></span><span>New game</span></button>
       <button class="plaque" data-go="continue" id="btnContinue" hidden><span class="seal black"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l8 7-8 7"/></svg></span><span>Continue</span></button>
       <button class="plaque" data-go="tutorial"><span class="seal green"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 3c2 3 4 4.5 4 8a4 4 0 0 1-8 0c0-2 1-3 1.5-4 .5 1.5 1.5 2 2.5 2 0-2-.5-4 0-6z"/></svg></span><span>First Night <small>tutorial</small></span></button>
+      <button class="plaque" id="btnTogether"><span class="seal green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19c0-3 2.5-5 5-5s5 2 5 5"/><path d="M11 19c0-3 2.5-5 5-5s5 2 5 5"/></svg></span><span>Play together</span></button>
       <div class="row2">
         <button class="plaque small" data-go="help"><span>How to play</span></button>
         <button class="plaque small" data-go="settings"><span>Settings</span></button>
@@ -2298,6 +2312,69 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     };
     return api;
   };
+})();
+
+;
+/* engine/net.js */
+// Engine.net: tiny online layer for turn-based games, on a Firebase Realtime Database over plain REST (no SDK).
+// Works from a hosted page (e.g. GitHub Pages); sandboxed previews that block other hosts simply report offline.
+//   var db = Engine.net.firebase('https://<project>-default-rtdb.<region>.firebasedatabase.app', 'rootPath')
+//   db.get(path) / db.put(path, data) / db.patch(path, data) / db.post(path, data) -> Promise (JSON); db.remove(path)
+//   db.listen(path, function(value){}) -> stop(): keeps a live copy of the value at path (server-sent events,
+//     applying Firebase 'put' / 'patch' events) and calls back with the whole value after each change.
+//   db.ok(path?) -> Promise<bool> quick reachability check (pass a path the database rules allow reading).
+// Engine.net.me() -> { id, name } persistent per device (Engine.storage); Engine.net.setName(name).
+// Engine.net.code(n) -> short human code (no look-alike letters).
+(function(){
+  var NET = Engine.net = {};
+  function join(base, path){ return base.replace(/\/+$/, '') + '/' + String(path || '').replace(/^\/+|\/+$/g, '') + '.json'; }
+  function setIn(obj, path, val){
+    var parts = String(path).split('/').filter(Boolean); if(!parts.length) return val;
+    obj = obj && typeof obj == 'object' ? obj : {}; var o = obj;
+    for(var i = 0; i < parts.length - 1; i++){ if(!o[parts[i]] || typeof o[parts[i]] != 'object') o[parts[i]] = {}; o = o[parts[i]]; }
+    if(val === null) delete o[parts[parts.length - 1]]; else o[parts[parts.length - 1]] = val;
+    return obj;
+  }
+  NET.firebase = function(url, root){
+    var base = url.replace(/\/+$/, '') + (root ? '/' + root.replace(/^\/+|\/+$/g, '') : '');
+    function req(method, path, data){
+      return fetch(join(base, path), { method: method, headers: { 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data) })
+        .then(function(r){ if(!r.ok) throw new Error('net ' + r.status); return r.json(); });
+    }
+    return {
+      base: base,
+      get: function(p){ return req('GET', p); },
+      put: function(p, d){ return req('PUT', p, d); },
+      patch: function(p, d){ return req('PATCH', p, d); },
+      post: function(p, d){ return req('POST', p, d); },
+      remove: function(p){ return req('DELETE', p); },
+      ok: function(p){ return req('GET', p || '__ping').then(function(){ return true; }, function(){ return false; }); },
+      listen: function(p, cb, onErr){
+        var val = null, es, dead = false, retry = 1000;
+        function open(){
+          if(dead) return;
+          try{ es = new EventSource(join(base, p)); }catch(e){ if(onErr) onErr(e); return; }
+          function apply(ev, patch){ var m; try{ m = JSON.parse(ev.data); }catch(e){ return; } if(!m) return;
+            if(patch){ Object.keys(m.data || {}).forEach(function(k){ val = setIn(val, (m.path == '/' ? '' : m.path) + '/' + k, m.data[k]); }); }
+            else val = m.path == '/' ? m.data : setIn(val, m.path, m.data);
+            retry = 1000; try{ cb(val); }catch(e){ console.error(e); } }
+          es.addEventListener('put', function(ev){ apply(ev, false); });
+          es.addEventListener('patch', function(ev){ apply(ev, true); });
+          es.addEventListener('cancel', function(){ if(onErr) onErr(new Error('cancelled')); });
+          es.onerror = function(){ if(dead) return; if(es.readyState === 2){ setTimeout(open, retry); retry = Math.min(15000, retry * 2); } };
+        }
+        open();
+        return function(){ dead = true; if(es) es.close(); };
+      }
+    };
+  };
+  NET.me = function(){
+    var me = Engine.storage.get('engine-net-me', null);
+    if(!me || !me.id){ me = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: '' }; Engine.storage.set('engine-net-me', me); }
+    return me;
+  };
+  NET.setName = function(n){ var me = NET.me(); me.name = String(n || '').slice(0, 18); Engine.storage.set('engine-net-me', me); return me; };
+  NET.code = function(n){ var A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = ''; for(var i = 0; i < (n || 5); i++) s += A[Math.floor(Math.random() * A.length)]; return s; };
 })();
 
 ;
@@ -6856,7 +6933,7 @@ GH.Art = {
     var sec = id && $('[data-screen="' + id + '"]'), af = sec && $('[autofocus]', sec);
     if(af && matchMedia('(hover:hover)').matches) try{ af.focus({ preventScroll: true }); }catch(e){} }
   function hideMenus(){ showScreen(null); }
-  UI.show = showScreen; UI.hideMenus = hideMenus;
+  UI.show = showScreen; UI.hideMenus = hideMenus; UI.openChars = openChars;
   UI.title = function(){ UI.closeAll(); UI.showHud(false); showScreen('title'); };
   UI.pause = function(){ prevScreen = 'pause'; showScreen('pause'); };
   UI.setHasSave = function(b){ var c = $('#btnContinue'); if(c) c.hidden = !b; };
@@ -6997,27 +7074,43 @@ var DAWN = 540, MIDNIGHT = 180, TURN_MIN = 8;
 
 // G is the whole run; it is serialised for save/resume (see saveGame / loadGame in rules.js)
 var G = null;
-function newG(o){
+// one player (a seat): their student, stats, inventory and notebook
+function makePlayer(o){
   var D = GH.Data, ch = D.chars.find(function(c){ return c.id == o.charId; }) || D.chars[0];
   var wd = D.wands.find(function(w){ return w.id == o.wandId; }) || D.wands[0];
-  var df = D.diffs[o.diff] || D.diffs.first;
   var st = Object.assign({}, ch.stats); Object.keys(wd.mod).forEach(function(k){ st[k] = (st[k] || 0) + wd.mod[k]; });
+  return { charId: ch.id, wandId: wd.id, name: o.name || ch.name.split(' ')[0], pid: o.pid || null, out: false,
+    hp: st.hp, hpMax: st.hp, focus: st.focus, focusMax: st.focus, ap: st.ap, apMax: st.ap,
+    atk: st.atk, searchBonus: st.search, gx: 0, gy: 0, px: 0, py: 0, faints: 0, items: [], spells: [],
+    clues: [], links: {}, crossed: [], seen: {}, glimmer: 0, ward: false };
+}
+function newG(o){
+  var D = GH.Data, df = D.diffs[o.diff] || D.diffs.first;
   var seed = o.seed != null ? o.seed : (Date.now() ^ (Math.random() * 1e9)) >>> 0;
-  return {
-    v: 1, seed: seed, diff: df.id, tutorial: !!o.tutorial, turn: 1, minutes: 0, phase: 'act', over: null,
-    char: ch, wand: wd, df: df,
-    player: { charId: ch.id, wandId: wd.id, hp: st.hp, hpMax: st.hp, focus: st.focus, focusMax: st.focus, ap: st.ap, apMax: st.ap,
-      atk: st.atk, searchBonus: st.search, gx: 0, gy: 0, px: 0, py: 0, faints: 0, items: [], spells: [],
-      clues: [], links: {}, crossed: [], seen: {}, glimmer: 0, ward: false },
+  var seats = o.seats && o.seats.length ? o.seats : [{ charId: o.charId, wandId: o.wandId }];
+  var g = {
+    v: 2, seed: seed, diff: df.id, tutorial: !!o.tutorial, turn: 1, minutes: 0, phase: 'act', over: null,
+    mode: o.mode || 'solo',   // 'solo' | 'coop' | 'race' (competitive)
+    players: seats.map(makePlayer), seat: 0, rev: 0, df: df,
     zoneNext: 0,            // index into ZONES of the next door colour to hand out
     zoneTiles: [0, 0, 0, 0],// tiles placed per zone
     doorsPlaced: {},        // colour -> true
     content: [[], [], [], []], // per zone: queue of contents waiting for a search spot
     flags: {},              // story progress flags: lair, archiveOpen, unbinding, guardian, sealBroken...
     npcs: [], creatures: {},  // creatures: key -> {kind, wounds}
-    log: [], fights: 0, tilesPlaced: 0, cluesFound: 0, startedAt: Date.now(), playMs: 0
+    log: [], logN: 0, fights: 0, tilesPlaced: 0, cluesFound: 0, startedAt: Date.now(), playMs: 0
   };
+  setSeat(g, 0);
+  return g;
 }
+// G.player / G.char / G.wand always mean the player whose turn it is
+function setSeat(g, i){ g.seat = i; g.player = g.players[i]; var D = GH.Data;
+  g.char = D.chars.find(function(c){ return c.id == g.player.charId; }) || D.chars[0];
+  g.wand = D.wands.find(function(w){ return w.id == g.player.wandId; }) || D.wands[0]; }
+function multi(){ return G && G.players.length > 1; }
+function coop(){ return G && G.mode == 'coop'; }
+// in co-op, what one student finds (clues, keys, runes, the counter-charm) goes into everyone's notebook and pocket
+function everyone(fn){ if(!coop()) { fn(G.player); return; } G.players.forEach(fn); }
 var ZONES = ['bronze', 'silver', 'gold'];
 var RNG = null;   // seeded rng for the run (re-seeded on load from seed + turn)
 var CASE = null;  // the generated mystery
@@ -7026,24 +7119,24 @@ var STACK = null; // Engine.deck of tile defs
 var DEFS = {};    // id -> def (for save/load)
 var BUSY = false; // an animation or modal is running: ignore board taps
 
-function log(t){ if(G){ G.log.push(t); if(G.log.length > 60) G.log.shift(); } }
+function log(t){ if(G){ G.log.push(t); G.logN = (G.logN || 0) + 1; if(G.log.length > 60) G.log.shift(); } }
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms * (window.__ghFast ? 0.02 : 1)); }); }
 function clockText(min){ var h = (21 + Math.floor(min / 60)) % 24, m = min % 60;
   return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + (h >= 12 ? ' pm' : ' am'); }
 function nightK(){ return G ? M.clamp(G.minutes / DAWN, 0, 1) : 0; }
 function cellKey(x, y){ return x + ',' + y; }
 function haveSpell(id){ return G.player.spells.some(function(s){ return s.id == id; }); }
-function addSpell(id){ if(haveSpell(id)) return false; var s = GH.Data.spells[id]; G.player.spells.push({ id: s.id, name: s.name, cost: s.cost, text: s.text }); return true; }
+function addSpell(id, pl){ pl = pl || G.player; if(pl.spells.some(function(s){ return s.id == id; })) return false; var s = GH.Data.spells[id]; pl.spells.push({ id: s.id, name: s.name, cost: s.cost, text: s.text }); return true; }
 var ITEM_UID = 0;
-function addItem(kind, extra){ var base = GH.Data.items[kind] || { kind: kind, name: kind };
-  var it = Object.assign({ id: kind + '-' + (++ITEM_UID) + '-' + G.turn, kind: base.kind, base: kind, name: base.name, text: base.text }, extra || {});
-  G.player.items.push(it); return it; }
+function addItem(kind, extra, pl){ var base = GH.Data.items[kind] || { kind: kind, name: kind };
+  var it = Object.assign({ id: kind + '-' + (++ITEM_UID) + '-' + G.turn + '-' + Math.random().toString(36).slice(2, 6), kind: base.kind, base: kind, name: base.name, text: base.text }, extra || {});
+  (pl || G.player).items.push(it); return it; }
 function takeItem(pred){ var i = G.player.items.findIndex(pred); return i < 0 ? null : G.player.items.splice(i, 1)[0]; }
 function hasItem(pred){ return G.player.items.some(pred); }
 
 /* games/gloamhallow/world.js */
 // All Hallows 3D world: the table, tiles, miniatures, markers, camera rig, picking and tweens.
-var W = { R3: null, rig: null, tiles: {}, figs: {}, creatures: {}, npcs: {}, marks: [], flames: [], anims: [], tweens: [], t: 0, stackN: -1 };
+var W = { R3: null, rig: null, tiles: {}, figs: [], creatures: {}, npcs: {}, marks: [], flames: [], anims: [], tweens: [], t: 0, stackN: -1 };
 
 function tween(dur, fn, ease){
   return new Promise(function(res){ W.tweens.push({ t: 0, dur: Math.max(0.001, dur * (window.__ghFast ? 0.02 : 1)), fn: fn, ease: ease || function(k){ return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }, res: res }); });
@@ -7105,6 +7198,7 @@ function clearWorld(){
   Object.keys(W.tiles).forEach(function(k){ W.root.remove(W.tiles[k]); uncollect(W.tiles[k]); }); W.tiles = {};
   Object.keys(W.creatures).forEach(function(k){ W.root.remove(W.creatures[k]); uncollect(W.creatures[k]); }); W.creatures = {};
   Object.keys(W.npcs).forEach(function(k){ W.root.remove(W.npcs[k]); uncollect(W.npcs[k]); }); W.npcs = {};
+  (W.figs || []).forEach(function(f){ W.root.remove(f); uncollect(f); }); W.figs = [];
   if(W.player){ W.root.remove(W.player); uncollect(W.player); W.player = null; }
   if(W.captive){ W.root.remove(W.captive); W.captive = null; }
   clearMarks(); W.stackN = -1;
@@ -7159,10 +7253,18 @@ function placeStackNearBoard(){ if(!BOARD) return; var b = BOARD.bounds(), y = W
 
 // ---------- miniatures ----------
 function figY(x, y){ return x == null ? TOP : standY(x, y); }
-function makePlayerFig(){ if(W.player){ W.root.remove(W.player); uncollect(W.player); }
-  W.player = GH.Art.makeFigure(Object.assign({}, G.char, { colors: G.char.colors })); W.root.add(W.player); collect(W.player);
-  var p = wpos(G.player.gx, G.player.gy); W.player.position.set(p.x + 0.7, figY(G.player.gx, G.player.gy), p.z + 0.7); }
-function slotOffset(kind){ return kind == 'player' ? [0.7, 0.7] : kind == 'creature' ? [-0.6, -0.5] : kind == 'caretaker' ? [-0.8, 0.8] : kind == 'raven' ? [0.9, -0.9] : [0.8, -0.5]; }
+// one miniature per player; W.player is the one whose turn it is
+var SEAT_OFF = [[0.7, 0.7], [1.15, -0.25], [-0.25, 1.15], [0.2, 0.2]];
+function makePlayerFig(keep){
+  if(!keep){ (W.figs || []).forEach(function(f){ W.root.remove(f); uncollect(f); }); if(W.player && (W.figs || []).indexOf(W.player) < 0){ W.root.remove(W.player); uncollect(W.player); } W.figs = []; }
+  W.figs = W.figs || [];
+  G.players.forEach(function(pl, i){ if(W.figs[i]) return; var ch = GH.Data.chars.find(function(c){ return c.id == pl.charId; }) || GH.Data.chars[0];
+    var f = GH.Art.makeFigure(ch); W.root.add(f); collect(f); W.figs[i] = f; placeFig(i); });
+  W.figs.forEach(function(f, i){ f.visible = !G.players[i].out; });
+  W.player = W.figs[G.seat]; }
+function placeFig(i){ var f = W.figs && W.figs[i], pl = G.players[i]; if(!f) return; var o = SEAT_OFF[i % 4], p = wpos(pl.gx, pl.gy);
+  f.position.set(p.x + o[0], figY(pl.gx, pl.gy), p.z + o[1]); }
+function slotOffset(kind){ if(kind == 'player' && G) return SEAT_OFF[G.seat % 4]; if(/^p\d$/.test(kind)) return SEAT_OFF[+kind[1] % 4]; return kind == 'player' ? [0.7, 0.7] : kind == 'creature' ? [-0.6, -0.5] : kind == 'caretaker' ? [-0.8, 0.8] : kind == 'raven' ? [0.9, -0.9] : [0.8, -0.5]; }
 function hopTo(obj, x, y, kind, h){
   var o = slotOffset(kind), p = wpos(x, y), fx = obj.position.x, fz = obj.position.z, tx = p.x + o[0], tz = p.z + o[1], fy = obj.position.y, ty = figY(x, y);
   var a0 = obj.rotation.y, a1 = Math.atan2(tx - fx, tz - fz); while(a1 - a0 > Math.PI) a1 -= 2 * Math.PI; while(a0 - a1 > Math.PI) a1 += 2 * Math.PI;
@@ -7276,9 +7378,11 @@ function frameWorld(dt){
 // ---------- setup ----------
 function stateForUI(){
   if(!G) return null; var P = G.player;
-  return { diff: G.diff, turn: G.turn, minutes: G.minutes, phase: G.phase, canAccuse: !!G.canAccuse, stackLeft: STACK ? STACK.count : 0,
+  var me = MP.on ? (G.players[MP.mySeat] || G.player) : G.player;
+  return { diff: G.diff, turn: G.turn, minutes: G.minutes, phase: G.phase, canAccuse: !!G.canAccuse && myTurn(), stackLeft: STACK ? STACK.count : 0,
     clock: clockText(G.minutes), night: nightK(), faintsLeft: G.df.faints - P.faints,
-    player: P, char: G.char, wand: G.wand, flags: G.flags,
+    player: me, char: MP.on ? (GH.Data.chars.find(function(c){ return c.id == me.charId; }) || G.char) : G.char, wand: G.wand, flags: G.flags, mode: G.mode,
+    players: G.players.map(function(p, i){ return { name: p.name, charId: p.charId, out: p.out, active: i == G.seat }; }),
     board: { tiles: BOARD ? BOARD.cells().map(function(c){ return { gx: c.x, gy: c.y, kind: c.def.kind, name: c.def.name, rot: c.rot, exits: c.exits.slice(), zone: c.data.zone,
       door: c.def.door ? { edge: (c.def.door.edge + c.rot) % 4, color: c.data.doorColor, open: !!c.data.doorOpen } : null, explored: true, here: c.x == P.gx && c.y == P.gy,
       creature: !!G.creatures[cellKey(c.x, c.y)], searchable: !!(c.data.content && !c.data.searched) }; }) : [] },
@@ -7315,9 +7419,8 @@ function startRun(o){
   var ent = GH.Tiles.entrance(); DEFS[ent.id] = ent;
   var c0 = BOARD.place(0, 0, ent, 0, { zone: 0, visited: true }); G.reserved = {};
   buildContent();
-  addSpell('glimmer'); addSpell('emberlash');
-  if(G.char.ability.id == 'spell') addSpell('wardsong');
-  G.player.apMax = G.player.ap;
+  G.players.forEach(function(pl, i){ setSeat(G, i); addSpell('glimmer'); addSpell('emberlash'); if(G.char.ability.id == 'spell') addSpell('wardsong'); pl.apMax = pl.ap; });
+  setSeat(G, 0);
   clearWorld(); tileMesh(c0); makePlayerFig(); G.npcs = []; W.follow = true;
   W.rig.focus(0, 0); W.rig.snap();
   hud(); saveGame();
@@ -7389,7 +7492,7 @@ function lockedNeighbour(x, y){ var c = hereCell(); if(!c) return null;
   return null; }
 
 function refreshMarks(){
-  if(!G || G.over || BUSY || G.phase != 'act'){ clearMarks(); return; }
+  if(!G || G.over || BUSY || G.phase != 'act' || !myTurn()){ clearMarks(); return; }
   var list = [], R = reachable();
   Object.keys(R).forEach(function(k){ var r = R[k]; list.push({ x: r.x, y: r.y, type: creatureAt(r.x, r.y) ? 'fight' : 'move' }); });
   exploreOptions().forEach(function(o){ list.push({ x: o.x, y: o.y, z: o.z, type: o.locked ? 'locked' : 'explore', explore: true }); });
@@ -7404,6 +7507,7 @@ function refreshMarks(){
 // ---------- taps ----------
 function onBoardTap(cx, cy){
   if(!G || G.over || BUSY || G.phase != 'act') return;
+  if(!myTurn()){ Engine.ui.toast('It\'s ' + G.player.name + '\'s turn. Watch, or open your notebook.', 1600); return; }
   var p = pickCell(cx, cy); if(!p) return;
   var P = G.player;
   if(p.x == P.gx && p.y == P.gy){ if(TURNABLE && TURNABLE.cell === hereCell()) turnNewTile(); else inspectHere(); return; }
@@ -7420,7 +7524,7 @@ function onBoardTap(cx, cy){
 }
 // run one player action: lock input, then refresh
 function act(fn){
-  if(BUSY) return Promise.resolve(); BUSY = true; clearMarks(); W.follow = true; TURNABLE = null;
+  if(BUSY || !myTurn()) return Promise.resolve(); BUSY = true; MP.dirty = true; clearMarks(); W.follow = true; TURNABLE = null;
   return Promise.resolve().then(fn).catch(function(e){ console.error(e); }).then(function(){ BUSY = false; if(!G || G.over) return;
     afterAction(); });
 }
@@ -7654,7 +7758,7 @@ function actionList(){
   list.push({ act: 'endturn', enabled: true });
   return list;
 }
-function setActions(){ if(GH.UI && GH.UI.setActions) try{ GH.UI.setActions(G && !G.over && G.phase == 'act' ? actionList() : []); }catch(e){ console.error(e); } }
+function setActions(){ if(GH.UI && GH.UI.setActions) try{ GH.UI.setActions(G && !G.over && G.phase == 'act' && myTurn() ? actionList() : []); }catch(e){ console.error(e); } }
 function onAct(a){
   if(!G || G.over || BUSY) return;
   if(a == 'endturn') return endTurn();
@@ -7694,10 +7798,10 @@ function reward(rw, c){
   var P = G.player;
   if(!rw || rw.type == 'none'){ Engine.ui.toast('Only dust and an old sweet wrapper.', 1600); return Promise.resolve(); }
   if(rw.type == 'clue') return giveClue(rw.id);
-  if(rw.type == 'key'){ addItem('key', { kind: 'key', name: cap(rw.color) + ' key', color: rw.color, text: 'Opens a ' + rw.color + ' door.' }); Engine.audio.play('key');
+  if(rw.type == 'key'){ everyone(function(pl){ addItem('key', { kind: 'key', name: cap(rw.color) + ' key', color: rw.color, text: 'Opens a ' + rw.color + ' door.' }, pl); }); Engine.audio.play('key'); log(G.player.name + ' found the ' + rw.color + ' key.');
     return modal({ title: 'You found the ' + rw.color + ' key', html: '<p>Heavy, cold and engraved with the school crest. It opens a <b>' + rw.color + ' door</b>.</p>', seal: 'green', buttons: [{ label: 'Take it', value: 1, cls: 'primary' }] }); }
   if(rw.type == 'rune'){ var rid = CASE.codeWord[rw.n], rn = runeById(rid); G.flags['rune' + rw.n] = true;
-    addItem('fragment', { kind: 'fragment', name: 'Code fragment ' + (rw.n + 1), rune: rid, n: rw.n, text: 'Dial ' + (rw.n + 1) + ' of the Restricted Stacks lock: ' + (rn ? rn.name : rid) + '.' }); Engine.audio.play('clue');
+    everyone(function(pl){ addItem('fragment', { kind: 'fragment', name: 'Code fragment ' + (rw.n + 1), rune: rid, n: rw.n, text: 'Dial ' + (rw.n + 1) + ' of the Restricted Stacks lock: ' + (rn ? rn.name : rid) + '.' }, pl); }); Engine.audio.play('clue'); log(G.player.name + ' found a code rune.');
     return modal({ title: 'A code fragment', html: '<p>A torn card with a rune inked on it and a number: <b>dial ' + (rw.n + 1) + '</b>.</p><p class="rune">' + (rn && rn.svg ? rn.svg : '') + ' <b>' + (rn ? rn.name : rid) + '</b></p><p>It must belong to the lock on the Restricted Stacks.</p>', seal: 'green', buttons: [{ label: 'Keep it', value: 1, cls: 'primary' }] }); }
   if(rw.type == 'item') return giveItem(rw.kind);
   return Promise.resolve();
@@ -7706,7 +7810,7 @@ function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
 function runeById(id){ return (CASE.runes || []).find(function(r){ return r.id == id; }) || null; }
 function giveClue(id){
   var P = G.player, cl = CASE.clues.find(function(c){ return c.id == id; }); if(!cl || P.clues.indexOf(id) >= 0) return Promise.resolve();
-  P.clues.push(id); G.cluesFound++; Engine.audio.play('clue');
+  everyone(function(pl){ if(pl.clues.indexOf(id) < 0) pl.clues.push(id); }); G.cluesFound++; Engine.audio.play('clue'); log(G.player.name + ' found a clue: ' + cl.title + '.');
   if(G.tutorial) tutorialEvent('clue');
   return modal({ title: 'Clue: ' + cl.title, html: '<p>' + cl.text + '</p><p class="note">Added to your detective notebook.</p>', seal: 'red',
     buttons: [{ label: 'Open notebook', value: 'nb' }, { label: 'Keep exploring', value: 1, cls: 'primary' }] })
@@ -7755,7 +7859,7 @@ function cast(id){
   else if(id == 'mendweave'){ P.hp = Math.min(P.hpMax, P.hp + 2); Engine.audio.play('heal'); }
   else if(id == 'hushfall'){ G.hush = 1; Engine.ui.banner('The patrols lose your trail', 'blue', 1300); }
   else if(id == 'starstep'){ var D = BOARD.dist({ x: P.gx, y: P.gy }, passDoor), opts = Object.keys(D).filter(function(k){ return D[k] > 0 && D[k] <= 3; });
-    if(opts.length){ var k = RNG.pick(opts).split(','); P.gx = +k[0]; P.gy = +k[1]; var p = wpos(P.gx, P.gy); W.player.position.set(p.x + 0.7, TOP, p.z + 0.7); sparkle(P.gx, P.gy); } }
+    if(opts.length){ var k = RNG.pick(opts).split(','); P.gx = +k[0]; P.gy = +k[1]; placeFig(G.seat); sparkle(P.gx, P.gy); } }
 }
 function revealSecrets(x, y, radius){
   var n = 0;
@@ -7767,7 +7871,7 @@ function otherMirrors(){ var P = G.player; return BOARD.cells().filter(function(
 function useMirror(){
   var P = G.player, o = otherMirrors(); if(!o.length) return;
   var go = function(){ var t = o[0]; P.ap -= 1; Engine.audio.play('spell'); sparkle(P.gx, P.gy, 0x8ac8ff);
-    P.gx = t.x; P.gy = t.y; var p = wpos(t.x, t.y); W.player.position.set(p.x + 0.7, TOP, p.z + 0.7); sparkle(t.x, t.y, 0x8ac8ff); return enterTile(true); };
+    P.gx = t.x; P.gy = t.y; placeFig(G.seat); sparkle(t.x, t.y, 0x8ac8ff); return enterTile(true); };
   if(G.flags.mirrorsAwake) return go();
   return puzzle('mirror', {}).then(function(r){ if(r.solved){ G.flags.mirrorsAwake = true; return go(); } Engine.ui.toast('The glass stays dark.', 1500); });
 }
@@ -7865,7 +7969,9 @@ function pullLever(){
 
 // ---------- the Restricted Stacks and the Undercroft ----------
 function archive(c){
-  if(G.flags.archiveOpen) return Promise.resolve();
+  if(G.flags.archiveOpen){ if(!haveSpell('unbinding')){ addSpell('unbinding'); Engine.audio.play('spell');
+      return modal({ title: 'The Restricted Stacks', html: '<p>Someone has already opened the vault. The chained book still lies open at <b>Unbinding</b>: you copy it down.</p>', seal: 'black', buttons: [{ label: 'Copy it down', value: 1, cls: 'primary' }] }); }
+    return Promise.resolve(); }
   var have = G.player.items.filter(function(i){ return i.kind == 'fragment'; }).map(function(i){ return i.n; });
   return modal({ title: c.def.name, html: '<p>A vault door of black iron with three brass rune dials. Behind it, the books nobody is allowed to read, and the counter-charm to the Undercroft seal.</p><p>You know <b>' + have.length + ' of 3</b> runes.</p>',
     seal: 'black', buttons: [{ label: 'Leave it', value: 0 }, { label: 'Try the dials', value: 1, cls: 'primary' }] }).then(function(v){
@@ -7874,7 +7980,7 @@ function archive(c){
     return puzzle('combo', { code: CASE.codeWord, runes: CASE.runes, known: known, hint: 'Set the dials to the runes from your code fragments.' }).then(function(r){
       if(!r.solved){ Engine.audio.play('lock'); Engine.ui.toast('The dials clunk back. Wrong runes.', 1600); return; }
       G.flags.archiveOpen = true; c.data.doorOpen = true; syncTileState(c); Engine.audio.play('unlock');
-      addSpell('unbinding');
+      everyone(function(pl){ addSpell('unbinding', pl); }); log(G.player.name + ' opened the Restricted Stacks.');
       var pr = modal({ title: 'The Restricted Stacks', html: '<p>Inside, a book chained to a lectern falls open by itself at the counter-charm: <b>Unbinding</b>. A seal can only be broken by naming the one who made it.</p>', seal: 'black', buttons: [{ label: 'Copy it down', value: 1, cls: 'primary' }] });
       var q = G.content[3]; var cl = q && q.find(function(x){ return x.type == 'clue'; });
       if(cl){ q.splice(q.indexOf(cl), 1); pr = pr.then(function(){ return giveClue(cl.id); }); }
@@ -7895,24 +8001,35 @@ function accuse(id){
   var c = hereCell(); var right = id == CASE.culprit;
   G.accused = id;
   if(right){ c.data.sealBroken = true; syncTileState(c); Engine.audio.play('seal'); if(GH.Sound && GH.Sound.sting) GH.Sound.sting('reveal'); sparkle(c.x, c.y, 0xfff0b0); sparkle(c.x, c.y, 0xffd080);
+    G.winner = G.seat; log(G.player.name + ' named the culprit and broke the seal!');
     showCaptive(c); return wait(1500).then(function(){ return endGame('best'); }); }
-  Engine.audio.play('lose'); return wait(600).then(function(){ return endGame('wrong'); });
+  Engine.audio.play('lose');
+  if(G.mode == 'race' && multi()){ var nm = (CASE.suspects.find(function(s){ return s.id == id; }) || {}).name || 'someone';
+    G.player.out = true; G.player.accused = id; log(G.player.name + ' named ' + nm + ', and the seal held. ' + G.player.name + ' is out.');
+    if(G.players.every(function(p){ return p.out; })) return wait(600).then(function(){ return endGame('wrong'); });
+    return modal({ title: 'The seal holds', html: '<p>You named ' + nm + ', and the seal flares and throws you back. You are out of this race, but the others play on.</p>', seal: 'black', buttons: [{ label: 'Watch the others', value: 1, cls: 'primary' }] })
+      .then(function(){ G.phase = 'act'; BUSY = false; return endTurn(); }); }
+  return wait(600).then(function(){ return endGame('wrong'); });
 }
 function showCaptive(c){ var g = GH.Art.makeToken('captive', { charDef: CASE.captive.charDef }); var p = wpos(c.x, c.y); g.position.set(p.x - 0.6, TOP, p.z - 0.6); W.root.add(g); W.captive = g; }
 function openNotebook(){ if(GH.UI && GH.UI.notebook) GH.UI.notebook(stateForUI(), CASE); }
 
 // ---------- end of turn: the clock, the patrols, the night ----------
 function endTurn(){
-  if(BUSY || !G || G.over) return; BUSY = true; clearMarks(); G.phase = 'world'; setActions();
-  var P = G.player; P.glimmer = 0;
-  var before = G.minutes; G.minutes += ({ first: 6, prefect: 8, head: 10 })[G.diff] || TURN_MIN; G.turn++;
-  var pr = Promise.resolve();
-  pr = pr.then(function(){ return hourEvents(before, G.minutes); });
-  pr = pr.then(moveNpcs);
+  if(BUSY || !G || G.over || !myTurn()) return; BUSY = true; MP.dirty = true; clearMarks(); G.phase = 'world'; setActions();
+  var P = G.player; P.glimmer = 0; G.canAccuse = false; TURNABLE = null;
+  // whose turn next (players who are out are skipped); the clock and the patrols move once per round
+  var n = G.players.length, next = G.seat, wrapped = false;
+  for(var k = 1; k <= n; k++){ var j = (G.seat + k) % n; if(j <= G.seat) wrapped = true; if(!G.players[j].out){ next = j; break; } }
+  if(n == 1) wrapped = true;
+  var pr = Promise.resolve(), before = G.minutes;
+  if(wrapped){ G.minutes += ({ first: 6, prefect: 8, head: 10 })[G.diff] || TURN_MIN; G.turn++;
+    pr = pr.then(function(){ return hourEvents(before, G.minutes); }).then(moveNpcs); }
   return pr.then(function(){
     if(!G || G.over) return;
     if(G.minutes >= DAWN) return endGame('dawn');
-    P.ap = P.apMax; G.phase = 'act'; if(GH.Sound && GH.Sound.night) GH.Sound.night(nightK());
+    setSeat(G, next); makePlayerFig(true); G.player.ap = G.player.apMax; G.phase = 'act'; if(GH.Sound && GH.Sound.night) GH.Sound.night(nightK());
+    if(multi()){ log(G.player.name + '\'s turn.'); Engine.ui.banner(MP.on && G.seat != MP.mySeat ? G.player.name + '\'s turn' : (MP.on ? 'Your turn' : G.player.name + '\'s turn'), 'gold', 1500); }
   }).catch(function(e){ console.error(e); }).then(function(){ BUSY = false; if(G && !G.over){ G.phase = 'act'; afterAction(); } });
 }
 function hourEvents(m0, m1){
@@ -7986,30 +8103,37 @@ function moveNpcs(){
       G.creatures[cellKey(P.gx, P.gy)] = { kind: 'shade', wounds: 1 }; spawnCreatureMesh(P.gx, P.gy, 'shade');
       P.px = P.gx; P.py = P.gy; var nb = BOARD.neighbours(P.gx, P.gy, passDoor); if(nb.length){ P.px = nb[0].x; P.py = nb[0].y; }
       return combat(P.gx, P.gy); }
-    if(checkCaught()) return caught();
+    return caughtAll();
   });
 }
-function checkCaught(){ var P = G.player; return G.npcs.some(function(n){ return n.kind == 'caretaker' && n.gx == P.gx && n.gy == P.gy && n.rest <= 0; }); }
+function checkCaught(pl){ var P = pl || G.player; return !P.out && G.npcs.some(function(n){ return n.kind == 'caretaker' && n.gx == P.gx && n.gy == P.gy && n.rest <= 0; }); }
+// after the patrols move: anyone the caretaker lands on is caught (one at a time)
+function caughtAll(){ var pr = Promise.resolve(), me = G.seat;
+  G.players.forEach(function(pl, i){ pr = pr.then(function(){ if(!G || G.over || !checkCaught(pl)) return; setSeat(G, i); return caught(); }); });
+  return pr.then(function(){ if(G && !G.over) setSeat(G, me); }); }
 function caught(){
   var P = G.player, ct = G.npcs.find(function(n){ return n.kind == 'caretaker'; });
   Engine.audio.play('caught'); G.caughtN = (G.caughtN || 0) + 1;
   var hush = G.char.ability.id == 'hush', lost = hush ? 10 : 20 - (G.diff == 'first' ? 5 : 0);
   var charm = P.items.some(function(i){ return i.kind == 'charm'; });
-  return modal({ title: 'Caught!', html: '<p>A lantern swings into your face. "Out of bed, are we?" ' + G.npcNames.caretaker + ' marches you back to the Entrance Hall' + (hush ? ', though you talk your way out of most of the lecture' : '') + '.</p><p>You lose <b>' + lost + ' minutes</b>.</p>',
+  return modal({ title: multi() ? P.name + ' is caught!' : 'Caught!', html: '<p>A lantern swings into ' + (multi() ? P.name + '\'s' : 'your') + ' face. "Out of bed, are we?" ' + G.npcNames.caretaker + ' marches you back to the Entrance Hall' + (hush ? ', though you talk your way out of most of the lecture' : '') + '.</p><p>You lose <b>' + lost + ' minutes</b>.</p>',
     seal: 'black', buttons: (charm ? [{ label: 'Use lucky charm to slip away', value: 'charm' }] : []).concat([{ label: 'Go quietly', value: 1, cls: 'primary' }]) }).then(function(v){
     if(ct){ var t = farTile(4); ct.gx = t.x; ct.gy = t.y; ct.alert = 0; ct.rest = G.diff == 'head' ? 3 : 5; var m = W.npcs[ct.id]; if(m) hopTo(m, t.x, t.y, 'caretaker', 3); }
     if(v == 'charm'){ takeItem(function(i){ return i.kind == 'charm'; }); Engine.ui.banner('You slip away into the dark', 'green', 1300); return; }
-    G.minutes += lost; P.gx = 0; P.gy = 0; P.px = 0; P.py = 0; P.ap = 0; var p = wpos(0, 0); W.player.position.set(p.x + 0.7, TOP, p.z + 0.7); W.follow = true;
+    G.minutes += lost; P.gx = 0; P.gy = 0; P.px = 0; P.py = 0; P.ap = 0; placeFig(G.seat); W.follow = true; log(P.name + ' was caught by the caretaker.');
     if(G.minutes >= DAWN) return endGame('dawn');
   });
 }
 function faint(){
   var P = G.player; P.faints++;
+  if(P.faints >= G.df.faints && multi()){ P.out = true; log(P.name + ' is sent to bed for the night.');
+    if(G.players.every(function(p){ return p.out; })) return endGame('fainted');
+    P.ap = 0; return modal({ title: 'Sent to bed', html: '<p>' + P.name + ' faints once too often and is marched off to the dormitory. The others carry on without you.</p>', seal: 'black', buttons: [{ label: 'Watch the others', value: 1, cls: 'primary' }] }); }
   if(P.faints >= G.df.faints) return endGame('fainted');
   var lost = takeItem(function(i){ return i.kind != 'key' && i.kind != 'fragment'; });
   return modal({ title: 'You faint', html: '<p>Everything goes grey. You wake on a hard bench in the infirmary with a bump on your head and a cup of something minty.</p><p>An hour has gone' + (lost ? ', and so has your ' + lost.name.toLowerCase() : '') + '. ' + (G.df.faints - P.faints) + ' more faint' + (G.df.faints - P.faints == 1 ? '' : 's') + ' and you will be sent to bed for good.</p>',
     seal: 'black', buttons: [{ label: 'Back to it', value: 1, cls: 'primary' }] }).then(function(){
-    G.minutes += 60; P.hp = P.hpMax; P.gx = 0; P.gy = 0; P.px = 0; P.py = 0; P.ap = 0; var p = wpos(0, 0); W.player.position.set(p.x + 0.7, TOP, p.z + 0.7); W.follow = true;
+    G.minutes += 60; P.hp = P.hpMax; P.gx = 0; P.gy = 0; P.px = 0; P.py = 0; P.ap = 0; placeFig(G.seat); W.follow = true;
     if(G.minutes >= DAWN) return endGame('dawn');
   });
 }
@@ -8052,28 +8176,50 @@ function openHiddenDoor(c, e){
 // ---------- endings ----------
 function endGame(kind){
   if(!G || G.over) return Promise.resolve(); G.over = kind; BUSY = false; clearMarks(); setActions();
+  if(MP.on){ MP.dirty = false; MP.push(); }
+  return showEnding();
+}
+// the ending as this device's player sees it (in a race, everyone but the winner sees who solved it)
+function showEnding(){
+  if(!G || G._endShown) return Promise.resolve(); G._endShown = true; var kind = G.over;
   SAVE.clear(); if(GH.UI && GH.UI.setHasSave) GH.UI.setHasSave(false);
+  var mine = MP.on ? MP.mySeat : G.seat;
+  if(G.mode == 'race' && kind == 'best' && G.winner != null && G.winner != mine) kind = 'lost';
   STATS.played++; if(kind == 'best') STATS.solved++; Engine.storage.set('allhallows-stats', STATS);
-  var text = kind == 'best' ? CASE.endings.best : kind == 'wrong' ? CASE.endings.wrong(G.accused) : kind == 'dawn' ? CASE.endings.dawn : CASE.endings.fainted;
+  var culpritName = (CASE.suspects.find(function(s){ return s.id == CASE.culprit; }) || {}).name;
+  var text = kind == 'best' ? CASE.endings.best : kind == 'wrong' ? CASE.endings.wrong(G.accused) : kind == 'dawn' ? CASE.endings.dawn
+    : kind == 'lost' ? G.players[G.winner].name + ' reached the seal first and named ' + culpritName + '. The seal shatters, ' + CASE.captive.name + ' is free, and the night belongs to ' + G.players[G.winner].name + '. Better luck next time!' : CASE.endings.fainted;
+  if(kind == 'best' && G.mode == 'coop') text = 'Together you did it. ' + text;
+  if(kind == 'lost') kind = 'wrong';
   if(GH.Sound && GH.Sound.sting) GH.Sound.sting(kind == 'best' ? 'victory' : 'defeat'); Engine.audio.play(kind == 'best' ? 'win' : 'lose');
-  var stats = { tiles: G.tilesPlaced, clues: G.player.clues.length, cluesTotal: CASE.clues.filter(function(c){ return c.real; }).length, fights: G.fights, defeated: G.defeated || 0,
+  var stats = { tiles: G.tilesPlaced, clues: (G.players[mine] || G.player).clues.length, cluesTotal: CASE.clues.filter(function(c){ return c.real; }).length, fights: G.fights, defeated: G.defeated || 0,
     time: clockText(G.minutes), turns: G.turn, culprit: (CASE.suspects.find(function(s){ return s.id == CASE.culprit; }) || {}).name, captive: CASE.captive.name };
   return wait(kind == 'best' ? 600 : 200).then(function(){ return GH.UI.ending(kind, text, stats); }).then(function(v){
+    if(MP.on) MP.leave();
     if(v == 'again'){ if(GH.UI.showHud) GH.UI.showHud(false); clearMarks(); G = null; attract(); } else toTitle(); });
 }
 
 // ---------- save / load ----------
-function saveGame(){
-  if(!G || G.over || G.tutorial) return;
-  var d = { G: Object.assign({}, G, { char: G.char.id, wand: G.wand.id, df: G.df.id, log: [] }), board: BOARD.toJSON(), stack: STACK.toJSON().map(function(x){ return x.id; }),
+function snapshot(){
+  var g = Object.assign({}, G); delete g.player; delete g.char; delete g.wand; delete g._endShown; g.df = G.df.id;
+  return { G: JSON.parse(JSON.stringify(g)), board: BOARD.toJSON(), stack: STACK.toJSON().map(function(x){ return x.id; }),
     defs: Object.keys(DEFS).map(function(k){ return DEFS[k]; }), cells: BOARD.cells().map(function(c){ return { x: c.x, y: c.y, exits: c.exits }; }) };
-  SAVE.save(d); if(GH.UI && GH.UI.setHasSave) GH.UI.setHasSave(true);
+}
+function saveGame(){
+  if(!G || G.tutorial) return;
+  if(MP.on){ if(MP.dirty){ MP.dirty = false; MP.push(); } return; }   // online games live on the server: upload what this device just did
+  if(G.over) return;
+  SAVE.save(snapshot()); if(GH.UI && GH.UI.setHasSave) GH.UI.setHasSave(true);
+}
+function restore(d){
+  var g = d.G; g.df = GH.Data.diffs[g.df] || GH.Data.diffs.first;
+  if(!g.players){ var pl = g.player; pl.name = pl.name || ''; g.players = [pl]; g.seat = 0; g.mode = 'solo'; }   // saves from before multiplayer
+  setSeat(g, g.seat || 0); return g;
 }
 function loadGame(){
   var d = SAVE.load(); if(!d) return false;
   try{
-    var g = d.G, D = GH.Data; g.char = D.chars.find(function(c){ return c.id == g.char; }); g.wand = D.wands.find(function(w){ return w.id == g.wand; }); g.df = D.diffs[g.df];
-    G = g; RNG = Engine.rng.create((G.seed ^ (G.turn * 7919)) >>> 0); CASE = GH.Story.generate(G.seed, G.diff);
+    G = restore(d); RNG = Engine.rng.create((G.seed ^ (G.turn * 7919)) >>> 0); CASE = GH.Story.generate(G.seed, G.diff);
     DEFS = {}; d.defs.forEach(function(x){ DEFS[x.id] = x; });
     BOARD = Engine.board.create(); BOARD.altPort = bridgeAltPort; BOARD.load(d.board, function(id){ return DEFS[id]; });
     d.cells.forEach(function(o){ var c = BOARD.get(o.x, o.y); if(c) c.exits = o.exits; });
@@ -8085,6 +8231,207 @@ function loadGame(){
     return true;
   }catch(e){ console.error(e); SAVE.clear(); return false; }
 }
+
+/* games/gloamhallow/mp.js */
+// All Hallows online play: up to 4 students in one castle, taking turns, over a tiny Firebase Realtime Database
+// (Engine.net, plain REST + live updates). The player whose turn it is runs the rules on their device and uploads
+// the whole game state after every action; everyone else replays the changes on their own board.
+//
+// Database layout (under /allhallows):
+//   lobby/<id>   { host, mode: 'coop'|'race', diff, n, max, status: 'open'|'playing', t }   (open games to join)
+//   games/<id>   { meta: { host: pid, mode, diff, seed }, seats: [ { pid, name, charId, wandId } ],
+//                  requests: { pid: { name, charId, wandId, status: 'pending'|'ok'|'no' } },
+//                  started, snap: { rev, by, data }, notes: { links, crossed } (co-op notebook), seen: { pid: time } }
+var NET_URL_DEFAULT = 'https://allhallows-multiplayer-default-rtdb.europe-west1.firebasedatabase.app';   // the Firebase Realtime Database
+var MP = { on: false, db: null, gid: null, mySeat: 0, rev: 0, role: null, mode: 'coop', pending: null, stops: [], beat: null, lastLogN: 0 };
+
+function netURL(){ return Engine.storage.get('allhallows-net-url', '') || NET_URL_DEFAULT; }
+function netDB(){ var u = netURL(); if(!u) return null; if(!MP.db || MP.db.url != u){ MP.db = Engine.net.firebase(u, 'allhallows'); MP.db.url = u; } return MP.db; }
+function myTurn(){ return !MP.on || (G && G.seat == MP.mySeat); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function mpNode(html){ var d = document.createElement('div'); d.className = 'mp'; d.innerHTML = html; return d; }
+
+// ---------- uploading and receiving the game ----------
+MP.push = function(){
+  if(!MP.on || !G) return; G.rev = (G.rev || 0) + 1; MP.rev = G.rev;
+  var data = snapshot();
+  MP.db.put('games/' + MP.gid + '/snap', { rev: G.rev, by: MP.me.id, data: data }).catch(function(e){ console.warn(e); Engine.ui.toast('Connection trouble: retrying...', 1500); setTimeout(MP.push, 2500); });
+};
+function onSnap(s){
+  if(!s || !s.data || !MP.on) return;
+  if(s.by == MP.me.id && s.rev <= MP.rev) return;      // my own upload coming back
+  if(s.rev <= MP.rev && G) return;
+  MP.rev = s.rev;
+  if(!G || !BOARD){ firstSnap(s.data); return; }
+  applySnap(s.data);
+}
+function firstSnap(d){
+  G = restore(d); RNG = Engine.rng.create((G.seed ^ 0x51ed ^ G.rev) >>> 0); CASE = GH.Story.generate(G.seed, G.diff);
+  DEFS = {}; d.defs.forEach(function(x){ DEFS[x.id] = x; });
+  BOARD = Engine.board.create(); BOARD.altPort = bridgeAltPort; BOARD.load(d.board, function(id){ return DEFS[id]; });
+  d.cells.forEach(function(o){ var c = BOARD.get(o.x, o.y); if(c) c.exits = o.exits; });
+  STACK = Engine.deck.create(d.stack.map(function(id){ return DEFS[id]; }), RNG, { shuffle: false });
+  clearWorld(); BOARD.cells().forEach(function(c){ tileMesh(c); }); makePlayerFig();
+  Object.keys(G.creatures).forEach(function(k){ var p = k.split(','); spawnCreatureMesh(+p[0], +p[1], G.creatures[k].kind); });
+  G.npcs.forEach(function(n){ npcMesh(n); });
+  MP.lastLogN = G.logN || 0; W.follow = true; var p = wpos(G.player.gx, G.player.gy); W.rig.focus(p.x, p.z); W.rig.snap(); placeStackNearBoard();
+  if(MP.onFirst){ var f = MP.onFirst; MP.onFirst = null; f(); } else { showPlay(); turnBanner(); }
+}
+// replay another player's changes on this board: new tiles fall into place, figures hop, creatures come and go
+function applySnap(d){
+  var oldBoard = BOARD, mine = MP.mySeat, keepNotes = G.players[mine] ? { links: G.players[mine].links, crossed: G.players[mine].crossed } : null;
+  var g = restore(d); d.defs.forEach(function(x){ DEFS[x.id] = DEFS[x.id] ? Object.assign(DEFS[x.id], x) : x; });
+  var oldPos = G.players.map(function(p){ return { x: p.gx, y: p.gy, out: p.out }; }), oldNpcs = {}; G.npcs.forEach(function(n){ oldNpcs[n.id] = n; });
+  var oldCreatures = G.creatures;
+  G = g; STACK = Engine.deck.create(d.stack.map(function(id){ return DEFS[id]; }), RNG, { shuffle: false });
+  if(G.mode == 'race' && keepNotes && G.players[mine]){ G.players[mine].links = keepNotes.links; G.players[mine].crossed = keepNotes.crossed; }
+  var prs = [];
+  d.board.forEach(function(o){
+    var c = oldBoard.get(o.x, o.y), def = DEFS[o.id], ex = (d.cells.find(function(q){ return q.x == o.x && q.y == o.y; }) || {}).exits;
+    if(!c){ c = oldBoard.place(o.x, o.y, def, o.rot, o.data, o.z); if(ex) c.exits = ex; prs.push(animatePlace(c, o.rot).then(function(){ return snapTile(c); })); return; }
+    var rotChanged = c.rot != o.rot, zChanged = c.z != o.z; c.data = o.data;
+    if(rotChanged){ oldBoard.setRot(c, o.rot); prs.push(animateRot(c, o.rot)); }
+    if(zChanged){ var gm = W.tiles[cellKey(c.x, c.y)], z0 = c.z; c.z = o.z; if(gm && gm.userData.setLevel) prs.push(tween(0.8, function(k){ gm.userData.setLevel(M.lerp(z0, o.z, k)); })); }
+    if(ex) c.exits = ex; if(def && c.def !== def){ c.def = def; }
+    syncTileState(c);
+  });
+  BOARD = oldBoard; BOARD.altPort = bridgeAltPort;
+  // players
+  makePlayerFig(true);
+  G.players.forEach(function(p, i){ var o = oldPos[i]; if(!W.figs[i]) return; W.figs[i].visible = !p.out;
+    if(!o || o.x != p.gx || o.y != p.gy){ var path = o ? BOARD.path({ x: o.x, y: o.y }, { x: p.gx, y: p.gy }) : null;
+      if(path && path.length > 1 && path.length < 8){ var pr = Promise.resolve(); path.forEach(function(q, k){ if(k) pr = pr.then(function(){ Engine.audio.play('step'); return hopTo(W.figs[i], q.x, q.y, 'p' + i); }); }); prs.push(pr); }
+      else placeFig(i); } else prs.push(hopTo(W.figs[i], p.gx, p.gy, 'p' + i, 0.05)); });
+  // creatures
+  Object.keys(oldCreatures).forEach(function(k){ if(!G.creatures[k]){ var q = k.split(','); removeCreatureMesh(+q[0], +q[1]); } });
+  Object.keys(G.creatures).forEach(function(k){ if(!W.creatures[k]){ var q = k.split(','); spawnCreatureMesh(+q[0], +q[1], G.creatures[k].kind); } });
+  // patrols
+  G.npcs.forEach(function(n){ var m = W.npcs[n.id]; if(!m){ npcMesh(n); return; } var o = oldNpcs[n.id]; if(!o || o.gx != n.gx || o.gy != n.gy) prs.push(hopTo(m, n.gx, n.gy, n.kind, 0.5)); });
+  Object.keys(W.npcs).forEach(function(id){ if(!G.npcs.some(function(n){ return n.id == id; })){ var m = W.npcs[id]; W.root.remove(m); uncollect(m); delete W.npcs[id]; } });
+  // what happened, as little notes
+  var newN = (G.logN || 0) - MP.lastLogN; MP.lastLogN = G.logN || 0;
+  if(newN > 0) G.log.slice(-Math.min(newN, 3)).forEach(function(t, i){ setTimeout(function(){ Engine.ui.toast(t, 2200); }, i * 900); });
+  W.follow = true;
+  Promise.all(prs).then(function(){ if(!G) return; syncSearchMarks(); applyViewAll(); placeStackNearBoard(); hud(); setActions(); refreshMarks();
+    if(G.over){ showEnding(); return; }
+    turnBanner(); });
+}
+function turnBanner(){ if(!G || G.over) return; if(G.seat == MP.mySeat){ if(MP._lastTurnSeat !== G.seat || MP._lastTurn !== G.turn){ Engine.ui.banner('Your turn', 'gold', 1500); Engine.audio.play('chime'); } }
+  MP._lastTurnSeat = G.seat; MP._lastTurn = G.turn; showWaiting(); }
+function showWaiting(){ var el = document.getElementById('ghWait'); if(!el){ el = document.createElement('div'); el.id = 'ghWait'; (document.getElementById('hud') || document.body).appendChild(el); }
+  var show = MP.on && G && !G.over && G.seat != MP.mySeat; el.hidden = !show; if(show) el.textContent = G.players[G.seat].name + ' is playing their turn...'; }
+
+// co-op: one shared notebook (links and crossed-out suspects)
+function pushNotes(){ if(!MP.on || !coop()) return; var p = G.players[MP.mySeat]; MP.db.put('games/' + MP.gid + '/notes', { links: p.links || {}, crossed: p.crossed || [], by: MP.me.id }).catch(function(){}); }
+function onNotes(n){ if(!n || !G || !coop() || n.by == MP.me.id) return; G.players.forEach(function(p){ p.links = Object.assign({}, n.links || {}); p.crossed = (n.crossed || []).slice(); }); }
+
+// ---------- lobby ----------
+MP.start = function(){
+  var db = netDB();
+  if(!db){ return GH.UI.modal({ title: 'Play together', seal: 'black', html: '<p>Online play needs the game server, which isn\'t set up in this copy yet.</p>', buttons: [{ label: 'OK', value: 1, cls: 'primary' }] }); }
+  MP.me = Engine.net.me();
+  var node = mpNode('<p>Play with up to four friends in the same castle, taking turns. Everyone needs the game open on the Games site.</p>' +
+    '<label class="mp-l">Your name<input id="mpName" maxlength="18" autocomplete="off" value="' + esc(MP.me.name) + '" placeholder="Name"></label>');
+  return GH.UI.modal({ title: 'Play together', seal: 'green', node: node, closable: true, cancelValue: 0,
+    buttons: [{ label: 'Join a game', value: 'join' }, { label: 'Host a game', value: 'host', cls: 'primary' }] }).then(function(v){
+    if(!v) return; var nm = (document.getElementById('mpName') || {}).value || MP.me.name || 'Player'; MP.me = Engine.net.setName(nm.trim() || 'Player');
+    return db.ok('lobby').then(function(ok){
+      if(!ok) return GH.UI.modal({ title: 'Can\'t reach the game server', seal: 'black', html: '<p>Check your internet connection. Online play works from the Games site, not inside a preview.</p>', buttons: [{ label: 'OK', value: 1, cls: 'primary' }] });
+      return v == 'host' ? hostSetup() : lobbyList();
+    });
+  });
+};
+function hostSetup(){
+  return GH.UI.modal({ title: 'Host a game', seal: 'green', closable: true, cancelValue: 0,
+    html: '<p><b>Co-op</b>: you share clues, the notebook, keys and runes, keep your own spells and skills, and win together.</p><p><b>Race</b>: same castle, your own notebook. The first to name the culprit at the Undercroft seal wins; a wrong name puts you out.</p>',
+    buttons: [{ label: 'Race', value: 'race' }, { label: 'Co-op', value: 'coop', cls: 'primary' }] }).then(function(mode){
+    if(!mode) return; MP.pending = { role: 'host', mode: mode }; GH.UI.openChars();
+  });
+}
+function lobbyList(){
+  var node = mpNode('<div class="mp-list" id="mpList"><p class="mp-dim">Looking for games...</p></div>');
+  var stop = null;
+  return GH.UI.modal({ title: 'Join a game', seal: 'green', node: node, closable: true, cancelValue: 0, buttons: [], open: function(host, close){
+    function render(all){ var now = Date.now(), list = Object.keys(all || {}).map(function(k){ return Object.assign({ id: k }, all[k]); })
+        .filter(function(g){ return g.status == 'open' && now - (g.t || 0) < 90000 && (g.n || 1) < (g.max || 4); }).sort(function(a, b){ return b.t - a.t; });
+      var el = host.querySelector('#mpList'); if(!el) return;
+      el.innerHTML = list.length ? list.map(function(g){ return '<button class="plaque mp-game" data-g="' + esc(g.id) + '"><span><b>' + esc(g.host) + '\'s castle</b><br><small>' +
+        (g.mode == 'race' ? 'Race' : 'Co-op') + ' · ' + esc((GH.Data.diffs[g.diff] || {}).name || '') + ' · ' + (g.n || 1) + ' of ' + (g.max || 4) + ' players</small></span></button>'; }).join('')
+        : '<p class="mp-dim">No open games right now. Ask a friend to host one, or host your own.</p>';
+      $$('.mp-game', el).forEach(function(b){ b.addEventListener('click', function(){ if(stop) stop(); close(b.dataset.g); }); }); }
+    stop = MP.db.listen('lobby', render);
+  } }).then(function(gid){ if(stop) stop(); if(!gid) return; MP.pending = { role: 'guest', gid: gid }; GH.UI.openChars(); });
+}
+// called from onStart when the character picker finishes while a host/join is pending
+MP.picked = function(o){
+  var p = MP.pending; MP.pending = null; if(!p) return false;
+  if(p.role == 'host') hostRoom(o, p.mode); else guestJoin(p.gid, o);
+  return true;
+};
+function hostRoom(o, mode){
+  var gid = Engine.net.code(6), me = MP.me, seat0 = { pid: me.id, name: me.name, charId: o.charId, wandId: o.wandId };
+  MP.gid = gid; MP.role = 'host'; MP.mode = mode; MP.diff = o.diff;
+  var game = { meta: { host: me.id, mode: mode, diff: o.diff, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, t: Date.now() }, seats: [seat0], started: false };
+  var lob = function(n, status){ return MP.db.put('lobby/' + gid, { host: me.name, mode: mode, diff: o.diff, n: n, max: 4, status: status, t: Date.now() }); };
+  MP.db.put('games/' + gid, game).then(function(){ return lob(1, 'open'); });
+  MP.beat = setInterval(function(){ if(MP.gid == gid && (!G || !G.over)) MP.db.patch('lobby/' + gid, { t: Date.now() }).catch(function(){}); }, 20000);
+  var seats = [seat0], reqs = {}, stopG = null;
+  var node = mpNode('<p>Your castle is open. Friends choose it from <b>Join a game</b>; let them in here.</p><div id="mpSeats" class="mp-list"></div><div id="mpReqs" class="mp-list"></div><button class="mp-btn ok mp-go" id="mpGo" disabled>Start the night</button>');
+  GH.UI.modal({ title: (mode == 'race' ? 'Race' : 'Co-op') + ' game: waiting for players', seal: 'green', node: node, closable: true, cancelValue: 0, buttons: [],
+    open: function(host, close){
+      function render(){ var s = host.querySelector('#mpSeats'), r = host.querySelector('#mpReqs'); if(!s) return;
+        s.innerHTML = seats.map(function(x, i){ var ch = GH.Data.chars.find(function(c){ return c.id == x.charId; }); return '<div class="mp-row"><b>' + esc(x.name) + '</b> as ' + esc(ch ? ch.name : '') + (i == 0 ? ' (host)' : '') + '</div>'; }).join('');
+        var pend = Object.keys(reqs).filter(function(k){ return reqs[k].status == 'pending'; });
+        r.innerHTML = pend.map(function(k){ var q = reqs[k], ch = GH.Data.chars.find(function(c){ return c.id == q.charId; });
+          return '<div class="mp-row mp-ask"><span><b>' + esc(q.name) + '</b> wants to join as ' + esc(ch ? ch.name : '') + '</span><button class="mp-btn" data-no="' + esc(k) + '">Decline</button><button class="mp-btn ok" data-ok="' + esc(k) + '">Let in</button></div>'; }).join('');
+        $$('[data-ok]', r).forEach(function(b){ b.addEventListener('click', function(){ var k = b.dataset.ok, q = reqs[k]; if(seats.length >= 4) return;
+          seats.push({ pid: k, name: q.name, charId: q.charId, wandId: q.wandId }); Engine.audio.play('chime');
+          MP.db.put('games/' + gid + '/seats', seats); MP.db.patch('games/' + gid + '/requests/' + k, { status: 'ok' }); lob(seats.length, 'open'); }); });
+        $$('[data-no]', r).forEach(function(b){ b.addEventListener('click', function(){ MP.db.patch('games/' + gid + '/requests/' + b.dataset.no, { status: 'no' }); }); });
+        var go = host.querySelector('#mpGo'); if(go){ go.disabled = seats.length < 2; go.textContent = seats.length < 2 ? 'Waiting for a friend to join...' : 'Start the night with ' + seats.length + ' players'; }
+      }
+      stopG = MP.db.listen('games/' + gid + '/requests', function(v){ reqs = v || {}; if(Object.keys(reqs).some(function(k){ return reqs[k].status == 'pending'; })) Engine.audio.play('caw'); render(); });
+      host.querySelector('#mpGo').addEventListener('click', function(){ if(seats.length >= 2) close('go'); });
+      render();
+    } }).then(function(v){
+    if(stopG) stopG();
+    if(v != 'go' || seats.length < 2){ MP.leave(); if(v == 'go') Engine.ui.toast('You need at least one friend to start.', 2000); return; }
+    MP.on = true; MP.mySeat = 0; MP.rev = 0;
+    startRun({ seats: seats, diff: o.diff, mode: mode });
+    G.rev = 0; MP.lastLogN = G.logN || 0;
+    MP.db.patch('games/' + gid, { started: true }); lob(seats.length, 'playing');
+    MP.push(); listenGame(gid);
+    var pr = GH.UI.intro ? GH.UI.intro(CASE) : Promise.resolve(); pr.then(function(){ showPlay(); turnBanner(); });
+  });
+}
+function guestJoin(gid, o){
+  var me = MP.me; MP.gid = gid; MP.role = 'guest';
+  MP.db.put('games/' + gid + '/requests/' + me.id, { name: me.name, charId: o.charId, wandId: o.wandId, status: 'pending', t: Date.now() });
+  var stopR = null, stopS = null, done = false;
+  GH.UI.modal({ title: 'Knocking on the door...', seal: 'green', node: mpNode('<p id="mpWaitTxt">Waiting for the host to let you in.</p>'), closable: true, cancelValue: 0, buttons: [], open: function(host, close){
+    stopR = MP.db.listen('games/' + gid + '/requests/' + me.id, function(q){ var t = host.querySelector('#mpWaitTxt'); if(!q || !t) return;
+      if(q.status == 'no'){ close('no'); return; }
+      if(q.status == 'ok') t.textContent = 'You\'re in! Waiting for the host to start the night...'; });
+    stopS = MP.db.listen('games/' + gid + '/seats', function(seats){ if(!seats) return; var i = (seats || []).findIndex(function(s){ return s && s.pid == me.id; }); if(i >= 0) MP.mySeat = i; });
+    MP.db.listen('games/' + gid + '/started', function(st){ if(st && !done){ done = true; close('go'); } });
+  } }).then(function(v){
+    if(stopR) stopR(); if(stopS) stopS();
+    if(v == 'no'){ Engine.ui.toast('The host couldn\'t let you in this time.', 2200); MP.leave(); return; }
+    if(v != 'go'){ MP.db.remove('games/' + gid + '/requests/' + me.id).catch(function(){}); MP.leave(); return; }
+    MP.on = true; MP.rev = 0; G = null; BOARD = null;
+    MP.onFirst = function(){ var pr = GH.UI.intro ? GH.UI.intro(CASE) : Promise.resolve(); pr.then(function(){ showPlay(); turnBanner(); }); };
+    listenGame(gid);
+  });
+}
+function listenGame(gid){
+  MP.stops.push(MP.db.listen('games/' + gid + '/snap', onSnap));
+  MP.stops.push(MP.db.listen('games/' + gid + '/notes', onNotes));
+}
+MP.leave = function(){
+  MP.stops.forEach(function(f){ try{ f(); }catch(e){} }); MP.stops = []; if(MP.beat) clearInterval(MP.beat); MP.beat = null;
+  if(MP.role == 'host' && MP.gid && MP.db) MP.db.patch('lobby/' + MP.gid, { status: 'closed', t: 0 }).catch(function(){});
+  MP.on = false; MP.gid = null; MP.role = null; MP.pending = null; MP.rev = 0; showWaiting();
+};
 
 /* games/gloamhallow/tutorial.js */
 // "First Night": a short guided game (under 3 minutes) that teaches tile placement, searching for clues,
@@ -8173,7 +8520,7 @@ function boot(){
   initWorld();
   applySettings({});
   GH.UI.init({
-    onStart: function(o){ OPT.char = o.charId; OPT.wand = o.wandId; OPT.diff = o.diff; OPT.save();
+    onStart: function(o){ if(MP.picked(o)) return; OPT.char = o.charId; OPT.wand = o.wandId; OPT.diff = o.diff; OPT.save();
       startRun({ charId: o.charId, wandId: o.wandId, diff: o.diff });
       SCREENS.hide();
       var pr = GH.UI.intro ? GH.UI.intro(CASE) : Promise.resolve();
@@ -8185,14 +8532,15 @@ function boot(){
     onAccuse: function(id){ accuse(id); },
     onUseItem: function(id){ useItem(id); },
     onCast: function(id){ if(G && !BUSY) act(function(){ return cast(id); }); },
-    onLink: function(){ saveGame(); },
+    onLink: function(){ if(MP.on) pushNotes(); else saveGame(); },
+    onCross: function(){ if(MP.on) pushNotes(); },
     onMenu: function(cmd){
       if(cmd == 'tutorial'){ tutorialStart(); return; }
       if(cmd == 'continue'){ if(loadGame()){ showPlay(); Engine.ui.toast('Welcome back. It is ' + clockText(G.minutes) + '.', 2000); } else { Engine.ui.toast('No saved night to continue.', 1600); } return; }
-      if(cmd == 'restart'){ if(G){ var o = { charId: G.char.id, wandId: G.wand.id, diff: G.diff, tutorial: G.tutorial, seed: G.tutorial ? TUT_SEED : undefined }; SAVE.clear(); if(o.tutorial) tutorialStart(); else { startRun(o); showPlay(); } } return; }
+      if(cmd == 'restart'){ if(MP.on){ Engine.ui.toast('An online night can\'t be restarted.', 1800); return; } if(G){ var o = { charId: G.char.id, wandId: G.wand.id, diff: G.diff, tutorial: G.tutorial, seed: G.tutorial ? TUT_SEED : undefined }; SAVE.clear(); if(o.tutorial) tutorialStart(); else { startRun(o); showPlay(); } } return; }
       if(cmd == 'pause'){ saveGame(); return; }
       if(cmd == 'resume'){ SCREENS.hide(); return; }
-      if(cmd == 'quit'){ if(G && !G.over) saveGame(); toTitle(); return; }
+      if(cmd == 'quit'){ if(MP.on){ MP.leave(); G = null; } else if(G && !G.over) saveGame(); toTitle(); return; }
       if(cmd == 'notebook'){ openNotebook(); return; }
       if(cmd == 'spells'){ if(G && GH.UI.spellbook) GH.UI.spellbook(stateForUI()); return; }
       if(cmd == 'map'){ if(G && GH.UI.map) GH.UI.map(stateForUI()); return; }
@@ -8206,6 +8554,7 @@ function boot(){
     getSettings: function(){ return { music: OPT.music, fx: OPT.fx, quality: OPT.quality, tutorial: OPT.tutorial }; }
   });
   if(GH.UI.setHasSave) GH.UI.setHasSave(SAVE.exists());
+  var bt = document.getElementById('btnTogether'); if(bt) bt.addEventListener('click', function(){ Engine.audio.play('click'); MP.start(); });
   if(GH.UI.setSettings) GH.UI.setSettings({ music: OPT.music, fx: OPT.fx, quality: OPT.quality, tutorial: OPT.tutorial });
   addEventListener('keydown', function(e){ if(!G || G.over) return; if(e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if(e.code == 'Enter' && !W.rotating && !BUSY && SCREENS.current == null && !document.querySelector('.ov')) endTurn(); });
@@ -8214,13 +8563,13 @@ function boot(){
   if(GH.Sound){ GH.Sound.music(true); GH.Sound.ambience(true); GH.Sound.night(0.1); }
   LOOP = Engine.loop.create({ fixed: 1 / 30, maxFrame: 0.1, step: function(){}, frame: function(a, dt){ frameWorld(dt); } });
   LOOP.start();
-  document.addEventListener('visibilitychange', function(){ if(document.hidden && G && !G.over) saveGame(); });
+  document.addEventListener('visibilitychange', function(){ if(document.hidden && G && !G.over && !MP.on) saveGame(); });
 
   // test hook (headless checks and the simulated full runs)
   window.GHG = { get G(){ return G; }, get BOARD(){ return BOARD; }, get CASE(){ return CASE; }, get STACK(){ return STACK; }, W: W, OPT: OPT,
     startRun: startRun, showPlay: showPlay, toTitle: toTitle, act: act, onAct: onAct, endTurn: endTurn, exploreOptions: exploreOptions, reachable: reachable,
     doExplore: doExplore, doMove: doMove, accuse: accuse, state: stateForUI, saveGame: saveGame, loadGame: loadGame, tutorialStart: tutorialStart,
-    busy: function(){ return BUSY; }, zoneSaturated: function(z){ return zoneSaturated(z); },
+    busy: function(){ return BUSY; }, MP: MP, zoneSaturated: function(z){ return zoneSaturated(z); },
     openFrontier: function(c){ return BOARD.frontier(c.x, c.y).filter(function(f){ return G.reserved[cellKey(f.x, f.y)] == null; }).length && !zoneSaturated(c.data.zone); }, hereCell: hereCell, useItem: useItem, frame: frameWorld, refreshMarks: refreshMarks, syncSearchMarks: syncSearchMarks, allDoorways: function(){ return allDoorways(); }, goalText: function(){ return goalText(); }, pickCell: pickCell };
 }
 boot();
