@@ -386,6 +386,12 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 @media (min-width:701px) and (min-height:501px){body.prestart #rule{top:200px}}
 @media (max-width:700px),(max-height:500px){#lesson{bottom:auto;top:calc(104px + var(--st));font-size:13px;padding:10px 12px}#lesson p{margin:4px 0 6px}#ump{top:calc(120px + var(--st))}#count.seq{font-size:13px}#count.seq b{font-size:34px}}
 </style>
+<style id="mpStyle">
+#mpov{z-index:60}.mpcard{max-width:460px}
+#mpC .mpl{display:block;margin:10px 0;font-weight:600}#mpC .mpl input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:9px 10px;margin-top:4px;border-radius:8px;border:1px solid rgba(127,127,127,.5);background:rgba(255,255,255,.08);color:inherit}
+#mpList{display:grid;gap:8px;margin-top:6px}#mpC .mp-game{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:10px 12px;width:100%}#mpC .mp-game span{font-size:13px;opacity:.75}
+#mpC .mp-pl{list-style:none;padding:0;margin:10px 0}#mpC .mp-pl li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(127,127,127,.25)}#mpC .mp-pl i{width:12px;height:12px;border-radius:50%;flex:none}#mpC .mp-pl small{opacity:.65}#mpC .mp-pl span{margin-left:auto;font-size:13px;opacity:.8}
+</style>
 <style id="bsPhone">
 /* desktop/iPad: the phone-only pieces stay hidden */
 #pbar,#helmDrag{display:none}
@@ -466,6 +472,7 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
       <button data-mm="school"><b>Sailing school</b><span>Five short lessons: trim, tacking, gybing, spinnaker, right of way</span></button>
       <button data-mm="free"><b>Free sail</b><span>No course, no rivals: just wind and water</span></button>
       <button data-mm="pirate"><b>Pirate</b><span>Plunder islands, storm forts and sink the navy in a ship of the line</span></button>
+      <button data-mm="online"><b>Online race</b><span>Race up to three friends on their own devices, with AI boats making up the fleet</span></button>
     </div>
     <p class="note" id="mmInfo" hidden></p>
     <h3>Boat</h3>
@@ -496,6 +503,7 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
   <div class="row"><button id="duHi">↑ Parry high</button><button id="duLo">↓ Parry low</button><button class="solid" id="duLu">→ Lunge</button></div><p style="font-size:13px;opacity:.75">Parry his cut high or low, then lunge while he is open. Three hits wins.</p></div></div>
 <div class="ov" id="prize" hidden><div class="card"><h2 id="przT">Prize taken</h2><p id="przD"></p><div class="prz"><button class="solid" id="przJoin"><b>1 · Join your fleet</b><span id="przJoinS"></span></button><button id="przRep"><b>2 · Repair and recruit</b><span id="przRepS"></span></button><button id="przLoot"><b>3 · Plunder and scuttle</b><span id="przLootS"></span></button></div></div></div>
 <div class="ov" id="refit" hidden><div class="card"><h2>The shipwright's cove</h2><p id="rfD"></p><div class="prz" id="rfL"></div><div class="row" style="margin-top:12px"><button class="solid" id="rfGo">Set sail for the next squadron</button></div></div></div>
+<div class="ov" id="mpov" hidden><div class="card mpcard" id="mpC" role="dialog" aria-label="Play online"></div></div>
 <div class="ov" id="finish" hidden>
   <div class="card">
     <h2 id="finT">Results</h2>
@@ -775,21 +783,21 @@ function setPanel(open){document.body.classList.toggle('open',open);$('menuBtn')
 $('menuBtn').onclick=$('fab').onclick=()=>setPanel(!document.body.classList.contains('open'));
 $('closeBtn').onclick=$('scrim').onclick=()=>setPanel(false);
 if(!SMALL.matches&&innerWidth>1200)setPanel(true);
-function togglePause(){paused=!paused;for(const id of ['pauseBtn','pauseTop'])$(id).textContent=paused?'Resume':'Pause';$('pausedTag').style.display=paused?'block':'none'}
+function togglePause(){if(MP.on&&!paused)return;paused=!paused;for(const id of ['pauseBtn','pauseTop'])$(id).textContent=paused?'Resume':'Pause';$('pausedTag').style.display=paused?'block':'none'}
 $('pauseBtn').onclick=$('pauseTop').onclick=()=>{if(!started)return;if(SMALL.matches)setPanel(false);openMenu(true)};
 $('stepBtn').onclick=()=>{if(!started)return;if(!paused)togglePause();tick(1/60)};
 $('newBtn').onclick=()=>begin(mode);
 let rq=0;
-function restart(){if(!S||R.state==='idle'){begin(mode);return}
+function restart(){if(MP.on)return;if(!S||R.state==='idle'){begin(mode);return}
   if(mode==='free'||mode==='school'||R.state==='pre'||R.state==='done'||Date.now()-rq<3000){rq=0;$('intro').hidden=true;$('finish').hidden=true;started=true;autoPaused=false;if(paused)togglePause();if(SMALL.matches)document.body.classList.remove('open');setupRace(true);toast('Race restarted: same course');return}
   rq=Date.now();toast('Tap restart again to restart this race')}
 $('restartTop').onclick=$('fab2').onclick=$('restartBtn').onclick=restart;
 $('defBtn').onclick=()=>{Object.assign(C,DEF);$('preset').value='Moderate';syncSliders()};
 const MODES={solo:'Solo race',fleet:'Fleet race',free:'Free sail',pirate:BS?'Plunder':'Pirate',voyage:'Voyage',ropes:'Learn the ropes',daily:'Daily challenge',school:'Sailing school'};let VSAVE=null;
-function begin(m){if(VSAVE){Object.assign(C,VSAVE);VSAVE=null}VOY=m==='voyage';ROPES=m==='ropes';if(VOY||ROPES)m='pirate';document.body.classList.remove('inmenu');menuPause=false;if(S)S.attract=false;mode=m;for(const b of document.querySelectorAll('#modeSeg button'))b.classList.toggle('on',b.dataset.m===m);$('modeTag').textContent=ROPES?'Learn the ropes':VOY?'Voyage':MODES[m];
-  $('intro').hidden=true;$('finish').hidden=true;started=true;autoPaused=false;if(paused)togglePause();if(SMALL.matches)document.body.classList.remove('open');setupRace()}
+function begin(m,mpSeed){if(VSAVE){Object.assign(C,VSAVE);VSAVE=null}VOY=m==='voyage';ROPES=m==='ropes';BATTLE=m==='battle';if(VOY||ROPES||BATTLE)m='pirate';document.body.classList.remove('inmenu');menuPause=false;if(S)S.attract=false;mode=m;for(const b of document.querySelectorAll('#modeSeg button'))b.classList.toggle('on',b.dataset.m===m);$('modeTag').textContent=BATTLE?'Battle (online)':mpSeed?'Online race':ROPES?'Learn the ropes':VOY?'Voyage':MODES[m];
+  $('intro').hidden=true;$('finish').hidden=true;started=true;autoPaused=false;if(paused)togglePause();if(SMALL.matches)document.body.classList.remove('open');if(mpSeed){R.seed=mpSeed;course=null}setupRace(!!mpSeed)}
 for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>begin(b.dataset.m);
-$('again').onclick=()=>begin(ROPES?'ropes':VOY?'voyage':mode);$('toMenu').onclick=()=>{$('finish').hidden=true;quitToMenu()};
+$('again').onclick=()=>{if(MP.on){mpAgain();return}begin(ROPES?'ropes':VOY?'voyage':mode)};$('toMenu').onclick=()=>{$('finish').hidden=true;if(MP.on){mpLeave();return}quitToMenu()};
 $('stats').addEventListener('click',e=>{if(SMALL.matches&&e.target.id!=='kiteBtn')$('stats').classList.toggle('exp')});
 $('board').onclick=()=>$('board').classList.toggle('exp');
 $('touch').addEventListener('contextmenu',e=>e.preventDefault());
@@ -915,7 +923,7 @@ function contacts(){
     if(a===S||b===S){shake=.25;SND.crunch()}
     if(a.fin!==null||b.fin!==null)continue;
     const wa=why(a,b),wb=why(b,a),g=wa?a:wb?b:null;
-    if(g){const o=g===a?b:a;addPen(g,2,'you fouled '+o.name+' ('+(wa||wb)+')');if(o===S)toast(g.name+' fouled you ('+(wa||wb)+') and must take two turns')}}
+    if(g&&!g.net){const o=g===a?b:a;addPen(g,2,'you fouled '+o.name+' ('+(wa||wb)+')');if(o===S)toast(g.name+' fouled you ('+(wa||wb)+') and must take two turns')}}
 }
 function raceBoat(b,px,py){
   if(b.sunk)return;
@@ -1025,7 +1033,7 @@ function spawnFoam(b,dt){const fx=Math.sin(b.h),fy=-Math.cos(b.h),rx=Math.cos(b.
       if(b.u>2.5)foam.push({x:b.x+fx*3.6+rx*sd*.9,y:b.y+fy*3.6+ry*sd*.9,vx:rx*sd*ms*.3+fx*ms*.1,vy:ry*sd*ms*.3+fy*ms*.1,a:0,l:2.5+Math.random()*2,r:.3+Math.random()*.4})}
     foam.push({x:b.x-fx*5+(Math.random()-.5)*1.4,y:b.y-fy*5+(Math.random()-.5)*1.4,vx:0,vy:0,a:0,l:7+Math.random()*4,r:.6+Math.random()*.6})}}
 function tick(rd){rwSnap();
-  const dt=rd*C.timeScale,cen=course?course.mid:S;
+  const dt=rd*C.timeScale,cen=course?course.mid:MP.on?{x:0,y:0}:S;
   weather(Wd,dt,cen.x,cen.y);
   if(R.state==='pre'&&Wd.t>=R.t0){R.state='racing';SND.horn(1.4,220);toast('GO!');for(const b of boats)if(b.x*course.U.x+b.y*course.U.y>0){b.ocs=true;if(b===S)toast('Over early! Dip back below the start line')}}
   if((O.auto||S.attract)&&!K.up&&!K.down)S.sheet=clamp(S.sheet+clamp(clamp((S.opt-5)/83,0,1)-S.sheet,-.45*rd,.45*rd),0,1);
@@ -1033,6 +1041,7 @@ function tick(rd){rwSnap();
   if(BS){if(K.left||K.right)WH.a=clamp(WH.a+((K.right?1:0)-(K.left?1:0))*rd*300,-360,360);else if(!WH.drag)WH.a*=Math.max(0,1-rd*1.1)}   // keys turn the wheel; let go and it eases back amidships
   const pI={rudder:BS?clamp(WH.a/360,-1,1):(K.right?1:0)-(K.left?1:0)};
   for(const b of boats){
+    if(b.net){netPuppet(b,rd,dt);continue}
     const I=b.ai?(b.coach?coachAI(b):mode==='pirate'?pirAI(b,rd):ai(b,rd)):pI;b.rud+=(I.rudder-b.rud)*Math.min(1,rd*8);
     const px=b.x,py=b.y,wasBroach=b.broach>0,wasCap=b.capT>0;step(b,I,dt,Wd,boats);
     if(b===S&&!wasBroach&&b.broach>0){toast('Broach! Too much heel with the spinnaker up');shake=.4}
@@ -1063,7 +1072,7 @@ function tick(rd){rwSnap();
   for(const f of foam){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=1-dt*.6;f.vy*=1-dt*.6;f.a+=dt;f.r+=dt*.18}
   foam=foam.filter(f=>f.a<f.l);if(foam.length>900)foam.splice(0,foam.length-900);
   tickHook(rd,dt);
-  if(course&&R.state==='racing'&&R.pFin!==null&&(boats.every(b=>!b.ai||b.fin!==null||b.sunk)||Wd.t-R.pFin>90))results();
+  if(course&&R.state==='racing'&&R.pFin!==null&&(boats.every(b=>(!b.ai&&!b.net)||b.fin!==null||b.sunk)||Wd.t-R.pFin>90))results();
 }
 // Wind streaks: short lines carried by the local wind, so they show direction, gusts and shifts
 function updStreaks(dt){if(!O.streaks||!S)return;const top=view==='top',ox=top?cam.x:S.x,oy=top?cam.y:S.y,rw=top?W/PX/2+20:130,rh=top?H/PX/2+20:130,n=top?120:170;
@@ -1096,7 +1105,8 @@ function results(){
 }
 function frame(now){
   const rd=Math.min(.1,(now-last)/1000);last=now;
-  if(RW.held&&rewindOK()){rwStep(rd);acc=0}
+  if(MP.on&&S){mpFrame(rd);acc=0}   // online: keep to the shared clock, and keep sending even once the results are up
+  else if(RW.held&&rewindOK()){rwStep(rd);acc=0}
   else if(S&&((started&&!paused&&!HOLD)||(S.attract&&menuOpen()))){acc+=rd;while(acc>=FIX){tick(FIX);acc-=FIX}}
   frameHook(rd);
   if(toastT>0){toastT-=rd;if(toastT<=0)$('toast').classList.remove('show')}
@@ -1145,8 +1155,8 @@ function render(rt){
   for(const g of gunSmoke){const k=1-g.a/g.l;cx.fillStyle=g.dark?`rgba(50,46,42,${(k*.6).toFixed(3)})`:`rgba(232,232,226,${(k*.75).toFixed(3)})`;cx.beginPath();cx.arc(sx(g.x),sy(g.y),g.r*PX,0,7);cx.fill()}
   for(const sh of shots){cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.arc(sx(sh.x)+sh.z*PX*.3,sy(sh.y)+sh.z*PX*.4,PX*.35,0,7);cx.fill();cx.fillStyle='#111';cx.beginPath();cx.arc(sx(sh.x),sy(sh.y),Math.max(1.5,PX*.4),0,7);cx.fill()}
   cx.font='700 12px "Barlow Semi Condensed",sans-serif';cx.textAlign='center';
-  for(const b of boats){if(b===S&&mode!=='fleet')continue;if(mode==='pirate'&&dist(b,S)>420)continue;if(b.sunk&&(b.sinkT||0)>6)continue;const X=sx(b.x),Y=sy(b.y)-(TYPES[b.type].len*.5+2)*PX,tx=(course&&!b.sunk?(R.rank.indexOf(b)+1)+' ':'')+(b.fleet?'★ ':b.struck?'⚐ ':b.legend?'♛ ':b.navy?'⚔ ':'')+b.name+(b.sunk?' SUNK':(b.navy||b.fleet)?' '+'■'.repeat(Math.max(0,b.hp)):b.pen?' PEN':b.ocs?' OCS':''),w=cx.measureText(tx).width+(b===S?10:22);
-    cx.fillStyle=b===S?'rgba(255,91,69,.9)':b.struck?'rgba(120,120,120,.9)':b.navy?'rgba(150,28,24,.9)':b.fleet?'rgba(150,108,16,.92)':'rgba(4,24,33,.7)';cx.beginPath();cx.roundRect(X-w/2,Y-9,w,17,8);cx.fill();if(b!==S){cx.fillStyle=b.color;cx.beginPath();cx.arc(X-w/2+9,Y,4.5,0,7);cx.fill()}cx.fillStyle='#fff';cx.fillText(tx,X+(b===S?0:6),Y+4)}
+  for(const b of boats){if(b===S&&mode!=='fleet')continue;if(mode==='pirate'&&dist(b,S)>420)continue;if(b.sunk&&(b.sinkT||0)>6)continue;const X=sx(b.x),Y=sy(b.y)-(TYPES[b.type].len*.5+2)*PX,tx=(course&&!b.sunk?(R.rank.indexOf(b)+1)+' ':'')+(b.rival?'☠ ':b.fleet?'★ ':b.struck?'⚐ ':b.legend?'♛ ':b.navy?'⚔ ':'')+b.name+(b.sunk?' SUNK':(b.navy||b.fleet)?' '+'■'.repeat(Math.max(0,b.hp)):b.pen?' PEN':b.ocs?' OCS':''),w=cx.measureText(tx).width+(b===S?10:22);
+    cx.fillStyle=b===S?'rgba(255,91,69,.9)':b.struck?'rgba(120,120,120,.9)':b.rival?'rgba(96,40,140,.92)':b.navy?'rgba(150,28,24,.9)':b.fleet?'rgba(150,108,16,.92)':'rgba(4,24,33,.7)';cx.beginPath();cx.roundRect(X-w/2,Y-9,w,17,8);cx.fill();if(b!==S){cx.fillStyle=b.color;cx.beginPath();cx.arc(X-w/2+9,Y,4.5,0,7);cx.fill()}cx.fillStyle='#fff';cx.fillText(tx,X+(b===S?0:6),Y+4)}
   if(O.vec){const bx=sx(S.x),by=sy(S.y),k=7,tw=S.tws;
     const Wx=-Math.sin(S.wf)*tw*k,Wy=Math.cos(S.wf)*tw*k,Vx=S.vx/KT*k,Vy=S.vy/KT*k;
     arrow(cx,bx,by,Wx,Wy,'#7fd3ff');arrow(cx,bx,by,Vx,Vy,'#6dfc9c');arrow(cx,bx,by,Wx-Vx,Wy-Vy,'#ffd23f');
@@ -1347,6 +1357,7 @@ function hud(){lessonHud();
   const cn=$('count');
   if(mode==='pirate'&&PI){cn.style.display='none';const tg=pirateTarget();$('raceLbl').textContent=tg?'Nearest: '+tg.n+' · '+Math.round(dist(tg,S))+' m':'All plundered';$('timer').textContent=PI.gold+' gold';
     const left=PI.tre.filter(t=>!t.got).length;$('board').innerHTML=`<b>${PI.tut?'Learn the ropes':PI.voy?'Voyage · '+(PI.voy.wave?'squadron '+PI.voy.wave+' of 5':'setting out'):'Pirate · plunder'}</b><div class="lb me"><span></span><i style="background:#ffcf3a"></i><span>Gold</span><em>${PI.gold}</em></div><div class="lb hl"><span></span><i style="background:${S.hull>50?'#6dfc9c':S.hull>25?'#ffd23f':'#ff5b45'}"></i><span>Hull</span><em>${Math.round(S.hull)}%</em></div>${hudExtra()}<div class="lb"><span></span><i style="background:#7fa8ff"></i><span>Navy sunk or taken</span><em>${PI.sunk+PI.captured} / ${PI.navyN}</em></div><div class="lb"><span></span><i style="background:#ffcf3a"></i><span>Your fleet</span><em>${fleetOf().length}${PI.lost?' ('+PI.lost+' lost)':''}</em></div><div class="lb"><span></span><i style="background:#ff5b45"></i><span>Forts down</span><em>${PI.fortsDown} / ${PI.forts.length}</em></div><div class="lb"><span></span><i style="background:#c45cff"></i><span>Treasure left</span><em>${left}</em></div>`;
+    if(BATTLE&&MP.on)$('board').innerHTML=mpBoard();
     $('mini').textContent=Math.round(at)+'° '+(S.twa>0?'stbd':'port')+' · '+pos(at)+' · hull '+Math.round(S.hull)+'%';return}
   if(!course){$('raceLbl').textContent=mode==='school'&&SC?'Sailing school · lesson '+(SC.i+1)+' of '+SCH.length:'Free sail';$('timer').textContent='';cn.style.display='none';cn.className='';return}
   const st=course.steps[S.seqI];
@@ -2566,7 +2577,7 @@ function render3D(rt){
   if(t3.courseRef!==course)buildCourse3();
   if(t3.boatsRef!==boats){for(const o of t3.boatObj.values()){t3.boatG.remove(o.grp);o.grp.traverse(m=>{if(m.geometry)m.geometry.dispose()})}t3.boatObj.clear();MEL.B&&melClear();for(const b of boats){const o=makeBoat3(b);if(b.legend)o.inner.scale.setScalar(1.15);t3.boatObj.set(b,o);t3.boatG.add(o.grp);if(b.stains)stain3(o,b.stains)}t3.boatsRef=boats}
   t3.WV=waveSet();Object.assign(t3.WV,t3.wvF);t3.WV.cx=t3.cam.position.x;t3.WV.cz=t3.cam.position.z;R.rank=[...boats].sort((a,b)=>prog(b)-prog(a));
-  for(const b of boats){const o=t3.boatObj.get(b);o.grp.visible=!(b.sunk&&(b.sinkT||0)>9);if(o.grp.visible)updBoat3(o,rt,dt)}
+  for(const b of boats){let o=t3.boatObj.get(b);if(!o){o=makeBoat3(b);t3.boatObj.set(b,o);t3.boatG.add(o.grp)}o.grp.visible=!(b.sunk&&(b.sinkT||0)>9);if(o.grp.visible)updBoat3(o,rt,dt)}
   if(mode==='pirate'||MEL.B)meleeUpd(rt,dt);
   if(mode==='pirate'){aim3D();damage3D(rt,dt);stun3D();reef3D(rt)}else if(T3.reefG){T3.sc.remove(T3.reefG);T3.reefG=null}else if(T3.aim)T3.aim.g.visible=false;
   for(const o of t3.courseG.children)if(o.userData.x!==undefined){const h=waveAt(t3.WV,o.userData.x,o.userData.z,rt);o.position.set(o.userData.x,h*.9-.2,o.userData.z)}
@@ -2639,8 +2650,8 @@ function overlay3D(rt){
   cx.font='700 12px "Barlow Semi Condensed",sans-serif';cx.textAlign='center';
   const fogK=clamp(1-(envP.vis-30)/400,0,1);
   for(const b of boats){if(b===S&&(mode!=='fleet'||view==='helm'||b.attract))continue;if(b.sunk&&(b.sinkT||0)>9)continue;if(fogK>.3&&dist(b,S)>envP.vis)continue;const TT=TYPES[b.type],p=proj(b.x,TT.mast+(TT.len>20?8:3),b.y);if(!p.on)continue;
-    const tx=(course&&mode==='fleet'&&!b.sunk?(R.rank.indexOf(b)+1)+' ':'')+(b.fleet?'★ ':b.struck?'⚐ ':b.legend?'♛ ':b.navy?'⚔ ':'')+b.name+(b.sunk?' SUNK':(b.navy||b.fleet)?' '+'■'.repeat(Math.max(0,b.hp)):b.pen?' PEN':b.ocs?' OCS':''),w=cx.measureText(tx).width+(b===S?10:22);
-    cx.fillStyle=b===S?'rgba(255,91,69,.9)':b.struck?'rgba(120,120,120,.9)':b.navy?'rgba(150,28,24,.9)':b.fleet?'rgba(150,108,16,.92)':'rgba(4,24,33,.7)';cx.beginPath();cx.roundRect(p.x-w/2,p.y-9,w,17,8);cx.fill();if(b!==S){cx.fillStyle=b.color;cx.beginPath();cx.arc(p.x-w/2+9,p.y,4.5,0,7);cx.fill()}cx.fillStyle='#fff';cx.fillText(tx,p.x+(b===S?0:6),p.y+4)}
+    const tx=(course&&mode==='fleet'&&!b.sunk?(R.rank.indexOf(b)+1)+' ':'')+(b.rival?'☠ ':b.fleet?'★ ':b.struck?'⚐ ':b.legend?'♛ ':b.navy?'⚔ ':'')+b.name+(b.sunk?' SUNK':(b.navy||b.fleet)?' '+'■'.repeat(Math.max(0,b.hp)):b.pen?' PEN':b.ocs?' OCS':''),w=cx.measureText(tx).width+(b===S?10:22);
+    cx.fillStyle=b===S?'rgba(255,91,69,.9)':b.struck?'rgba(120,120,120,.9)':b.rival?'rgba(96,40,140,.92)':b.navy?'rgba(150,28,24,.9)':b.fleet?'rgba(150,108,16,.92)':'rgba(4,24,33,.7)';cx.beginPath();cx.roundRect(p.x-w/2,p.y-9,w,17,8);cx.fill();if(b!==S){cx.fillStyle=b.color;cx.beginPath();cx.arc(p.x-w/2+9,p.y,4.5,0,7);cx.fill()}cx.fillStyle='#fff';cx.fillText(tx,p.x+(b===S?0:6),p.y+4)}
   if(O.puff){cx.font='600 12px "Barlow Semi Condensed",sans-serif';for(const p of [...Wd.puffs,...Wd.cells]){if(p.e<.1)continue;const q=proj(p.x,2,p.y);if(!q.on||q.x<0||q.x>W||q.y<0||q.y>H)continue;
     cx.fillStyle=p.type==='fog'?'#fff':p.s>0?'#ffd23f':'#b4e6ff';cx.fillText(p.type==='fog'?'fog':p.type==='squall'?'squall +'+Math.round(p.s*p.e*100)+'%':(p.s>0?'+':'')+Math.round(p.s*p.e*100)+'%',q.x,q.y)}}
   if(O.vec&&!(BS&&SMALL.matches)){cx.font='600 12px "Barlow Semi Condensed",sans-serif';cx.textAlign='left';const o=T3.boatObj.get(S);if(o)T3.arrows.forEach((a,j)=>{if(!a.visible)return;const e=V3(0,1,0).applyQuaternion(a.quaternion).multiplyScalar(a.scale.y).add(a.position),q=proj(e.x,e.y,e.z);if(q.on){cx.fillStyle=['#7fd3ff','#6dfc9c','#ffd23f'][j];cx.fillText(['true wind','boat','apparent'][j],q.x+6,q.y)}});cx.textAlign='center'}
@@ -2689,9 +2700,10 @@ function genPirate(){
     forts.push({x:fx,y:fy,a,isl:I,hp:3,cd:20+rnd()*20,dx:I.x+Math.cos(a)*(R0+22),dy:I.y+Math.sin(a)*(R0+22),dead:false})});
   return{isl,tre,forts,gold:0,sunk:0,fortsDown:0,hit:0,captured:0,lost:0,order:'follow',board:null,boardCd:0,best:PI?PI.best:0,over:false}}
 function startPirate(){$('melee').hidden=true;$('lead').hidden=true;Object.assign(LEAD,{call:'',t:0,html:'',warnT:0});$('ropes').hidden=true;SND.setSong(O.boat==='ghost'?2:0);
-  PI=genPirate();PI.reefs=genReefs(PI.isl);Wd.islands=PI.isl.map(I=>({x:I.x,y:I.y,r:I.r}));
+  PI=BATTLE?mpSeeded(R.seed^0x5eed,genPirate):genPirate();PI.reefs=genReefs(PI.isl);Wd.islands=PI.isl.map(I=>({x:I.x,y:I.y,r:I.r}));
   const pt=WAR[O.boat]?O.boat:'sloop';S=mkBoat(createBoat(0,0,Wd.mwf-100*D,3,pt),'You','#ffffff',false,1,0);S.pirate=true;S.hull=100;S.cdP=S.cdS=0;S.hpMax=TYPES[pt].hp;S.shipName={cutter:'Kestrel',sloop:'Revenge',ship:'Queen Anne\'s Fury',ghost:'The Wraith'}[pt]||'Revenge';PI&&(PI.cmdI=0);boats=[S];
   PI.up={armor:0,reload:0,crew:0};S.crew=crewMax(S);
+  if(BATTLE){mpBattleSetup();return}
   if(ROPES){R.state='pirate';cam={x:S.x,y:S.y};tutStart();toast('Welcome aboard! Follow the orders at the top of the screen');return}
   if(VOY){PI.voy={wave:0,hour:5.6,state:'calm',next:Wd.t+9,names:['HMS Vigilant','HMS Thrush','HMS Arrow','HMS Resolve','HMS Swift','HMS Pelican','HMS Dart','HMS Hazard','HMS Ferret','HMS Lark','HMS Comet'].sort(()=>Math.random()-.5)};PI.navyN=0;VSAVE=VSAVE||Object.fromEntries(WXK.map(k=>[k,C[k]]));setWeather('Moderate');
     R.state='pirate';cam={x:S.x,y:S.y};toast('Voyage: five navy squadrons are out hunting you. Plunder what you can, and watch to windward');return}
@@ -2703,7 +2715,7 @@ function startPirate(){$('melee').hidden=true;$('lead').hidden=true;Object.assig
   toast((BS?'Set sail! P':'Pirate mode: p')+'lunder the islands. Q fires to port, E to starboard. Get alongside a navy ship and press B to board her');
 }
 // fire one side of a ship's guns. Hits are resolved when the shot lands.
-function fireSide(sh,side){const TTs=TYPES[sh.type],NG=gunsOf(sh),gf=.55+.45*Math.min(NG,15)/15,fx=Math.sin(sh.h),fy=-Math.cos(sh.h),rx=Math.cos(sh.h)*side,ry=Math.sin(sh.h)*side,L=TTs.len,am=sh===S&&S.ammo?S.ammo:'round',roll=deckRoll(sh,side),own=sh===S&&mode==='pirate'?{am,n:NG,left:NG,hit:new Map(),fort:new Map(),land:[],x:sh.x,y:sh.y}:null,rk=clamp(1-Math.abs(roll)/.09,.35,1),rng=am==='chain'?120:175;
+function fireSide(sh,side){if(MP.on&&!sh.net&&sh.nid)mpEv({k:'fire',id:sh.nid,sd:side});const TTs=TYPES[sh.type],NG=gunsOf(sh),gf=.55+.45*Math.min(NG,15)/15,fx=Math.sin(sh.h),fy=-Math.cos(sh.h),rx=Math.cos(sh.h)*side,ry=Math.sin(sh.h)*side,L=TTs.len,am=sh===S&&S.ammo?S.ammo:'round',roll=deckRoll(sh,side),own=sh===S&&mode==='pirate'?{am,n:NG,left:NG,hit:new Map(),fort:new Map(),land:[],x:sh.x,y:sh.y}:null,rk=clamp(1-Math.abs(roll)/.09,.35,1),rng=am==='chain'?120:175;
   for(let i=0;i<NG;i++){const a=L*.36-i*L*.72/Math.max(1,NG-1),w=hbFor(sh.type,clamp(.5-a/L,0,1))+.4,px=sh.x+fx*a+rx*w,py=sh.y+fy*a+ry*w,v=(am==='chain'?80:95)+Math.random()*25,z=L>30?2.5+(i%2)*1.7:L>18?2.4:1.8;
     if(own){const v2=AMV[am]+(Math.random()-.5)*8,sp=(Math.random()-.5)*(am==='grape'?26:6);shots.push({x:px,y:py,z,vx:rx*v2+fx*sp+sh.vx,vy:ry*v2+fy*sp+sh.vy,vz:vz0(am,S.elev??.5)+roll*45+(Math.random()-.5)*(am==='grape'?2.4:.9),own})}
     else shots.push({x:px,y:py,z,vx:rx*v+fx*(Math.random()-.5)*10+sh.vx,vy:ry*v+fy*(Math.random()-.5)*10+sh.vy,vz:5+Math.random()*4+roll*70});
@@ -2712,15 +2724,15 @@ function fireSide(sh,side){const TTs=TYPES[sh.type],NG=gunsOf(sh),gf=.55+.45*Mat
   SND.guns(sh===S?0:dist(sh,S),NG);if(sh===S)shake=.4+.55*Math.min(1,L/40);sh.rcl=(sh.rcl||0)+side;sh.u=Math.max(0,sh.u-.1*Math.min(NG,15)/15);
   // anything abeam on that side, within range, may be hit (closer = likelier; a rolling deck spoils the aim)
   const inArc=o=>{const dx=o.x-sh.x,dy=o.y-sh.y,al=dx*fx+dy*fy,lat=dx*rx+dy*ry,d=Math.hypot(dx,dy);return lat>5&&lat<rng&&Math.abs(al)<L*.5+lat*.35?{d,lat}:null};
-  const hits=[];if(own)return hits;
+  const hits=[];if(own||sh.net)return hits;
   if(mode==='pirate'){
-    const mine=sh===S||sh.fleet,foes=mine?boats.filter(o=>o!==S&&o.navy&&!o.struck&&!o.sunk&&!(o.sinkIn>0)):[S,...boats.filter(o=>o.fleet&&!o.sunk)];
+    const mine=sh===S||sh.fleet,foes=mine?boats.filter(o=>o!==S&&o.navy&&!o.struck&&!o.sunk&&!(o.sinkIn>0)):[S,...boats.filter(o=>(o.fleet||o.rival)&&!o.sunk)];
     for(const o of foes){const g=inArc(o);if(g&&Math.random()<(sh===S?1.05-g.d/210+(am==='chain'?.1:0):sh.fleet?.85-g.d/230:.75-g.d/240)*rk*gf*clamp(TYPES[o.type].len/32,.45,1.15)){hits.push(o===S?'you':o.name);fxq.push({t:g.d/105+.2,f:()=>shipHit(o,sh,am)})}}
     if(mine&&am==='round')for(const f of PI.forts){if(f.dead)continue;const g=inArc(f);if(g&&Math.random()<(1.05-g.d/220)*rk*gf){hits.push('the fort');fxq.push({t:g.d/105+.2,f:()=>fortHit(f)})}}
-  }else if(mode==='fleet'&&sh===S){for(const o of boats){if(o===S||o.sunk||o.sinkIn>0||o.fin!==null)continue;const g=inArc(o);if(g&&Math.random()<rk+.2){if(am==='chain'){o.rigK=.5;o.spinOn=false;hits.push(o.name+' (dismasted)')}else{o.sinkIn=g.lat/105+.3;hits.push(o.name)}}}}
+  }else if(mode==='fleet'&&sh===S&&!MP.on){for(const o of boats){if(o===S||o.sunk||o.sinkIn>0||o.fin!==null)continue;const g=inArc(o);if(g&&Math.random()<rk+.2){if(am==='chain'){o.rigK=.5;o.spinOn=false;hits.push(o.name+' (dismasted)')}else{o.sinkIn=g.lat/105+.3;hits.push(o.name)}}}}
   if(sh===S&&rk<.7)toast('The deck was rolling: shots went '+(roll>0?'high':'short'));
   return hits}
-function shipHit(o,by,am){const rake=by&&by.h!==undefined&&am!=='ram'&&(()=>{const dx=by.x-o.x,dy=by.y-o.y,al=Math.abs(dx*Math.sin(o.h)-dy*Math.cos(o.h)),lat=Math.abs(dx*Math.cos(o.h)+dy*Math.sin(o.h));return al>lat*1.4})();splash(o.x,o.y,10);SND.hit(dist(o,S));const sdh=((by.x-o.x)*Math.cos(o.h)+(by.y-o.y)*Math.sin(o.h))>0?1:-1;
+function shipHit0(o,by,am){const rake=by&&by.h!==undefined&&am!=='ram'&&(()=>{const dx=by.x-o.x,dy=by.y-o.y,al=Math.abs(dx*Math.sin(o.h)-dy*Math.cos(o.h)),lat=Math.abs(dx*Math.cos(o.h)+dy*Math.sin(o.h));return al>lat*1.4})();splash(o.x,o.y,10);SND.hit(dist(o,S));const sdh=((by.x-o.x)*Math.cos(o.h)+(by.y-o.y)*Math.sin(o.h))>0?1:-1;
   for(let i=0;i<14;i++)sprayAdd(o.x+(Math.random()-.5)*8,o.y+(Math.random()-.5)*8,4,(Math.random()-.5)*10,(Math.random()-.5)*10,3+Math.random()*7,2.2,1);
   if(am==='chain'&&o!==S){o.rigK=Math.max(.4,(o.rigK||1)-.3);if(o.rigK<.5&&!o.dmast){o.dmast=1;dismast(o,-sdh)}toast(o.rigK<.5?o.name+' is crippled: her mast goes by the board':o.name+"'s rigging is shot away: she is slowing");return}
   if(am!=='fire'&&am!=='reef'&&Math.random()<.12){o.fire=Math.max(o.fire||0,14+Math.random()*10);if(o===S)toast('Fire on deck! Man the pumps (P) to douse it');else toast(o.name+' is on fire!')}
@@ -2743,8 +2755,8 @@ function avoidIslands(b,tgtH,wfP,TT){const need=draftOf(b)+1.2,L=TT.len*.5;
   if(clear(tgtH))return tgtH;for(let k=1;k<=11;k++)for(const s2 of[1,-1]){const h=tgtH+s2*k*15*D;if(Math.abs(wrap(wfP-h))<(TT.up-4)*D)continue;if(clear(h))return h}
   // boxed in: claw off the way she came rather than drive on to the shoal
   const back=b.h+Math.PI;for(let k=0;k<=6;k++)for(const s2 of[1,-1]){const h=back+s2*k*20*D;if(Math.abs(wrap(wfP-h))<(TT.up-4)*D)continue;if(clear(h))return h}return tgtH}
-function pirAI(b,rd){if(b.fleet)return fleetAI(b,rd);if(b.tutT){b.sheet=Math.min(1,(b.sheet||0)+rd*.2);return{rudder:0}}const TT=TYPES[b.type],sk=b.skill,wfP=b.wf,upA=(TT.up+4)*D;if(b.sunk||!S)return{rudder:0};if(b.struck){b.sheet=Math.min(1,b.sheet+rd*.3);return{rudder:0}}if(PI&&PI.board&&PI.board.t===b)return{rudder:0};
-  let T0=S,dP=S.sunk?1e9:dist(b,S);for(const f of boats)if(f.fleet&&!f.sunk){const d=dist(b,f);if(d<dP){dP=d;T0=f}}let wp;
+function pirAI(b,rd){if(b.fleet)return fleetAI(b,rd);if(b.heldBy){b.sheet=Math.max(0,b.sheet-rd*.5);return{rudder:0}}if(b.tutT){b.sheet=Math.min(1,(b.sheet||0)+rd*.2);return{rudder:0}}const TT=TYPES[b.type],sk=b.skill,wfP=b.wf,upA=(TT.up+4)*D;if(b.sunk||!S)return{rudder:0};if(b.struck){b.sheet=Math.min(1,b.sheet+rd*.3);return{rudder:0}}if(PI&&PI.board&&PI.board.t===b)return{rudder:0};
+  let T0=S,dP=S.sunk?1e9:dist(b,S);for(const f of boats)if((f.fleet||f.rival)&&!f.sunk){const d=dist(b,f);if(d<dP){dP=d;T0=f}}let wp;
   // a warship picks a course and holds it: close the range, then lie beam-on and trade broadsides. It re-plans only every half-minute or
   // so, or when the target has slipped well off the beam, so it doesn't jink about and you can get alongside to board.
   if(dP<320){const bt=Math.atan2(T0.x-b.x,-(T0.y-b.y)),off=Math.abs(Math.abs(wrap(bt-b.h))-Math.PI/2),ok=h=>Math.abs(wrap(wfP-h))>upA;
@@ -2781,14 +2793,14 @@ function pirateTick(rd,dt){if(!PI||PI.over)return;groundTick(rd);leadTick(rd);if
       if(pen>0){b.x+=nx*(pen+.3);b.y+=ny*(pen+.3);b.u*=.5;if(b===S&&Wd.t>(S.agCd||0)){S.agCd=Wd.t+12;S.hull=Math.max(0,S.hull-6);toast('Aground! Hull at '+Math.round(S.hull)+'%');shake=.4;if(S.hull<=0&&!S.sunk){S.sunk=true;S.sinkT=0;fxq.push({t:4,f:()=>pirateOver(false)})}}}}}
   // treasure pickup
   for(const t of PI.tre){if(t.got)continue;const fx=Math.sin(S.h),fy=-Math.cos(S.h),al=clamp((t.x-S.x)*fx+(t.y-S.y)*fy,-18,18),d=Math.hypot(S.x+fx*al-t.x,S.y+fy*al-t.y);
-    if(d<9&&!S.sunk){t.got=true;SND.coin();PI.gold+=LOOT[t.t].v;if(t.t==='rum'){S.hull=Math.min(100,S.hull+15);S.leak=(S.leak||0)*.5}toast('+'+LOOT[t.t].v+' · '+LOOT[t.t].n+' hauled aboard'+(t.t==='rum'?' (the crew patch the hull: '+Math.round(S.hull)+'%)':''));}}
+    if(d<9&&!S.sunk){t.got=true;mpGot(t);SND.coin();PI.gold+=LOOT[t.t].v;if(t.t==='rum'){S.hull=Math.min(100,S.hull+15);S.leak=(S.leak||0)*.5}toast('+'+LOOT[t.t].v+' · '+LOOT[t.t].n+' hauled aboard'+(t.t==='rum'?' (the crew patch the hull: '+Math.round(S.hull)+'%)':''));}}
   // forts fire at you when you sail within range
   for(const f of PI.forts){if(f.dead||PI.tut)continue;let tg=S,d=S.sunk?1e9:dist(f,S);for(const b of boats)if(b.fleet&&!b.sunk){const e=dist(f,b);if(e<d){d=e;tg=b}}f.cd-=dt;if(d<230&&f.cd<=0){f.cd=22+Math.random()*8;
     const a=Math.atan2(tg.y-f.y,tg.x-f.x);for(let i=0;i<4;i++){shots.push({x:f.x,y:f.y,z:10,vx:Math.cos(a+(Math.random()-.5)*.1)*105,vy:Math.sin(a+(Math.random()-.5)*.1)*105,vz:4+Math.random()*3});gunSmoke.push({x:f.x,y:f.y,z:10,vx:0,vy:0,r:2,a:0,l:5})}flashes.push({x:f.x,y:f.y,z:10,a:0,l:.2});SND.guns(d,4);
     if(Math.random()<.9-d/300)fxq.push({t:d/105+.2,f:()=>shipHit(tg,f)})}}
   const left=PI.tre.filter(t=>!t.got).length+PI.forts.filter(f=>!f.dead).length+boats.filter(b=>b.navy&&!b.sunk).length;   // captured ships no longer count as navy
-  if(!PI.voy&&!PI.tut&&!left&&!S.sunk)pirateOver(true)}
-function pirateOver(won){if(PI.over)return;$('retry').hidden=true;$('again').textContent='Sail again (new islands)';PI.over=true;started=false;R.state='done';PI.best=Math.max(PI.best,PI.gold);
+  if(!PI.voy&&!PI.tut&&!BATTLE&&!left&&!S.sunk)pirateOver(true)}
+function pirateOver(won){if(PI.over)return;if(BATTLE&&MP.on){if(!won)mpRespawn();return}$('retry').hidden=true;$('again').textContent='Sail again (new islands)';PI.over=true;started=false;R.state='done';PI.best=Math.max(PI.best,PI.gold);
   if(VSAVE){Object.assign(C,VSAVE);VSAVE=null}$('finT').textContent=won?(PI.voy?'Master of the Spanish Main!':'The seas are yours!'):'Sunk with all hands';
   $('finD').innerHTML=(PI.voy?`<p>Squadrons beaten: <b>${Math.max(0,PI.voy.wave-(won?0:1))} of 5</b> · notoriety ${'★'.repeat(PI.voy.wave)}${won?' · HMS Leviathan taken or sunk':''}</p>`:'')+`<p>${won?(PI.voy?'Five squadrons beaten and the Leviathan defeated. The navy will think twice before hunting you again.':'Every chest plundered, every fort silenced and the navy sunk or sailing under your flag.'):'Your ship went down. The crew swims for the nearest island.'}</p><table class="res"><tbody><tr><td>Plunder</td><td></td><td>${PI.gold} gold</td></tr><tr><td>Navy ships sunk</td><td></td><td>${PI.sunk}</td></tr><tr><td>Navy ships captured</td><td></td><td>${PI.captured}</td></tr><tr><td>Your fleet at the end</td><td></td><td>${fleetOf().length} ship${fleetOf().length===1?'':'s'} under your flag</td></tr><tr><td>Forts destroyed</td><td></td><td>${PI.fortsDown}</td></tr><tr class="me"><td>Best plunder</td><td></td><td>${PI.best} gold</td></tr></tbody></table>`;
   $('finish').hidden=false}
@@ -2829,9 +2841,9 @@ function aim2D(sx,sy){if(!AIM.sd||!S||S.sunk||mode!=='pirate')return;const NG=gu
 // a broadside is resolved when its last ball has landed: count the balls that struck each hull
 function volleyDone(G){if(!PI)return;const msgs=[];let grape=0;
   for(const[o,c] of G.hit){if(o.sunk)continue;
-    if(G.am==='grape'){if(PI.tut&&o.tutT)PI.tut.grape=(PI.tut.grape||0)+1;const k=Math.min(crewOf(o),Math.round(c*(2+G.n/4)*(.9+Math.random()*.4)));o.crew-=k;grape+=k;msgs.push(o.name+': '+k+' men down, '+o.crew+' left');continue}
+    if(G.am==='grape'){if(PI.tut&&o.tutT)PI.tut.grape=(PI.tut.grape||0)+1;const k=Math.min(crewOf(o),Math.round(c*(2+G.n/4)*(.9+Math.random()*.4)));mpCrew(o,k);grape+=k;msgs.push(o.name+': '+k+' men down, '+o.crew+' left');continue}
     if(PI.tut&&o.tutT){PI.tut.hits=(PI.tut.hits||0)+(G.chase?0:1);if(G.chase)PI.tut.ch=(PI.tut.ch||0)+1}
-    if(G.chase){const u=c>=2||Math.random()<.5?1:0;msgs.push('bow chasers: '+c+' into '+o.name+(u?'':' (glancing)'));if(u)fxq.push({t:.05,f:()=>shipHit(o,{x:S.x,y:S.y},G.am)});
+    if(G.chase){const u=c>=2||Math.random()<.5?1:0;msgs.push('bow chasers: '+c+' into '+o.name+(u?'':' (glancing)'));if(u)fxq.push({t:.05,f:()=>shipHit(o,{x:S.x,y:S.y,own:S.own},G.am)});
       if(o.flee&&!o.legend&&Math.random()<.85){o.flee=0;o.plan=undefined;o.planT=0;fxq.push({t:.6,f:()=>toast(o.name+' turns to fight!')})}continue}
     const u=c>=G.n*.7?2:c>=Math.max(1,G.n*.25)?1:0;msgs.push(c+' of '+G.n+' into '+o.name+(u?'':' (glancing)'));for(let i=0;i<u;i++)fxq.push({t:.05+i*.3,f:()=>shipHit(o,S,G.am)})}
   for(const[f,c] of G.fort){if(G.am!=='round')continue;const u=c>=Math.max(2,G.n*.5)?2:c>=Math.max(1,G.n*.2)?1:0;if(u)msgs.push(c+' into the fort');for(let i=0;i<u;i++)fxq.push({t:.05+i*.3,f:()=>fortHit(f)})}
@@ -2895,7 +2907,7 @@ function damageTick(rd){if(!S)return;
     if(S.flood>=1){S.hull=0;toast('She has flooded and is going down!');hullCheck()}}
   for(const b of boats){if(!(b.fire>0)||b.sunk)continue;b.fire-=rd*(b===S&&S.pump?3.5:1);b.fsm=(b.fsm||0)-rd;if(b.fsm<=0){b.fsm=.16;gunSmoke.push({x:b.x+(Math.random()-.5)*6,y:b.y+(Math.random()-.5)*6,z:5,vx:0,vy:0,r:1.6,a:0,l:6})}
     if(b===S){S.hull=Math.max(0,S.hull-rd*.8*armorK());if(S.hull<=0)hullCheck();if(b.fire<=0)toast('The fire is out')}
-    else{b.fAcc=(b.fAcc||0)+rd;if(b.fAcc>11){b.fAcc=0;shipHit(b,{x:b.x+1,y:b.y},'fire')}}}}
+    else if(!b.net){b.fAcc=(b.fAcc||0)+rd;if(b.fAcc>11){b.fAcc=0;shipHit(b,{x:b.x+1,y:b.y},'fire')}}}}
 function hudExtra(){const cm=crewMax(S),c=crewOf(S),fl=S.flood||0;let h=`<div class="lb"><span></span><i style="background:${c>cm*.5?'#d9a441':'#ff5b45'}"></i><span>Crew</span><em>${c} / ${cm}</em></div>`;
   if(fl>.005||(S.leak||0)>0)h+=`<div class="lb"><span></span><i style="background:${fl<.4?'#7fd0ff':'#ff5b45'}"></i><span>Water in the hold${S.pump?' (pumping)':''}</span><em>${Math.round(fl*100)}%</em></div>`;
   if(S.fire>0)h+=`<div class="lb"><span></span><i style="background:#ff7a1a"></i><span>Fire on deck!</span><em>${S.pump?'dousing':'P: pumps'}</em></div>`;
@@ -2949,7 +2961,7 @@ function voyTick(rd){const V=PI.voy;if(!V)return;const h0=V.hour;V.hour=Math.min
     else{toast('Squadron '+V.wave+' beaten!'+(boats.some(b=>b.struck&&b.navy&&!b.sunk)?' Take your prizes, then':'')+' Make for a friendly cove to refit');fxq.push({t:boats.some(b=>b.struck&&b.navy&&!b.sunk)?25:5,f:openRefit})}}}
 // struck colours and running away: a beaten navy ship gives up, or tries to
 function navyMorale(rd){PI.mcd=(PI.mcd||0)-rd;if(PI.mcd>0)return;PI.mcd=3;
-  for(const b of boats){if(!b.navy||b.sunk||b.struck||b.legend||b.tutT)continue;const cm=crewMax(b),c=crewOf(b);let ours=0;for(const f of[S,...fleetOf()])if(!f.sunk&&dist(f,b)<320)ours++;
+  for(const b of boats){if(!b.navy||b.net||b.sunk||b.struck||b.legend||b.tutT)continue;const cm=crewMax(b),c=crewOf(b);let ours=0;for(const f of[S,...fleetOf()])if(!f.sunk&&dist(f,b)<320)ours++;
     if((b.hp<=1&&(c<cm*.45||ours>=2)&&Math.random()<.5)||c<cm*.15){b.struck=true;b.sheet=1;toast(b.name+' strikes her colours! Come alongside and take her as a prize');SND.horn(.5,220)}
     else if(b.hp<=1&&!b.flee&&Math.random()<.5){b.flee=1;toast(b.name+' is badly hurt and running for it!')}}}
 function openRefit(){if(!PI||PI.over||!PI.voy)return;if(PI.board||PI.prize){fxq.push({t:4,f:openRefit});return}HOLD=true;AIM.sd=0;S.pump=false;$('refit').hidden=false;refitDraw()}
@@ -2997,9 +3009,9 @@ function chaseFire(){if(!S||!started||!WAR[S.type]||S.sunk||mode!=='pirate'||!PI
   const z0=L>30?3.6:L>18?2.6:2,tF=bd/v,vz=(9.81*1.6*tF*tF/2-z0)/tF,G={am,n:2,left:2,hit:new Map(),fort:new Map(),land:[],x:S.x,y:S.y,chase:true};
   for(const sd of[-1,1]){const px=S.x+fx*L*.47+rx*sd*.9,py=S.y+fy*L*.47+ry*sd*.9,sp=(Math.random()-.5)*5;shots.push({x:px,y:py,z:z0,vx:fx*v+rx*sp+S.vx,vy:fy*v+ry*sp+S.vy,vz:vz+(Math.random()-.5)*1.4,own:G});
     gunSmoke.push({x:px+fx*2,y:py+fy*2,z:3,vx:fx*6,vy:fy*6,r:1.2,a:0,l:5});flashes.push({x:px+fx*1.6,y:py+fy*1.6,z:z0,a:0,l:.16})}
-  SND.guns(0,2);shake=.3;if(PI.tut)PI.tut.chT=(PI.tut.chT||0)+1}
+  SND.guns(0,2);shake=.3;if(PI.tut)PI.tut.chT=(PI.tut.chT||0)+1;if(MP.on&&S.nid)mpEv({k:'chase',id:S.nid})}
 // navy ships use theirs on anything they are chasing
-function npcChase(b,T0){const fx=Math.sin(b.h),fy=-Math.cos(b.h),L=TYPES[b.type].len,d=dist(b,T0);for(const sd of[-1,1]){const px=b.x+fx*L*.47+Math.cos(b.h)*sd,py=b.y+fy*L*.47+Math.sin(b.h)*sd;
+function npcChase(b,T0){if(MP.on&&b.nid)mpEv({k:'chase',id:b.nid});const fx=Math.sin(b.h),fy=-Math.cos(b.h),L=TYPES[b.type].len,d=dist(b,T0);for(const sd of[-1,1]){const px=b.x+fx*L*.47+Math.cos(b.h)*sd,py=b.y+fy*L*.47+Math.sin(b.h)*sd;
     shots.push({x:px,y:py,z:3,vx:fx*100+b.vx,vy:fy*100+b.vy,vz:2+d/100*5});flashes.push({x:px+fx*1.6,y:py+fy*1.6,z:3,a:0,l:.16});gunSmoke.push({x:px,y:py,z:3,vx:fx*6,vy:fy*6,r:1.1,a:0,l:4})}
   SND.guns(d,2);if(Math.random()<.42-d/900)fxq.push({t:d/100+.2,f:()=>{if(!T0.sunk)shipHit(T0,{x:b.x,y:b.y},'round')}})}
 /* ===== Soundings: depth, reefs and shoals, draughts, grounding and the leadsman ===== */
@@ -3037,7 +3049,7 @@ function aheadDepth(b,secs){const fx=Math.sin(b.h),fy=-Math.cos(b.h),v=Math.max(
 function leadCall(m){const f=m/1.83,W=['','one','twain','three','four','five','six','seven','eight','nine','ten'];if(f>=10.5)return 'No bottom with this line!';if(f<.875)return 'Less than a fathom! Shoal!';
   const q=Math.round(f*4)/4,n=Math.floor(q),fr=q-n,MK=[2,3,5,7,10];if(fr===0)return(MK.includes(n)?'By the mark ':'By the deep ')+W[n]+'!';if(fr===.75)return 'Quarter less '+W[n+1]+'!';if(fr===.5)return 'And a half '+W[n]+'!';return 'And a quarter '+W[n]+'!'}
 function groundTick(rd){if(!PI)return;
-  for(const b of boats){if(b.sunk||b.capT>0)continue;const dr=draftOf(b),kd=keelDepth(b),rf=DEPR,ov=dr-kd;b.kd=kd;
+  for(const b of boats){if(b.sunk||b.capT>0||b.net)continue;const dr=draftOf(b),kd=keelDepth(b),rf=DEPR,ov=dr-kd;b.kd=kd;
     if(b.stuck>0){b.stuck-=rd;b.u=0;b.vx*=.5;b.vy*=.5;if(b.stuck<=0){b.stuck=0;b.refloat=2.5*(C.timeScale||1);if(b===S)toast(ov>0?'She floats free! Bear away into deeper water':'Afloat again')}continue}
     if(b.refloat>0)b.refloat-=rd;
     if(ov<=0){b.grind=0;continue}
@@ -3108,15 +3120,15 @@ const BOARD_R=55;
 const crewStr=b=>Math.max(1,crewOf(b))*(TYPES[b.type].haunted?2:1);
 const fleetOf=()=>boats.filter(b=>b.fleet&&!b.sunk);
 const relKn=(a,b)=>Math.hypot(a.vx-b.vx,a.vy-b.vy)/KT;
-function nearestNavy(from){let best=null,bd=1e9;for(const b of boats){if(!b.navy||b.sunk)continue;const d=dist(b,from);if(d<bd){bd=d;best=b}}return best}
+function nearestNavy(from){let best=null,bd=1e9;for(const b of boats){if(!b.navy||b.sunk||b.rival||b.heldBy)continue;const d=dist(b,from);if(d<bd){bd=d;best=b}}return best}
 function boardTarget(){if(mode!=='pirate'||!PI||!S||S.sunk||!WAR[S.type])return null;const n=nearestNavy(S);return n&&dist(n,S)<BOARD_R?n:null}
 function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
   if(Wd.t<PI.boardCd){toast('Your crew are regrouping… '+Math.ceil((PI.boardCd-Wd.t)/C.timeScale)+' s');return}
   const t=boardTarget();if(!t){const n=nearestNavy(S);toast(n?'Get alongside '+n.name+' to board her: within '+BOARD_R+' m (she is '+Math.round(dist(n,S))+' m off)':'No navy ships left to board');return}
   const rv=relKn(t,S);if(rv>6){toast('Match her speed to board: you are '+rv.toFixed(1)+' kn apart (need under 6)');return}
-  if(t.struck){PI.board={t,p:0,odds:1,win:true,fast:true,T:0,mine:crewOf(S),theirs:crewOf(t),sd:((t.x-S.x)*Math.cos(S.h)+(t.y-S.y)*Math.sin(S.h))>0?1:-1,fx:0};toast(t.name+' has struck her colours: your prize crew goes aboard');return}
+  if(t.struck){PI.board={t,p:0,odds:1,win:true,fast:true,T:0,mine:crewOf(S),theirs:crewOf(t),sd:((t.x-S.x)*Math.cos(S.h)+(t.y-S.y)*Math.sin(S.h))>0?1:-1,fx:0};mpHold(t);toast(t.name+' has struck her colours: your prize crew goes aboard');return}
   const mineS=crewStr(S)*(.5+.5*S.hull/100)+fleetOf().filter(f=>dist(f,S)<250).reduce((a,f)=>a+crewStr(f)*.35,0),theirs=crewStr(t)*(.4+.6*t.hp/(t.hpMax||2)),odds=clamp(.36+.25*Math.log2(mineS/theirs)+((t.rigK||1)<.7?.12:0)+(t.hp<=1?.14:0),.1,.9);
-  const m0=Math.max(4,mineS),e0=Math.max(4,crewStr(t));PI.board={t,p:0,odds,T:0,mine:crewOf(S),mine0:crewOf(S),theirs:crewOf(t),m:m0,m0,e:e0,e0,mm:1,em:clamp(.55+.45*t.hp/(t.hpMax||2)-((t.rigK||1)<.7?.12:0),.3,1),cd:1.2,gren:3,st:'charge',stT:3,sd:((t.x-S.x)*Math.cos(S.h)+(t.y-S.y)*Math.sin(S.h))>0?1:-1,fx:0};SND.crunch();shake=.5;
+  const m0=Math.max(4,mineS),e0=Math.max(4,crewStr(t));PI.board={t,p:0,odds,T:0,mine:crewOf(S),mine0:crewOf(S),theirs:crewOf(t),m:m0,m0,e:e0,e0,mm:1,em:clamp(.55+.45*t.hp/(t.hpMax||2)-((t.rigK||1)<.7?.12:0),.3,1),cd:1.2,gren:3,st:'charge',stT:3,sd:((t.x-S.x)*Math.cos(S.h)+(t.y-S.y)*Math.sin(S.h))>0?1:-1,fx:0};mpHold(t);SND.crunch();shake=.5;
   toast('Grappling hooks away! Counter her crew: pistols (1) break a charge, grenadoes (2) a firing line, a cutlass rush (3) men holding the quarterdeck. Go for her captain (4) once they waver')}
 function boardMen(B){return Math.max(0,Math.round(B.m))+' v '+Math.max(0,Math.round(B.e))+' men'}
 // The boarding action is a running fight. Each side loses men and heart; you steer it with tactics that counter what her crew is doing:
@@ -3138,8 +3150,8 @@ function boardPanel(){const B=PI&&PI.board,el=$('melee');if(!B||B.fast||PI.prize
   $('mlSt').textContent=STANCE[B.st].t+'!';for(const[a,id] of[['pist','mlPist'],['gren','mlGren'],['rush','mlRush'],['capt','mlCapt']]){const b=$(id);b.disabled=B.cd>0||(a==='gren'&&B.gren<=0)||(a==='capt'&&B.em>.55);b.classList.toggle('hint',a===STANCE[B.st].c&&B.cd<=0)}
   $('mlGren').querySelector('small').textContent=B.gren+' left';$('mlCd').style.width=(B.cd>0?Math.round(B.cd/2.6*100):0)+'%'}
 function boardTick(rd){const B=PI.board;if(!B)return;const t=B.t;
-  if(t.sunk||S.sunk||!t.navy){PI.board=null;return}
-  if(dist(t,S)>95){PI.board=null;PI.boardCd=Wd.t+20*C.timeScale;toast('The grapples parted! Boarding '+t.name+' failed');return}
+  if(t.sunk||S.sunk||!t.navy){PI.board=null;mpFree(t);return}
+  if(dist(t,S)>95){PI.board=null;mpFree(t);PI.boardCd=Wd.t+20*C.timeScale;toast('The grapples parted! Boarding '+t.name+' failed');return}
   // lashed together: she is hauled alongside and both ships lose way
   const fx=Math.sin(S.h),fy=-Math.cos(S.h),rx=Math.cos(S.h),ry=Math.sin(S.h),k=Math.min(1,rd*1.2);
   const gap=(TYPES[S.type].beam+TYPES[t.type].beam)/2+3;B.gap=gap;t.x+=(S.x+rx*B.sd*gap-t.x)*k;t.y+=(S.y+ry*B.sd*gap-t.y)*k;t.h+=wrap(S.h-t.h)*k;S.u*=1-Math.min(.5,rd*.6);t.u=S.u;
@@ -3155,13 +3167,13 @@ function boardTick(rd){const B=PI.board;if(!B)return;const t=B.t;
   const won=B.em<=0||B.e<=B.e0*.15,lost=B.mm<=0||B.m<=B.m0*.25;if(!won&&!lost)return;PI.board=null;$('melee').hidden=true;
   const lossM=Math.round((B.m0-Math.max(0,B.m))*(B.mine0/B.m0));S.crew=Math.max(1,crewOf(S)-Math.min(lossM,Math.round(crewOf(S)*.8)));
   if(won){t.crew=Math.max(0,Math.round(Math.max(0,B.e)*(B.capt?.9:.7)));if(!B.capt)toast('Her colours come down: '+t.name+' is taken!');capture(t)}
-  else{t.crew=Math.max(1,Math.round(B.e));S.hull=Math.max(0,S.hull-15);shake=.6;PI.boardCd=Wd.t+30*C.timeScale;t.x+=rx*B.sd*8;t.y+=ry*B.sd*8;toast('Boarders repelled! Your men are thrown back over the rail. Batter her, or sweep her decks with grape, and try again');hullCheck()}}
+  else{mpFree(t);t.crew=Math.max(1,Math.round(B.e));S.hull=Math.max(0,S.hull-15);shake=.6;PI.boardCd=Wd.t+30*C.timeScale;t.x+=rx*B.sd*8;t.y+=ry*B.sd*8;toast('Boarders repelled! Your men are thrown back over the rail. Batter her, or sweep her decks with grape, and try again');hullCheck()}}
 function capture(t,ch){if(!t)return;
   if(!ch){PI.prize=t;HOLD=true;AIM.sd=0;const surv=crewOf(t),fl=fleetOf().length;$('przT').textContent=t.name+' is yours!';$('przD').textContent='Her colours come down. '+surv+' of her crew stand at the mainmast. What will you do with her?';
     $('przJoin').disabled=fl>=FLEET_CAP;$('przJoinS').textContent=fl>=FLEET_CAP?'Your fleet is full ('+FLEET_CAP+' ships)':'A prize crew sails her under your flag (+100 gold)';
     $('przRepS').textContent='Strip her timber to patch your hull (+'+Math.max(0,Math.min(60,100-Math.round(S.hull)))+'%), pump dry, sign on '+Math.max(0,Math.min(surv,crewMax(S)-crewOf(S)))+' of her men, then scuttle her (+100 gold)';
     $('przLootS').textContent='Empty her hold for '+prizeVal(t)+' gold, then send her to the bottom';$('prize').hidden=false;SND.cheer();setTimeout(()=>{if(!$('przJoin').disabled)$('przJoin').focus()},60);return}
-  $('prize').hidden=true;HOLD=false;PI.prize=null;PI.captured++;SND.coin();melClear();
+  $('prize').hidden=true;HOLD=false;PI.prize=null;PI.captured++;SND.coin();melClear();mpPrize(t,ch);
   if(ch==='join'){t.navy=false;t.fleet=true;t.pirate=true;t.struck=false;t.hpMax=(TYPES[t.type].hp||2)+1+(t.legend?3:0);t.hp=t.hpMax;t.dmg=0;t.fire=0;t.rigK=Math.max(t.rigK||1,.85);t.color='#ffcf3a';t.name=t.name.replace(/^HMS /,'');t.wp=null;t.cdP=t.cdS=Wd.t+12;t.skill=Math.max(t.skill,.8);t.crew=Math.max(Math.round(crewMax(t)*.35),crewOf(t));
     PI.gold+=100;SND.horn(.9,262);toast(t.name+' hoists your flag and joins your fleet ('+fleetOf().length+' ship'+(fleetOf().length>1?'s':'')+')');if(T3)rebuild3(t);return}
   if(ch==='rep'){const n=Math.max(0,Math.min(crewOf(t),crewMax(S)-crewOf(S)));S.hull=Math.min(100,S.hull+60);S.flood=0;S.leak=0;S.fire=0;S.crew=crewOf(S)+n;PI.gold+=100;toast('Her timber patches your hull ('+Math.round(S.hull)+'%) and '+n+' of her men sign your articles. She is scuttled')}
@@ -3205,7 +3217,7 @@ function fleetAI(b,rd){const TT=TYPES[b.type],sk=Math.max(.75,b.skill),wfP=b.wf,
       wp={x:sx0+fx*30,y:sy0+fy*30};if(off<28)hold=S.h;
       if(ahead>6)sheetT=clamp(sheetT+.25+ahead/60,0,1);   // ahead of station: ease the sheets and fall back
     }}
-  for(const t of PI.tre){if(t.got)continue;if(dist(t,b)<11){t.got=true;PI.gold+=LOOT[t.t].v;SND.coin();toast(b.name+' hauled in '+LOOT[t.t].n+': +'+LOOT[t.t].v+' gold');if(t.t==='rum')b.hp=Math.min(3,b.hp+1)}}
+  for(const t of PI.tre){if(t.got)continue;if(dist(t,b)<11){t.got=true;mpGot(t);PI.gold+=LOOT[t.t].v;SND.coin();toast(b.name+' hauled in '+LOOT[t.t].n+': +'+LOOT[t.t].v+' gold');if(t.t==='rum')b.hp=Math.min(3,b.hp+1)}}
   let tgtH=hold!==null&&Math.abs(wrap(wfP-hold))>(TT.up+6)*D?hold:avoidIslands(b,nav(b,wp,wfP,upA,sk),wfP,TT);
   if(dist(b,S)<32&&!PI.board){const away=Math.atan2(b.x-S.x,-(b.y-S.y));tgtH=avoidIslands(b,away,wfP,TT)}   // never crowd the flagship
   b.sheet=clamp(b.sheet+clamp(sheetT-b.sheet,-.45*rd,.45*rd),0,1);
@@ -3287,11 +3299,12 @@ const SHIPNOTE={cutter:'Pirate cutter: the quickest and nimblest, and hard to hi
   ghost:'The Wraith: a haunted galleon under rotten black sails. 12 guns a side, a crew that fights like twice its number, and a hull that slowly mends itself.'};
 // each game shows only its own modes and boats
 (function gameUI(){for(const el of document.querySelectorAll('#mmBoats [data-mb],#boatSeg [data-b]')){const t=el.dataset.mb||el.dataset.b;if(!!WAR[t]!==BS)el.remove()}
-  for(const el of document.querySelectorAll('#mmModes [data-mm],#modeSeg [data-m]')){const m=el.dataset.mm||el.dataset.m;if((m==='pirate')!==BS)el.remove()}
+  for(const el of document.querySelectorAll('#mmModes [data-mm],#modeSeg [data-m]')){const m=el.dataset.mm||el.dataset.m;if(m!=='online'&&(m==='pirate')!==BS)el.remove()}
   if(!BS)return;document.title='Broadside';$('mmTitle').textContent='Broadside';$('mmSub').textContent='Plunder the islands, board the navy and command a pirate fleet.';
   const h=document.querySelector('header h1');if(h)h.textContent='Broadside';const hp=document.querySelector('header p');if(hp)hp.textContent='Plunder, board and command a pirate fleet.';
   const pm=document.querySelector('#mmModes [data-mm=pirate]');if(pm)pm.innerHTML='<b>Plunder the islands</b><span>Treasure on the beaches, forts on the headlands and a navy squadron hunting you: cutters, sloops or ships of the line</span>';
   if(pm)pm.insertAdjacentHTML('beforebegin','<button data-mm="ropes"><b>Learn the ropes</b><span>New to the sea? A training voyage: steering, trimming, plunder, gunnery, boarding, your fleet and damage control, one skill at a time</span></button>');
+  {const ob=document.querySelector('#mmModes [data-mm=online]');if(ob)ob.innerHTML='<b>Battle online</b><span>Up to four pirates on their own devices. Sink, plunder, and board navy ships for your fleet. The richest pirate wins</span>'}
   if(pm)pm.insertAdjacentHTML('afterend','<button data-mm="voyage"><b>Voyage</b><span>Five navy squadrons, each stronger than the last, ending with the legendary Leviathan. Refit at a friendly cove between battles</span></button>');
   const ms=document.querySelector('#modeSeg [data-m=pirate]');if(ms){ms.textContent='Plunder';ms.insertAdjacentHTML('afterend','<button data-m="voyage">Voyage</button>');const vb=document.querySelector('#modeSeg [data-m=voyage]');if(vb)vb.onclick=()=>begin('voyage');ms.insertAdjacentHTML('beforebegin','<button data-m="ropes">Learn the ropes</button>');const rb=document.querySelector('#modeSeg [data-m=ropes]');if(rb)rb.onclick=()=>begin('ropes')}
   document.querySelectorAll('#intro h3')[0].textContent='Voyage';document.querySelectorAll('#intro h3')[1].textContent='Your ship';$('mmCourse').closest('label').style.display='none';
@@ -3325,8 +3338,8 @@ function syncMenu(){const p=!!menuPause;
   for(const b of document.querySelectorAll('#mmModes button'))b.classList.toggle('on',b.dataset.mm===mmSel.mode);
   for(const b of document.querySelectorAll('#mmBoats button')){b.disabled=false;b.classList.toggle('on',b.dataset.mb===O.boat)}
   $('mmBoatNote').textContent=BS?SHIPNOTE[O.boat]||'':(TYPES[O.boat].name+': '+{ac:'a 10 m foiling monohull: E raises or lowers the foils instead of hoisting a spinnaker. Foils lift the hull at speed for more speed and less heel.',yacht:'a 10 m cruiser-racer with an asymmetric spinnaker.',dinghy:'a fast, twitchy 49er skiff that can capsize.',cat:'a quick catamaran: fast reaching, slow to tack, no spinnaker.',ship:'a 74-gun ship of the line: slow, cannot point high, very heavy.'}[O.boat]);
-  $('mmPreset').value=$('preset').value;$('mmView').value=view;$('mmCourse').value=courseKind;$('mmCourse').disabled=!(mmSel.mode==='fleet'||mmSel.mode==='solo');menuExtra()}
-function openMenu(asPause){menuPause=!!(asPause&&started&&R.state!=='done');if(menuPause&&!paused)togglePause();if(!menuPause)mmSel.mode=mmSel.mode||mode;
+  $('mmPreset').value=$('preset').value;$('mmView').value=view;$('mmCourse').value=courseKind;$('mmCourse').disabled=!(mmSel.mode==='fleet'||mmSel.mode==='solo'||mmSel.mode==='online');menuExtra()}
+function openMenu(asPause){if(asPause&&MP.on){mpMenu();return}menuPause=!!(asPause&&started&&R.state!=='done');if(menuPause&&!paused)togglePause();if(!menuPause)mmSel.mode=mmSel.mode||mode;
   if(menuPause)mmSel.mode=ROPES?'ropes':VOY?'voyage':mode;$('finish').hidden=true;$('intro').hidden=false;document.body.classList.add('inmenu');syncMenu();setTimeout(()=>$(menuPause?'mmResume':'mmGo').focus(),50)}
 function closeMenu(){$('intro').hidden=true;document.body.classList.remove('inmenu');if(menuPause&&paused)togglePause();menuPause=false}
 function quitToMenu(){menuPause=false;if(mode!=='free')mmSel.mode=ROPES?'ropes':VOY?'voyage':mode;attract();openMenu(false)}
@@ -3335,7 +3348,7 @@ for(const b of document.querySelectorAll('#mmBoats button'))b.onclick=()=>{setBo
 $('mmPreset').onchange=e=>{$('preset').value=e.target.value;$('preset').onchange({target:$('preset')})};
 $('mmView').onchange=e=>setView(e.target.value);
 $('mmCourse').onchange=e=>{courseKind=e.target.value;try{localStorage.setItem('ww_course',JSON.stringify(courseKind))}catch(err){}};
-$('mmGo').onclick=()=>{menuPause=false;begin(mmSel.mode)};
+$('mmGo').onclick=()=>{menuPause=false;if(mmSel.mode==='online'){mpOpen();return}begin(mmSel.mode)};
 $('mmResume').onclick=closeMenu;
 $('mmRestart').onclick=()=>{closeMenu();rq=Date.now();restart()};
 $('mmQuit').onclick=quitToMenu;
@@ -3716,6 +3729,307 @@ syncOpts();syncSnd();
 
 window.WW={get PI(){return PI},T:{results,restart,setupRace,begin,firePlayer,toggleAmmo,boardPlayer,fleetOrder,capture,takeCommand,seaDepth,keelDepth,draftOf,aimStart,aimEnd,openRefit,tutNext,chaseFire,get TUT(){return ROPEL},spawnWave,dismast,duelStart,get AIM(){return AIM},get DU(){return DU},fireSide,foeInArc,ghostSave,openMenu,setView,setBoat,get T3(){return T3}},get SC(){return SC},GHO,RW,SND,get spray(){return spray},get S(){return S},get mode(){return mode},get boats(){return boats},get R(){return R},get course(){return course},get Wd(){return Wd},C};
 // idle preview behind the intro card
+/* ===== Online play: Windward fleet race and Broadside battle, up to 4 players, over a Firebase Realtime Database ===== */
+// No SDK: plain REST calls plus live updates (server-sent events), as in All Hallows. Each player's device sails its own ship
+// (and, in Broadside, its own fleet) and sends where it is several times a second; the host's device also sails the AI boats
+// and the navy, and sends the weather. Other players' boats are "puppets": they sail locally on the owner's helm and sheet
+// and are eased towards each update, so they move smoothly between updates. Damage to a boat is decided by the device that
+// sails it: a hit on someone else's ship is sent to them as an event. Only works from a hosted page (e.g. the Games site).
+const MP_URL={windward:'https://windward-multiplayer-default-rtdb.europe-west1.firebasedatabase.app',broadside:'https://broadside-multiplayer-default-rtdb.europe-west1.firebasedatabase.app'};
+const NET={
+  fb(url,root){const base=url.replace(/\/+$/,'')+'/'+root,J=p=>base+'/'+String(p||'').replace(/^\/+|\/+$/g,'')+'.json';
+    const req=(m,p,d)=>fetch(J(p),{method:m,headers:{'Content-Type':'application/json'},body:d===undefined?undefined:JSON.stringify(d)}).then(r=>{if(!r.ok)throw new Error('net '+r.status);return r.json()});
+    return{get:p=>req('GET',p),put:(p,d)=>req('PUT',p,d),patch:(p,d)=>req('PATCH',p,d),post:(p,d)=>req('POST',p,d),del:p=>req('DELETE',p),
+      // keeps a live copy of the value at p; cb(value, changedPath, changedData) after every change
+      listen(p,cb,onErr){let val=null,es=null,dead=false,retry=1000;
+        const setIn=(o,path,v)=>{const ps=String(path).split('/').filter(Boolean);if(!ps.length)return v;o=o&&typeof o==='object'?o:{};let q=o;for(let i=0;i<ps.length-1;i++){if(!q[ps[i]]||typeof q[ps[i]]!=='object')q[ps[i]]={};q=q[ps[i]]}if(v===null)delete q[ps[ps.length-1]];else q[ps[ps.length-1]]=v;return o};
+        const open=()=>{if(dead)return;try{es=new EventSource(J(p))}catch(e){if(onErr)onErr(e);return}
+          const ap=(ev,patch)=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(!m)return;
+            if(patch){for(const k of Object.keys(m.data||{})){const pp=(m.path==='/'?'':m.path)+'/'+k;val=setIn(val,pp,m.data[k]);try{cb(val,pp,m.data[k])}catch(e){console.error(e)}}}
+            else{val=m.path==='/'?m.data:setIn(val,m.path,m.data);try{cb(val,m.path,m.data)}catch(e){console.error(e)}}retry=1000};
+          es.addEventListener('put',e=>ap(e,false));es.addEventListener('patch',e=>ap(e,true));
+          es.addEventListener('cancel',()=>{if(onErr)onErr(new Error('cancelled'))});
+          es.onerror=()=>{if(dead)return;if(es.readyState===2){setTimeout(open,retry);retry=Math.min(15000,retry*2)}}};
+        open();return()=>{dead=true;if(es)es.close()}}}},
+  me(){let m=LS.get('mp_me',null);if(!m||!m.id){m={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:''};LS.set('mp_me',m)}return m},
+  setName(n){const m=NET.me();m.name=String(n||'').trim().slice(0,16);LS.set('mp_me',m);return m},
+  code(n){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<(n||5);i++)s+=A[Math.floor(Math.random()*A.length)];return s}};
+const MP={on:false,host:false,gid:null,me:null,db:null,off:0,meta:null,game:null,stop:null,lstop:null,seen:new Set(),ids:new Map(),scores:{},rx:{},sent:{},
+  sendT:0,wxT:0,lag:{},rtt:0,rosT:0,navT:0,n:0,tc:0,pts:0,sank:0,deaths:0,battle:false,startAt:0,endAt:0,ended:false,save:null,gone:{},navI:0,busy:false,lastRx:{}};
+const MP_COL=['#ff5b45','#3aa0ff','#46d17a','#ffcf3a'],MP_PTS={n:100,f:150,p:250};
+const MP_NAVY=['HMS Vigilant','HMS Thrush','HMS Arrow','HMS Resolve','HMS Swift','HMS Pelican','HMS Dart','HMS Hazard','HMS Ferret','HMS Lark','HMS Comet','HMS Kite'];
+let BATTLE=false;const MP_FIX=1/60;   // the fixed simulation step, as in the main loop
+const mpRoot=()=>BS?'broadside':'windward';
+const mpURL=()=>LS.get('mp_url',null)||MP_URL[mpRoot()];
+const sNow=()=>Date.now()+MP.off;
+const mpP=p=>'games/'+MP.gid+'/'+p;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mpDB(){const u=mpURL();if(!u)return null;if(!MP.db||MP.db.u!==u){MP.db=NET.fb(u,mpRoot());MP.db.u=u}return MP.db}
+function mpEv(e){if(!MP.on||!MP.db)return;e.f=MP.me;MP.db.post(mpP('ev'),e).catch(()=>{})}
+const mpName=pid=>pid===MP.me?'You':(MP.meta&&MP.meta.names&&MP.meta.names[pid])||'A pirate';
+// server clock: the time a write lands, against our own clock (best of three round trips)
+async function mpClock(slew){let best=null;for(let i=0;i<3;i++){try{const t0=Date.now();await MP.db.put(mpP('clk/'+MP.me),{'.sv':'timestamp'});const t1=Date.now(),v=await MP.db.get(mpP('clk/'+MP.me));
+  if(typeof v==='number'&&(!best||t1-t0<best.r))best={r:t1-t0,o:v-(t0+t1)/2}}catch(e){}}if(best){if(slew)MP.offT=best.o;else MP.off=MP.offT=best.o}return !!best}
+// run a generator with Math.random seeded, so every device builds the same islands
+function mpSeeded(seed,fn){const mr=Math.random;let a=(seed>>>0)||1;Math.random=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,a|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};try{return fn()}finally{Math.random=mr}}
+
+/* --- lobby and waiting room --- */
+function mpCard(h){$('mpC').innerHTML=h}
+function mpOpen(){MP.me=NET.me().id;$('mpov').hidden=false;$('intro').hidden=true;document.body.classList.add('inmenu');const db=mpDB();
+  if(!db){mpCard('<h2>Play online</h2><p>Online play is not switched on in this copy of the game.</p><div class="row"><button id="mpBack">Back</button></div>');$('mpBack').onclick=mpClose;return}
+  mpHome()}
+function mpClose(){if(MP.lstop){MP.lstop();MP.lstop=null}if(!MP.on&&MP.stop){MP.stop();MP.stop=null}$('mpov').hidden=true}
+function mpHome(){const me=NET.me(),what=BS?'battle':'race';
+  mpCard(`<h2>Play online</h2><p>${BS?'Battle up to three friends for plunder, with navy ships to sink or capture.':'Race up to three friends round the course, with AI boats making up the fleet.'} Everyone needs this game open from the Games site.</p>
+    <label class="mpl">Your name<input id="mpName" maxlength="16" autocomplete="off" value="${esc(me.name)}" placeholder="Name"></label>
+    <div class="row"><button class="solid" id="mpHost">Host a ${what}</button><button id="mpBack">Back</button></div>
+    <h3>Open ${what}s</h3><div id="mpList"><p class="note">Looking for games…</p></div>`);
+  $('mpBack').onclick=()=>{mpClose();openMenu(false)};$('mpHost').onclick=()=>{if(!mpNameOK())return;mpHostOpts()};
+  const db=mpDB();if(MP.lstop)MP.lstop();
+  let ok=false;const tmo=setTimeout(()=>{if(!ok&&$('mpList'))$('mpList').innerHTML='<p class="note">Can\'t reach the online server from here. Online play works from the Games site: edwarddbarrow.github.io/games</p>'},7000);
+  db.get('lobby').then(v=>{ok=true;clearTimeout(tmo);MP.lobby=v||{};mpList();MP.lstop=db.listen('lobby',v2=>{MP.lobby=v2||{};mpList()})}).catch(()=>{ok=true;clearTimeout(tmo);if($('mpList'))$('mpList').innerHTML='<p class="note">Can\'t reach the online server from here. Online play works from the Games site: edwarddbarrow.github.io/games</p>'})}
+function mpNameOK(){const v=($('mpName')||{}).value||'';if(!v.trim()){toast('Enter your name first');$('mpName').focus();return false}NET.setName(v);return true}
+function mpList(){const el=$('mpList');if(!el)return;const now=sNow(),L=Object.entries(MP.lobby||{}).filter(([k,g])=>g&&g.s==='open'&&now-(g.t||0)<10*60000).sort((a,b)=>b[1].t-a[1].t);
+  el.innerHTML=L.length?L.map(([k,g])=>`<button class="mp-game" data-g="${esc(k)}"><b>${esc(g.h)}'s ${BS?'battle':'race'}</b><span>${esc(g.d||'')} · ${g.n||1} of 4 aboard</span></button>`).join(''):'<p class="note">No open games right now. Host one and ask your friends to join.</p>';
+  for(const b of el.querySelectorAll('.mp-game'))b.onclick=()=>{if(mpNameOK())mpJoin(b.dataset.g)}}
+function mpHostOpts(){const tn=TYPES[O.boat].name;
+  mpCard(`<h2>Host a ${BS?'battle':'race'}</h2>`+(BS?`<p>You sail ${esc(tn)}; each friend picks their own ship in the main menu before joining. Sink, plunder and capture: the most gold and glory when time runs out wins.</p>
+    <div class="mm2"><label>Battle length<select id="mpDur"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option></select></label>
+    <label>Navy ships<select id="mpNavy"><option value="3">3 (a few)</option><option value="5" selected>5</option><option value="7">7 (crowded seas)</option></select></label></div>`
+    :`<p>Everyone races a ${esc(tn)} (change the boat in the main menu). Two laps, racing rules and penalties, in ${esc($('preset').value.toLowerCase())} conditions.</p>
+    <div class="mm2"><label>AI boats<select id="mpAI">${[0,1,2,3,4,5,6].map(n=>`<option${n===3?' selected':''}>${n}</option>`).join('')}</select></label></div>`)+
+    `<div class="row"><button class="solid" id="mpOpenG">Open the game</button><button id="mpBack">Back</button></div>`);
+  $('mpBack').onclick=mpHome;$('mpOpenG').onclick=mpHostGo}
+async function mpHostGo(){const db=mpDB(),me=NET.me();MP.gid=NET.code(5);MP.host=true;MP.me=me.id;
+  const opt=BS?{dur:+$('mpDur').value,navy:+$('mpNavy').value}:{nAI:+$('mpAI').value};
+  MP.meta={host:me.id,s:'open',game:mpRoot(),...opt};
+  mpCard('<h2>Opening…</h2>');
+  try{await db.put(mpP('meta'),MP.meta);await db.put(mpP('players/'+me.id),{nm:me.name,b:O.boat,t:{'.sv':'timestamp'}});
+    await db.put('lobby/'+MP.gid,{h:me.name,d:BS?opt.dur+' min · '+opt.navy+' navy':TYPES[O.boat].name+' · '+opt.nAI+' AI',n:1,s:'open',t:{'.sv':'timestamp'}})}
+  catch(e){mpCard('<h2>Play online</h2><p>Couldn\'t open the game: the online server didn\'t answer. Online play works from the Games site.</p><div class="row"><button id="mpBack">Back</button></div>');$('mpBack').onclick=mpHome;return}
+  mpListen();mpClock();clearInterval(MP.hb);MP.hb=setInterval(()=>{if(MP.host&&MP.meta&&MP.meta.s==='open')db.patch('lobby/'+MP.gid,{t:{'.sv':'timestamp'},n:Object.keys(MP.players||{}).length}).catch(()=>{})},20000)}
+async function mpJoin(gid){const db=mpDB(),me=NET.me();MP.gid=gid;MP.host=false;MP.me=me.id;mpCard('<h2>Joining…</h2>');
+  try{const pl=await db.get(mpP('players'))||{};if(Object.keys(pl).length>=4&&!pl[me.id]){mpCard('<h2>That game is full</h2><p>Four players are already aboard.</p><div class="row"><button id="mpBack">Back</button></div>');$('mpBack').onclick=mpHome;return}
+    await db.put(mpP('players/'+me.id),{nm:me.name,b:O.boat,t:{'.sv':'timestamp'}})}
+  catch(e){mpCard('<h2>Play online</h2><p>Couldn\'t join: the online server didn\'t answer.</p><div class="row"><button id="mpBack">Back</button></div>');$('mpBack').onclick=mpHome;return}
+  mpListen();mpClock()}
+function mpRoom(){if(MP.on||$('mpov').hidden)return;const m=MP.meta||{},pl=Object.entries(MP.players||{}).sort((a,b)=>(a[1].t||0)-(b[1].t||0)).slice(0,4);
+  if(m.s==='closed'){mpCard('<h2>Game closed</h2><p>The host closed this game.</p><div class="row"><button id="mpBack">Back</button></div>');$('mpBack').onclick=()=>{mpStopGame();mpHome()};return}
+  const hostNm=(MP.players&&MP.players[m.host]&&MP.players[m.host].nm)||'the host';
+  mpCard(`<h2>${MP.host?'Your':esc(hostNm)+'\'s'} ${BS?'battle':'race'}</h2><p class="note">${BS?(m.dur||10)+' minutes · '+(m.navy||5)+' navy ships':(m.nAI||0)+' AI boats'} · game code ${esc(MP.gid)}</p>
+    <ul class="mp-pl">${pl.map(([pid,p],i)=>`<li><i style="background:${MP_COL[i%4]}"></i><b>${esc(p.nm)}</b>${pid===m.host?' <small>host</small>':''}${pid===MP.me?' <small>you</small>':''}${BS?'<span>'+esc((TYPES[p.b]||{}).name||'')+'</span>':''}</li>`).join('')}</ul>
+    <p class="note" id="mpWait">${MP.host?(pl.length<2?'Waiting for friends to join. You can also start now and sail against the AI.':'Start when everyone is aboard.'):'Waiting for '+esc(hostNm)+' to start…'}</p>
+    <div class="row">${MP.host?'<button class="solid" id="mpStart">Start</button><button id="mpCancel">Close game</button>':'<button id="mpCancel">Leave</button>'}</div>`);
+  if(MP.host)$('mpStart').onclick=mpHostStart;$('mpCancel').onclick=mpCancel}
+async function mpCancel(){const db=mpDB();if(MP.host){db.patch(mpP('meta'),{s:'closed'}).catch(()=>{});db.del('lobby/'+MP.gid).catch(()=>{})}else db.del(mpP('players/'+MP.me)).catch(()=>{});mpStopGame();mpHome()}
+function mpStopGame(){if(MP.stop){MP.stop();MP.stop=null}clearInterval(MP.hb);MP.gid=null;MP.players={};MP.meta=null;MP.host=false;MP.seen.clear()}
+async function mpHostStart(){const db=mpDB(),pl=Object.entries(MP.players||{}).sort((a,b)=>(a[1].t||0)-(b[1].t||0)).slice(0,4);
+  const seats=pl.map(([k])=>k),names={},ships={};for(const[k,p] of pl){names[k]=p.nm;ships[k]=p.b}
+  if(!seats.includes(MP.me)){seats.unshift(MP.me);names[MP.me]=NET.me().name;ships[MP.me]=O.boat}
+  await mpClock();
+  const m=Object.assign({},MP.meta,{s:'go',seats,names,ships,seed:(Math.random()*1e9)|0,wb:windBase,course:courseKind,boat:O.boat,C:Object.assign({},C),startAt:Math.round(sNow()+5000),round:(MP.meta.round||0)+1});
+  try{await db.put(mpP('meta'),m);db.patch('lobby/'+MP.gid,{s:'started'}).catch(()=>{})}catch(e){toast('Couldn\'t start: the online server didn\'t answer');return}}
+function mpListen(){const db=mpDB();if(MP.stop)MP.stop();MP.seen.clear();
+  MP.stop=db.listen('games/'+MP.gid,(v,path,data)=>{v=v||{};MP.game=v;
+    const top=String(path).split('/').filter(Boolean)[0]||'';
+    if(!top||top==='players')MP.players=v.players||{};
+    if(!top||top==='meta'){MP.meta=v.meta||MP.meta;mpMeta()}
+    if(!top||top==='roster')if(MP.on)mpRoster(v.roster||{});
+    if(!top||top==='st'){const st=v.st||{};if(top==='st'){const pid=String(path).split('/').filter(Boolean)[1];if(pid)mpState(pid,st[pid])}else for(const pid in st)mpState(pid,st[pid])}
+    if(!top||top==='ev'){const ev=v.ev||{};for(const k of Object.keys(ev)){if(MP.seen.has(k))continue;MP.seen.add(k);if(MP.on)try{mpOnEv(ev[k])}catch(e){console.error(e)}}}
+    if((!top||top==='wx')&&MP.on&&!MP.host&&v.wx)mpWx(v.wx);
+    if(!MP.on&&(top==='players'||top==='meta'||!top))mpRoom()})}
+// the host has started (or restarted) the game: everyone launches at the same server time
+function mpMeta(){const m=MP.meta;if(!m)return;if(m.s==='go'&&m.round!==MP.round&&m.seats&&m.seats.includes(MP.me)){MP.round=m.round;
+    const wait=m.startAt-sNow();if(!MP.on)mpCard('<h2>Starting…</h2><p>Get ready: '+(BS?'the battle':'the race')+' begins in a few seconds.</p>');setTimeout(()=>mpLaunch(m),Math.max(0,wait-3000))}
+  else if(m.s==='go'&&m.seats&&!m.seats.includes(MP.me)&&!MP.on){mpCard('<h2>That game is full</h2><p>It started without you: four players were already aboard.</p><div class="row"><button id="mpBack">Back</button></div>');$('mpBack').onclick=()=>{mpStopGame();mpHome()}}}
+
+/* --- starting a game --- */
+function mpLaunch(m){MP.meta=m;MP.on=true;MP.battle=BS;MP.startAt=m.startAt;MP.endAt=BS?m.startAt+(m.dur||10)*60000:0;MP.ended=false;
+  MP.pts=MP.sank=MP.deaths=0;MP.ids.clear();MP.rx={};MP.sent={};MP.scores={};MP.tc=0;MP.n=0;MP.navI=0;MP.gone={};MP.lastRx={};MP.held=null;MP.lag={};MP.rtt=0;MP.slowWarn=0;
+  if(!MP.save)MP.save={C:Object.assign({},C),boat:O.boat,wb:windBase,ck:courseKind};
+  Object.assign(C,m.C||{});windBase=m.wb;courseKind=m.course||courseKind;
+  O.boat=BS?(m.ships&&TYPES[m.ships[MP.me]]?m.ships[MP.me]:O.boat):m.boat;
+  if(!BS)C.fleet=m.seats.length-1+(m.nAI||0);
+  if(MP.lstop){MP.lstop();MP.lstop=null}$('mpov').hidden=true;$('finish').hidden=true;$('intro').hidden=true;document.body.classList.remove('inmenu');menuPause=false;
+  R.raceNo=(R.raceNo||0)+1;begin(BS?'battle':'fleet',m.seed);
+  if(!BS)mpAssignRace();
+  Wd.t=Math.min(0,(sNow()-MP.startAt)/1000*C.timeScale);
+  toast(BS?'Battle! '+(m.dur||10)+' minutes. Sink, plunder and capture: the richest pirate wins. Rival pirates fly ☠':'Online race: '+m.seats.length+' sailor'+(m.seats.length>1?'s':'')+(m.nAI?' and '+m.nAI+' AI boats':'')+'. Starting sequence begins…');
+  mpRosterSync(true);mpSend()}
+// Windward: every device builds the same fleet from the shared seed; seats 0..n-1 are the players, the rest AI (sailed by the host)
+function mpAssignRace(){const m=MP.meta,P=m.seats.length;MP.mySeat=m.seats.indexOf(MP.me);
+  boats.forEach((b,i)=>{b.nid='g'+i;const pid=i<P?m.seats[i]:m.host;b.own=pid;
+    if(i<P){if(b.type!==m.boat){b.type=m.boat}b.ai=false;b.skill=1;b.name=pid===MP.me?'You':(m.names[pid]||'Sailor');b.color=MP_COL[i%4]}
+    else b.ai=true;
+    b.net=pid!==MP.me;MP.ids.set(b.nid,b)});
+  S=boats[MP.mySeat];cam={x:S.x,y:S.y}}
+// Broadside: called from startPirate once your ship exists
+function mpBattleSetup(){const m=MP.meta,P=m.seats.length,seat=Math.max(0,m.seats.indexOf(MP.me));MP.mySeat=seat;
+  PI.forts=[];PI.tre.forEach((t,i)=>t.id='i'+i);PI.navyN=0;
+  const sp=mpSpawn(seat,P);S.x=sp.x;S.y=sp.y;S.h=sp.h;S.u=3;S.nid=MP.me+':0';S.own=MP.me;S.color=MP_COL[seat%4];MP.ids.set(S.nid,S);
+  R.state='pirate';cam={x:S.x,y:S.y};
+  if(MP.host)for(let i=0;i<(m.navy||5);i++)mpSpawnNavy(true)}
+function mpClear(x,y,pad){return !inIsland(x,y,pad)&&seaDepth(x,y)>9}
+function mpSpawn(seat,P){const a=seat/Math.max(1,P)*6.283+.4;for(let k=0;k<60;k++){const aa=a+(k%2?1:-1)*Math.ceil(k/2)*.08,d=640,x=Math.cos(aa)*d,y=Math.sin(aa)*d;if(mpClear(x,y,90))return{x,y,h:Math.atan2(-x,y)}}return{x:Math.cos(a)*640,y:Math.sin(a)*640,h:0}}
+const mpPirate=b=>b===S||b.fleet||b.rival;
+function mpSpawnNavy(init){const r=Math.random(),ty=r<.35?'cutter':r<.75?'sloop':'ship';let x=0,y=0;
+  for(let n=0;n<80;n++){const a=Math.random()*6.283,d=init?220+Math.random()*560:350+Math.random()*700;x=Math.cos(a)*d;y=Math.sin(a)*d;if(mpClear(x,y,70)&&!boats.some(b=>mpPirate(b)&&!b.sunk&&Math.hypot(b.x-x,b.y-y)<320))break}
+  const k=MP.navI++,nm=MP_NAVY[k%MP_NAVY.length]+(k>=MP_NAVY.length?' '+['II','III','IV','V','VI'][Math.min(4,Math.floor(k/MP_NAVY.length)-1)]:'');
+  const e=mkBoat(createBoat(x,y,Math.random()*6.283,3,ty),nm,'#2a3f6a',true,.55+Math.random()*.3,60+k);e.hp=e.hpMax=TYPES[ty].hp;e.cdP=e.cdS=Wd.t+15+Math.random()*20;e.navy=true;e.sheet=.4;
+  e.nid=MP.me+':'+(++MP.n);e.own=MP.me;MP.ids.set(e.nid,e);boats.push(e);PI.navyN++;return e}
+function mpRespawn(){if(!S)return;const P=MP.meta.seats.length;let sp=null;
+  for(let k=0;k<40&&!sp;k++){const a=Math.random()*6.283,x=Math.cos(a)*(500+Math.random()*350),y=Math.sin(a)*(500+Math.random()*350);if(mpClear(x,y,90)&&!boats.some(b=>!b.sunk&&b!==S&&(b.navy||b.rival)&&Math.hypot(b.x-x,b.y-y)<300))sp={x,y,h:Math.atan2(-x,y)}}
+  sp=sp||mpSpawn(MP.mySeat,P);
+  Object.assign(S,{sunk:false,sinkT:0,hull:100,leak:0,flood:0,fire:0,dmast:0,rigK:1,holes:[],u:3,v:0,vx:0,vy:0,x:sp.x,y:sp.y,h:sp.h,heel:0,stun:0,mpSunk:false,lastBy:null});S.crew=crewMax(S);
+  WH.a=0;MP.deaths++;if(T3)rebuild3(S);cam={x:S.x,y:S.y};shake=.3;SND.horn(.8,262);toast('A new ship and a fresh crew: back into the fight!')}
+// Windward/Broadside game end
+function mpBattleOver(){if(MP.ended)return;MP.ended=true;started=false;R.state='done';if(PI)PI.over=true;HOLD=false;$('prize').hidden=true;$('melee').hidden=true;mpSend();
+  const rows=mpRows(),w=rows[0];
+  $('finT').textContent=w?(w.me?'You win the battle!':esc(w.nm)+' wins the battle!'):'Battle over';
+  $('finD').innerHTML=`<p>The guns fall silent. Score is gold plus glory: 100 for each navy ship sunk, 150 for a pirate's escort and 250 for a pirate flagship.</p><table class="res"><thead><tr><th>#</th><th>Pirate</th><th>Gold</th><th>Sunk</th><th>Taken</th><th>Score</th></tr></thead><tbody>${rows.map((r,i)=>`<tr${r.me?' class="me"':''}><td>${i+1}</td><td><i style="background:${r.c}"></i>${esc(r.nm)}${r.gone?' (left)':''}</td><td>${r.g}</td><td>${r.k}</td><td>${r.cp}</td><td>${r.sc}</td></tr>`).join('')}</tbody></table>`;
+  mpFinishBtns();$('finish').hidden=false;SND.fanfare&&SND.fanfare()}
+function mpFinishBtns(){$('retry').hidden=true;$('again').hidden=!MP.host;$('again').textContent=BS?'New battle (same crews)':'Race again (new course)';$('toMenu').textContent='Leave online game';
+  let n=$('mpAgainNote');if(!n){n=document.createElement('p');n.id='mpAgainNote';n.className='note';$('finD').after(n)}n.textContent=MP.host?'':'Waiting for the host to start another '+(BS?'battle':'race')+', or leave.';n.hidden=MP.host}
+function mpAgain(){if(!MP.host)return;mpHostStart()}
+async function mpLeave(){const db=mpDB();if(MP.on){mpEv({k:'bye'});try{await db.del(mpP('st/'+MP.me))}catch(e){}const rm={};for(const k in MP.sent)rm[k]=null;if(Object.keys(rm).length)db.patch(mpP('roster'),rm).catch(()=>{})}
+  if(MP.host){db.patch(mpP('meta'),{s:'closed'}).catch(()=>{});db.del('lobby/'+MP.gid).catch(()=>{})}
+  MP.on=false;BATTLE=false;mpStopGame();if(MP.save){Object.assign(C,MP.save.C);O.boat=MP.save.boat;windBase=MP.save.wb;courseKind=MP.save.ck;MP.save=null}
+  $('again').hidden=false;$('toMenu').textContent='Main menu';const n=$('mpAgainNote');if(n)n.hidden=true;$('finish').hidden=true;quitToMenu()}
+function mpRows(){const m=MP.meta,rows=[];if(!m||!m.seats)return rows;
+  m.seats.forEach((pid,i)=>{const me=pid===MP.me,sc=me?mpScore():(MP.scores[pid]||{});rows.push({pid,me,nm:me?'You':(m.names[pid]||'Pirate'),c:MP_COL[i%4],sc:sc.sc||0,g:sc.g||0,k:sc.k||0,cp:sc.c||0,gone:!!MP.gone[pid]})});
+  return rows.sort((a,b)=>b.sc-a.sc)}
+function mpScore(){return PI?{g:PI.gold,k:MP.sank,c:PI.captured,d:MP.deaths,p:MP.pts,sc:PI.gold+MP.pts,fl:fleetOf().length}:{}}
+function mpBoard(){const left=Math.max(0,MP.endAt-sNow()),mm=Math.floor(left/60000),ss=Math.floor(left/1000)%60,pre=sNow()<MP.startAt;
+  return`<b>Battle · ${pre?'starting':mm+':'+String(ss).padStart(2,'0')+' left'}</b>`+mpRows().map((r,i)=>`<div class="lb${r.me?' me':''}"><span>${i+1}</span><i style="background:${r.c}"></i><span>${esc(r.nm)}${r.gone?' (left)':!r.me&&(MP.lag[r.pid]||0)>1500?' (slow)':''}</span><em>${r.sc}</em></div>`).join('')+
+    `<div class="lb hl"><span></span><i style="background:${S.hull>50?'#6dfc9c':S.hull>25?'#ffd23f':'#ff5b45'}"></i><span>Hull</span><em>${Math.round(S.hull)}%</em></div><div class="lb"><span></span><i style="background:#ffcf3a"></i><span>Your fleet</span><em>${fleetOf().length}</em></div>`}
+
+/* --- every frame: keep to the shared clock, send our boats, look after the navy --- */
+function mpFrame(rd){if(MP.offT!==undefined&&MP.offT!==MP.off)MP.off+=clamp(MP.offT-MP.off,-rd*40,rd*40);
+  MP.clkT=(MP.clkT||90)-rd;if(MP.clkT<=0){MP.clkT=90;mpClock(true)}
+  const tgt=(sNow()-MP.startAt)/1000*C.timeScale;let n=0;
+  if(tgt-Wd.t>40*C.timeScale){const cx=course?course.mid.x:0,cy=course?course.mid.y:0;weather(Wd,tgt-Wd.t,cx,cy)}   // long gap (the app was in the background): skip ahead
+  if(!MP.ended)while(Wd.t<tgt&&n<30){tick(MP_FIX);n++}
+  MP.sendT-=rd;if(MP.sendT<=0){MP.sendT=.16;mpSend()}
+  MP.rosT-=rd;if(MP.rosT<=0){MP.rosT=1;mpRosterSync();mpStale()}
+  if(MP.host){MP.wxT-=rd;if(MP.wxT<=0){MP.wxT=2.5;mpSendWx()}
+    if(MP.battle&&PI&&!MP.ended){MP.navT-=rd;if(MP.navT<=0){MP.navT=5;mpNavyUpkeep()}}}
+  if(MP.battle&&!MP.ended&&sNow()>=MP.endAt)mpBattleOver()}
+function mpPack(b){const s={x:+b.x.toFixed(2),y:+b.y.toFixed(2),h:+b.h.toFixed(4),w:+((b.dh||0)/(MP_FIX*C.timeScale)).toFixed(4),u:+b.u.toFixed(2),v:+(b.v||0).toFixed(2),r:+(b.rud||0).toFixed(2),s:+(b.sheet||0).toFixed(2),
+    f:(b.spinOn?1:0)|(b.sunk?2:0)|(b.struck?4:0)|(b.foilDown?8:0)|(b.started?16:0)|(b.ocs?32:0)|(b.dmast?64:0)|((b.fire||0)>0?128:0)|((b.stun||0)>0?256:0)|(b.heldBy?512:0)};
+  if(course){s.q=b.seqI;s.n=b.fin;s.p=b.pen||0}
+  if(mode==='pirate'){s.hp=b===S?Math.ceil(Math.max(0,S.hull)/20):Math.max(0,b.hp||0);s.cr=crewOf(b);if(b===S)s.hl=Math.round(S.hull)}
+  return s}
+function mpSend(){if(!MP.on||MP.busy||!MP.db)return;const B={};
+  for(const b of boats){if(b.own!==MP.me||!b.nid||b.net)continue;
+    if(b.sunk&&!b.mpSunk&&mode==='pirate'){b.mpSunk=true;if(!b.prize)mpSunk(b)}
+    if(b.sunk&&(b.sinkT||0)>20)continue;B[b.nid]=mpPack(b)}
+  // one update in flight at a time: on a slow connection we send less often rather than queueing stale positions
+  MP.busy=true;const t0=performance.now();MP.db.put(mpP('st/'+MP.me),{t:+Wd.t.toFixed(2),ts:Math.round(sNow()),b:B,sc:mpScore()}).then(()=>{const r=performance.now()-t0;MP.rtt=MP.rtt?MP.rtt*.8+r*.2:r;
+    if(MP.rtt>1200&&!MP.slowWarn){MP.slowWarn=1;toast('Your connection is slow: other ships may jump about a little')}if(MP.rtt<600)MP.slowWarn=0}).catch(()=>{}).then(()=>{MP.busy=false})}
+function mpSendWx(){const W=Wd;MP.db.put(mpP('wx'),{t:+W.t.toFixed(2),ph:W.ph,pt:W.pt,ct:W.ct,rt:W.rt,sd:W.seed,pu:W.puffs,ce:W.cells.map(c=>Object.assign({},c,{warned:false})),sp:W.spouts,ro:W.rogue}).catch(()=>{})}
+function mpWx(w){if(!Wd||Math.abs((w.t||0)-Wd.t)>60)return;const warned=new Set(Wd.cells.filter(c=>c.warned).map(c=>c.id));
+  Wd.ph=w.ph;Wd.pt=w.pt;Wd.ct=w.ct;Wd.rt=w.rt;Wd.seed=w.sd;Wd.puffs=w.pu||[];Wd.cells=(w.ce||[]).map(c=>Object.assign(c,{warned:warned.has(c.id)}));Wd.spouts=w.sp||[];Wd.rogue=w.ro||null}
+// what everyone else needs to know about each of our boats: owner, kind, type, name, colour
+function mpRosterSync(force){if(!MP.on)return;const me=NET.me().name||'A pirate',add={},seen=new Set();
+  for(const b of boats){if(b.own!==MP.me||!b.nid||b.net)continue;seen.add(b.nid);
+    const k=b===S?'p':b.fleet?'f':b.navy?'n':course?(b.ai?'a':'p'):'n',e={o:MP.me,k,ty:b.type,c:b.color,hm:b===S?5:(b.hpMax||TYPES[b.type].hp||3),
+      nm:course?b.name:k==='p'?me:k==='f'?me+'\u2019s '+b.name:b.name};
+    if(course&&b===S)e.nm=me;
+    const j=JSON.stringify(e);if(force||MP.sent[b.nid]!==j){MP.sent[b.nid]=j;add[b.nid]=e}}
+  for(const k in MP.sent)if(!seen.has(k)){delete MP.sent[k];add[k]=null}
+  if(Object.keys(add).length)MP.db.patch(mpP('roster'),add).catch(()=>{})}
+function mpFlags(b,e){const pir=e.k==='p'||e.k==='f';if(course){b.ai=e.k==='a';return}
+  b.navy=true;b.rival=pir;b.pirate=pir;b.fleet=false;b.ai=true;b.hpMax=e.hm||b.hpMax||3;if(b.name!==e.nm)b.name=e.nm;
+  if(b.color!==e.c||b.type!==e.ty){b.color=e.c;b.type=e.ty;if(T3)rebuild3(b)}}
+function mpRoster(R0){if(!MP.on)return;MP.roster=R0;
+  for(const nid in R0){const e=R0[nid];if(!e||e.o===MP.me)continue;const b=MP.ids.get(nid);
+    if(b){if(b.net)mpFlags(b,e);continue}
+    if(course)continue;   // a race's boats are fixed at the start
+    const s=MP.rx[nid];if(!s)continue;mpPuppet(nid,e,s)}
+  if(!course)for(const[nid,b] of [...MP.ids])if(b.net&&!R0[nid])mpRemove(b)}
+function mpPuppet(nid,e,s){const b=mkBoat(createBoat(s.x,s.y,s.h,s.u||0,e.ty),e.nm,e.c,true,.8,100+MP.ids.size);
+  Object.assign(b,{nid,own:e.o,net:true,snap:1,sheet:s.s||.5});b.hp=b.hpMax=e.hm||TYPES[e.ty].hp||3;mpFlags(b,e);MP.ids.set(nid,b);boats.push(b);mpApply(b,s);return b}
+function mpRemove(b){const i=boats.indexOf(b);if(i>=0)boats.splice(i,1);if(T3){const o=T3.boatObj.get(b);if(o){T3.boatG.remove(o.grp);T3.boatObj.delete(b)}}
+  MP.ids.delete(b.nid);if(PI&&PI.board&&PI.board.t===b){PI.board=null;$('melee').hidden=true}if(PI&&PI.hintT===b)PI.hintT=null}
+function mpState(pid,st){if(!MP.on||!st||pid===MP.me||MP.gone[pid]===2)return;MP.lastRx[pid]=performance.now();if(MP.gone[pid])delete MP.gone[pid];   // 2 = left for good; 1 = lost connection, may come back
+  if(st.sc)MP.scores[pid]=st.sc;
+  if(st.ts){const lg=Math.max(0,sNow()-st.ts);MP.lag[pid]=MP.lag[pid]===undefined?lg:MP.lag[pid]*.85+lg*.15}
+  for(const nid in st.b||{}){const s=st.b[nid];s.t=st.t;s.ts=st.ts;const old=MP.rx[nid];if(old&&old.ts&&s.ts&&s.ts<old.ts)continue;MP.rx[nid]=s;let b=MP.ids.get(nid);
+    if(!b&&!course&&MP.roster&&MP.roster[nid]&&MP.roster[nid].o===pid)b=mpPuppet(nid,MP.roster[nid],s);
+    if(b&&b.net)mpApply(b,s)}}
+function mpApply(b,s){b.ns=s;b.nsT=performance.now();
+  if(s.f&2){if(!b.sunk){b.sunk=true;b.sinkT=0;b.spinOn=false;splash(b.x,b.y,14)}}
+  else if(b.sunk){b.sunk=false;b.sinkT=0;b.snap=1;b.holes=[];b.dmast=0;if(T3)rebuild3(b)}
+  b.spinOn=!!(s.f&1);b.struck=!!(s.f&4);b.foilDown=!!(s.f&8);b.started=!!(s.f&16);b.ocs=!!(s.f&32);b.stun=s.f&256?1:0;
+  if(s.f&64&&!b.dmast){b.dmast=1;if(T3)try{dismast(b,1)}catch(e){}}
+  b.heldBy=s.f&512?1:null;b.fire=s.f&128?Math.max(b.fire||0,6):0;
+  if(s.q!==undefined)b.seqI=s.q;if(s.n!==undefined)b.fin=s.n;if(s.p!==undefined)b.pen=s.p;
+  if(s.hp!==undefined){b.hp=s.hp;b.dmg=clamp(1-b.hp/(b.hpMax||3),0,1)}if(s.cr!==undefined)b.crew=s.cr;if(s.hl!==undefined)b.hull=s.hl}
+// a puppet sails on its owner's helm and sheet, then is eased towards where the owner says it is (projected forward by its speed)
+function netPuppet(b,rd,dt){const s=b.ns;if(!s){return}
+  if(b.sunk){b.sinkT=(b.sinkT||0)+rd;return}
+  if(b.held){spawnFoam(b,dt);return}   // lashed alongside us for boarding: the boarding action moves her
+  const stale=performance.now()-(b.nsT||0)>4000;b.sheet=stale?Math.max(0,b.sheet-rd*.3):s.s;step(b,{rudder:stale?0:s.r},dt,Wd,boats);
+  // how old this update is (sim seconds), from the server-time stamp; projected forward along her turn, at most 1.5 s of real time
+  const lag=clamp(s.ts?(sNow()-s.ts)/1000*C.timeScale:Wd.t-(s.t||Wd.t),0,1.5*C.timeScale),w=clamp(s.w||0,-.3,.3),hm=s.h+w*lag/2,h1=s.h+w*lag;
+  const fx=Math.sin(hm),fy=-Math.cos(hm),rx=Math.cos(hm),ry=Math.sin(hm),tx=s.x+(s.u*fx+s.v*rx)*KT*lag,ty=s.y+(s.u*fy+s.v*ry)*KT*lag,ex=tx-b.x,ey=ty-b.y,e=Math.hypot(ex,ey);
+  if(b.snap||e>Math.max(45,TYPES[b.type].len*2)){b.x=tx;b.y=ty;b.h=h1;b.u=s.u;b.v=s.v;b.snap=0}
+  else if(!stale){const k=Math.min(1,rd*(e>10?6:e>3?3.5:2));b.x+=ex*k;b.y+=ey*k;b.h+=wrap(h1-b.h)*k;b.u+=(s.u-b.u)*k;b.v+=((s.v||0)-(b.v||0))*k}
+  spawnFoam(b,dt)}
+function mpStale(){const now=performance.now();if(!MP.meta)return;for(const pid of MP.meta.seats){if(pid===MP.me||MP.gone[pid])continue;const t=MP.lastRx[pid];
+    if(t&&now-t>15000){MP.gone[pid]=1;toast(mpName(pid)+(pid===MP.meta.host?' (the host) lost connection: the '+(BS?'navy':'AI boats')+' stop':' lost connection'))}}}
+function mpGone(pid){MP.gone[pid]=2;toast(mpName(pid)+' left the game');if(!course)for(const b of [...boats])if(b.net&&b.own===pid)mpRemove(b)}
+// host: keep the navy topped up, and clear away long-sunk wrecks
+function mpNavyUpkeep(){const nv=boats.filter(b=>b.navy&&!b.rival&&!b.net&&!b.fleet);for(const b of nv)if(b.sunk&&(b.sinkT||0)>40)mpRemove(b);
+  for(const b of nv)if(b.heldBy&&Wd.t-(b.heldT||0)>90*C.timeScale)b.heldBy=null;
+  if(nv.filter(b=>!b.sunk).length<(MP.meta.navy||5))mpSpawnNavy(false)}
+
+/* --- hits, sinkings, treasure and prizes across devices --- */
+function mpAttacker(by){return by&&by.own&&!(by.navy&&!by.rival)?by.own:null}
+function shipHit(o,by,am){
+  if(MP.on&&o.net){splash(o.x,o.y,10);SND.hit(dist(o,S));for(let i=0;i<10;i++)sprayAdd(o.x+(Math.random()-.5)*8,o.y+(Math.random()-.5)*8,4,(Math.random()-.5)*10,(Math.random()-.5)*10,3+Math.random()*7,2.2,1);
+    const sdh=by?(((by.x-o.x)*Math.cos(o.h)+(by.y-o.y)*Math.sin(o.h))>0?1:-1):1;(o.holes=o.holes||[]).push({z:(Math.random()-.5)*TYPES.ship.len*.7,sd:sdh,y:Math.random()<.5?2.4:3.9});o.dmgSd=sdh;
+    const e={k:'hit',to:o.own,id:o.nid,am:am||'round',by:mpAttacker(by)};if(by){e.x=+by.x.toFixed(1);e.y=+by.y.toFixed(1);if(typeof by.h==='number')e.h=+by.h.toFixed(3)}mpEv(e);return}
+  if(MP.on){const a=mpAttacker(by);if(a)o.lastBy=a;const n0=PI?PI.tre.length:0;shipHit0(o,by,am);mpNewTre(n0);return}
+  shipHit0(o,by,am)}
+function mpApplyHit(o,e){o.lastBy=e.by||o.lastBy;const by={x:e.x||o.x,y:e.y||o.y,own:e.by};if(typeof e.h==='number')by.h=e.h;const n0=PI?PI.tre.length:0;shipHit0(o,by,e.am);mpNewTre(n0)}
+function mpNewTre(n0){if(!PI||PI.tre.length<=n0)return;const a=[];for(const t of PI.tre.slice(n0)){if(!t.id)t.id=MP.me+':t'+(MP.tc++);a.push({id:t.id,x:+t.x.toFixed(1),y:+t.y.toFixed(1),t:t.t})}mpEv({k:'tre',a})}
+function mpGot(t){if(MP.on&&t&&t.id)mpEv({k:'got',id:t.id})}
+function mpCrew(o,k){if(MP.on&&o.net)mpEv({k:'crew',to:o.own,id:o.nid,n:k});o.crew-=k}
+function mpSunk(o){const kind=o===S?'p':o.fleet?'f':'n',by=o.lastBy,me=NET.me().name||'A pirate';
+  const what=kind==='p'?me+'\u2019s flagship':kind==='f'?me+'\u2019s '+o.name:o.name,msg=by?mpName(by)+' sank '+what+'!':what+' has gone down';
+  mpEv({k:'sunk',id:o.nid,by,kind,msg:by===MP.me?msg:msg.replace(/^You /,'')});if(by===MP.me)mpCredit(kind,what)}
+function mpCredit(kind,what){const p=MP_PTS[kind]||100;MP.pts+=p;MP.sank++;toast('+'+p+' glory: you sank '+what+'!');SND.cheer&&SND.cheer()}
+function mpHold(t){if(MP.on&&t&&t.net){t.held=1;mpEv({k:'hold',to:t.own,id:t.nid})}}
+function mpFree(t){if(MP.on&&t&&t.held){t.held=0;t.snap=1;mpEv({k:'free',to:t.own,id:t.nid})}}
+// a prize changes hands: the navy ship becomes one of ours (we sail her from now on) or is scuttled by her owner
+function mpPrize(t,ch){if(!MP.on||!t)return;
+  if(t.net){mpEv({k:ch==='join'?'take':'scuttle',to:t.own,id:t.nid});if(ch==='join'){MP.ids.delete(t.nid);t.net=false;t.held=0;t.rival=false;t.ai=true;t.nid=MP.me+':'+(++MP.n);t.own=MP.me;MP.ids.set(t.nid,t)}else t.held=0}
+  else if(ch!=='join')t.mpSunk=true}
+function mpOnEv(e){if(!e||e.f===MP.me)return;const b=e.id?MP.ids.get(e.id):null;
+  switch(e.k){
+    case 'fire':if(b&&b.net&&!b.sunk)fireSide(b,e.sd);break;
+    case 'chase':if(b&&b.net&&!b.sunk)mpChaseFx(b);break;
+    case 'hit':if(e.to===MP.me&&b&&!b.net&&!b.sunk)mpApplyHit(b,e);break;
+    case 'crew':if(e.to===MP.me&&b&&!b.net)b.crew=Math.max(0,crewOf(b)-(e.n||0));break;
+    case 'sunk':if(e.by===MP.me)mpCredit(e.kind,(e.msg||'').replace(/^.* sank /,'').replace(/!$/,''));else if(e.msg&&b&&dist(b,S)<700)toast(e.msg);break;
+    case 'tre':if(PI)for(const t of e.a||[])if(!PI.tre.some(q=>q.id===t.id))PI.tre.push({id:t.id,x:t.x,y:t.y,t:t.t,ph:Math.random()*6});break;
+    case 'got':if(PI)for(const t of PI.tre)if(t.id===e.id)t.got=true;break;
+    case 'hold':if(e.to===MP.me&&b&&!b.net){b.heldBy=e.f;b.heldT=Wd.t;if(PI&&PI.board&&PI.board.t===b){PI.board=null;$('melee').hidden=true;toast(mpName(e.f)+' boarded '+b.name+' first')}}break;
+    case 'free':if(e.to===MP.me&&b&&b.heldBy===e.f)b.heldBy=null;break;
+    case 'take':if(e.to===MP.me&&b&&!b.net){toast(mpName(e.f)+' took '+b.name+' as a prize');mpRemove(b)}break;
+    case 'scuttle':if(e.to===MP.me&&b&&!b.net&&!b.sunk){b.heldBy=null;b.navy=false;b.prize=true;b.mpSunk=true;b.sunk=true;b.sinkT=0}break;
+    case 'bye':mpGone(e.f);break}}
+function mpChaseFx(b){const fx=Math.sin(b.h),fy=-Math.cos(b.h),L=TYPES[b.type].len;for(const sd of[-1,1]){const px=b.x+fx*L*.47+Math.cos(b.h)*sd,py=b.y+fy*L*.47+Math.sin(b.h)*sd;
+    shots.push({x:px,y:py,z:3,vx:fx*100+b.vx,vy:fy*100+b.vy,vz:4});flashes.push({x:px+fx*1.6,y:py+fy*1.6,z:3,a:0,l:.16});gunSmoke.push({x:px,y:py,z:3,vx:fx*6,vy:fy*6,r:1.1,a:0,l:4})}SND.guns(dist(b,S),2)}
+// the pause button in an online game: the game can't stop for one player, so it only offers to leave
+function mpMenu(){$('mpov').hidden=false;mpCard(`<h2>Online ${BS?'battle':'race'}</h2><p>The ${BS?'battle':'race'} carries on while this is open.</p><div class="row"><button class="solid" id="mpRes">Back to the ${BS?'battle':'race'}</button><button id="mpQuit">Leave online game</button></div>`);
+  $('mpRes').onclick=()=>{$('mpov').hidden=true};$('mpQuit').onclick=()=>{$('mpov').hidden=true;mpLeave()}}
+$('mpov').addEventListener('keydown',e=>e.stopPropagation());
+// test hook: only when a test server address is set (the stand-in database used by tests/mp_test.py)
+if(LS.get('mp_url',null))window.__mpEval=c=>eval(c);
+
 attract();setPanel(false);openMenu(false);
 requestAnimationFrame(frame);
 }
