@@ -26,7 +26,7 @@ select{font-size:16px;padding:0 8px;background:var(--bg);width:100%;min-height:4
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 button.solid{background:var(--coral);border-color:var(--coral);color:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+#kfT{color:#ffb3d0}#kfight[hidden]{display:none}#rfight[hidden]{display:none}</style>
 <!-- home-screen web app fix: keep the page pinned so taps land where the buttons are -->
 <style>html,body{overflow:hidden;overscroll-behavior:none}</style>
 <script>(function(){var sa=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);if(!sa)return;function fix(){if(window.scrollX||window.scrollY)window.scrollTo(0,0);}['load','pageshow','resize','orientationchange','focusout','visibilitychange'].forEach(function(e){addEventListener(e,function(){fix();setTimeout(fix,250);setTimeout(fix,1000);});});if(window.visualViewport){visualViewport.addEventListener('resize',fix);visualViewport.addEventListener('scroll',fix);}})();</script>
@@ -336,12 +336,20 @@ body.inmenu #ropes{display:none}@media (max-width:900px){#ropes{width:calc(100% 
 #lead span{opacity:.8;font-size:13px;margin-left:6px}#lead em{display:block;font-style:normal;font-weight:800}#lead.l2{background:rgba(120,84,10,.9)}#lead.l3{background:rgba(150,24,18,.92);animation:leadF .6s infinite alternate}@keyframes leadF{from{box-shadow:0 0 0 0 rgba(255,80,60,.0)}to{box-shadow:0 0 0 6px rgba(255,80,60,.55)}}
 :root[data-game=broadside] #lead{font-family:'IM Fell English',Georgia,serif;border:2px solid #2e1b0c;box-shadow:0 0 0 2px #d9a441,0 6px 18px rgba(0,0,0,.4)}:root[data-game=broadside] #lead.l0,:root[data-game=broadside] #lead.l1{background:linear-gradient(#5b3719,#3f240f)}
 body.inmenu #lead{display:none}@media (max-width:700px){#lead{bottom:calc(150px + var(--sb));font-size:13px}}
-#melee{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));width:min(560px,calc(100% - 24px));z-index:6;background:rgba(4,24,33,.86);color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-#mlT{font-weight:800;font-size:17px;text-align:center;margin-bottom:4px}.mlb{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:8px;font-size:14px;margin:3px 0}.mlb em{height:10px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden;display:block}.mlb em i{display:block;height:100%;transition:width .3s}
-#mlSt{text-align:center;font-size:18px;font-weight:700;color:#ffd27a;margin:6px 0 4px}.mlcd{height:3px;background:rgba(255,255,255,.1);margin-bottom:6px}.mlcd i{display:block;height:100%;background:#ffd27a;width:0}
+#melee,
+#rfight,
+#kfight{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));width:min(560px,calc(100% - 24px));z-index:6;background:rgba(4,24,33,.86);color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#mlT,
+#rfT,
+#kfT{font-weight:800;font-size:17px;text-align:center;margin-bottom:4px}.mlb{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:8px;font-size:14px;margin:3px 0}.mlb em{height:10px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden;display:block}.mlb em i{display:block;height:100%;transition:width .3s}
+#mlSt,
+#rfSt,
+#kfSt{text-align:center;font-size:18px;font-weight:700;color:#ffd27a;margin:6px 0 4px}.mlcd{height:3px;background:rgba(255,255,255,.1);margin-bottom:6px}.mlcd i{display:block;height:100%;background:#ffd27a;width:0}
 .mlbtn{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mlbtn button{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;font-weight:700;padding:4px}.mlbtn button small{font-size:11px;font-weight:400;opacity:.8}.mlbtn button.hint{box-shadow:0 0 0 3px #6dfc9c;background:#1f6b45;color:#fff}.mlbtn button:disabled{opacity:.4}
-:root[data-game=broadside] #melee{background:linear-gradient(#5b3719,#3f240f);border:3px solid #2e1b0c;box-shadow:0 0 0 2px #d9a441,0 12px 30px rgba(0,0,0,.5);font-family:'IM Fell English',Georgia,serif}
-@media (max-width:700px){#melee{bottom:calc(150px + var(--sb))}.mlb{grid-template-columns:110px 1fr}}
+:root[data-game=broadside] #melee,
+:root[data-game=broadside] #rfight,
+:root[data-game=broadside] #kfight{background:linear-gradient(#5b3719,#3f240f);border:3px solid #2e1b0c;box-shadow:0 0 0 2px #d9a441,0 12px 30px rgba(0,0,0,.5);font-family:'IM Fell English',Georgia,serif}
+@media (max-width:700px){#melee,#rfight,#kfight{bottom:calc(150px + var(--sb))}.mlb{grid-template-columns:110px 1fr}}
 #duel .card{max-width:520px;text-align:center}#duel .duH{display:flex;justify-content:space-between;font-size:20px;margin:10px 0}#duP{font-size:26px;font-weight:800;min-height:72px;display:grid;place-items:center;margin:8px 0}#duP.du_tell{color:#c0392b}#duP.du_open{color:#1f6b45}#duP.du_hurt{color:#8a1c14}#duel .row{justify-content:center}#duel .row button{min-height:56px;font-size:18px;flex:1}
 .prz{display:grid;gap:10px;margin-top:12px}.prz button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:12px 14px;min-height:64px}.prz button b{font-size:18px}.prz button span{font-size:14px;opacity:.85}.prz button:disabled{opacity:.45}
 #boardBtn,#fleetBtn,#cmdBtn{width:100%;margin-top:6px;min-height:34px;font-size:14px;border-color:rgba(255,255,255,.5);color:#fff}#boardBtn.on,#touch #tBoard.on{background:#1f6b45;border-color:#1f6b45;color:#fff}
@@ -459,7 +467,9 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 :root[data-phone][data-game=broadside] #ropes{top:calc(48px + var(--st));left:calc(6px + var(--sl));right:calc(6px + var(--sr));transform:none;width:auto;min-width:0;padding:6px 10px;font-size:12px;line-height:1.25}
 :root[data-phone][data-game=broadside] #ropes h3,:root[data-phone][data-game=broadside] #ropes h2{font-size:17px;margin:1px 0}
 :root[data-phone][data-game=broadside] #rpD{font-size:12px;margin:3px 0}
-:root[data-phone][data-game=broadside] #melee{bottom:auto;top:calc(48px + var(--st));left:calc(6px + var(--sl));right:calc(6px + var(--sr));transform:none;width:auto;max-width:none}
+:root[data-phone][data-game=broadside] #melee,
+:root[data-phone][data-game=broadside] #rfight,
+:root[data-phone][data-game=broadside] #kfight{bottom:auto;top:calc(48px + var(--st));left:calc(6px + var(--sl));right:calc(6px + var(--sr));transform:none;width:auto;max-width:none}
 :root[data-phone][data-game=broadside] #pausedTag{font-size:26px}
 :root[data-phone][data-game=broadside] #wheel{width:120px;height:120px;left:calc(6px + var(--sl));bottom:calc(6px + var(--sb))}
 :root[data-phone][data-game=broadside][data-helm=drag] #helmDrag{left:calc(8px + var(--sl));bottom:calc(10px + var(--sb));width:min(42vw,170px);height:110px}
@@ -483,7 +493,7 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
  :root[data-phone][data-game=broadside] #fab3{right:calc(58px + var(--sr))}
  :root[data-phone][data-game=broadside] #lead{top:calc(46px + var(--st));left:calc(48px + var(--sl));transform:none;max-width:52vw}
  :root[data-phone][data-game=broadside] #toast{top:calc(46px + var(--st))}
- :root[data-phone][data-game=broadside] #ropes,:root[data-phone][data-game=broadside] #melee{top:calc(46px + var(--st));left:auto;right:calc(6px + var(--sr));width:min(440px,54vw)}
+ :root[data-phone][data-game=broadside] #ropes,:root[data-phone][data-game=broadside] #melee,:root[data-phone][data-game=broadside] #rfight,:root[data-phone][data-game=broadside] #kfight{top:calc(46px + var(--st));left:auto;right:calc(6px + var(--sr));width:min(440px,54vw)}
  :root[data-phone][data-game=broadside] #wheel{width:110px;height:110px}
  :root[data-phone][data-game=broadside][data-helm=drag] #helmDrag{width:180px;height:90px}
  :root[data-phone][data-game=broadside] #touch #tFleet{left:calc(196px + var(--sl));bottom:calc(10px + var(--sb))}
@@ -1100,7 +1110,8 @@ function tick(rd){rwSnap();
   // cannonballs and gun smoke
   for(const sh of shots){sh.x+=sh.vx*rd;sh.y+=sh.vy*rd;sh.vz-=9.81*rd*1.6;sh.z+=sh.vz*rd;
     if(sh.own&&!sh.dead){for(const o of boats){if(!o.navy||o.sunk||Math.abs(o.x-sh.x)>45||Math.abs(o.y-sh.y)>45)continue;if(inHull(o,sh.x,sh.y,sh.z)){sh.dead=true;sh.own.hit.set(o,(sh.own.hit.get(o)||0)+1);for(let i=0;i<6;i++)sprayAdd(sh.x,sh.y,sh.z,(Math.random()-.5)*9,(Math.random()-.5)*9,2+Math.random()*5,1.6,1);break}}
-      if(!sh.dead&&PI)for(const f of PI.forts){if(!f.dead&&!f.friend&&Math.hypot(f.x-sh.x,f.y-sh.y)<15&&sh.z<18){sh.dead=true;sh.own.fort.set(f,(sh.own.fort.get(f)||0)+1);break}}}
+      if(!sh.dead&&PI)for(const f of PI.forts){if(!f.dead&&!f.friend&&Math.hypot(f.x-sh.x,f.y-sh.y)<15&&sh.z<18){sh.dead=true;sh.own.fort.set(f,(sh.own.fort.get(f)||0)+1);break}}
+      if(!sh.dead&&SEA.ref===PI)for(const k of SEA.kr){if((k.st==='hold'||k.st==='rise')&&Math.hypot(k.x-sh.x,k.y-sh.y)<9&&sh.z<14){sh.dead=true;(sh.own.kr=sh.own.kr||new Map()).set(k,(sh.own.kr.get(k)||0)+1);for(let i=0;i<5;i++)sprayAdd(sh.x,sh.y,sh.z,(Math.random()-.5)*9,(Math.random()-.5)*9,2+Math.random()*5,1.6,1);break}}}
     if(sh.z<=0&&!sh.dead){sh.dead=true;splash(sh.x,sh.y,3);if(sh.own)sh.own.land.push({x:sh.x,y:sh.y})}
     if(sh.dead&&sh.own&&!sh.done){sh.done=1;if(--sh.own.left<=0)volleyDone(sh.own)}}
   shots=shots.filter(s=>!s.dead);
@@ -1199,6 +1210,7 @@ function render(rt){
   for(const b of boats)if(b!==S)drawBoat(b,sx(b.x),sy(b.y),rt);
   ghost2D(sx,sy,rt);
   drawBoat(S,sx(S.x),sy(S.y),rt);
+  if(mode==='pirate')kraken2D(sx,sy,rt);
   extra2D(sx,sy,rt);
   for(const g of gunSmoke){const k=1-g.a/g.l;cx.fillStyle=g.dark?`rgba(50,46,42,${(k*.6).toFixed(3)})`:`rgba(232,232,226,${(k*.75).toFixed(3)})`;cx.beginPath();cx.arc(sx(g.x),sy(g.y),g.r*PX,0,7);cx.fill()}
   for(const sh of shots){cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.arc(sx(sh.x)+sh.z*PX*.3,sy(sh.y)+sh.z*PX*.4,PX*.35,0,7);cx.fill();cx.fillStyle='#111';cx.beginPath();cx.arc(sx(sh.x),sy(sh.y),Math.max(1.5,PX*.4),0,7);cx.fill()}
@@ -2777,7 +2789,7 @@ function updPirate3(rt){const t3=T3;if(t3.pirRef!==PI)buildPirate3();ISLU.uTime.
   for(const t of PI.tre){let o=t3.lootObj.get(t);if(t.got){if(o){t3.pirG.remove(o);t3.lootObj.delete(t)}continue}
     if(!o){o=lootMesh(t);t3.lootObj.set(t,o);t3.pirG.add(o)}const h=waveAt(t3.WV,t.x,t.y,rt);o.position.set(t.x,h+.1,t.y);o.rotation.set(Math.sin(rt*1.3+t.ph)*.15,rt*.3+t.ph,Math.cos(rt*1.1+t.ph)*.15);
     if(o.userData.spin)o.userData.spin.rotation.y=rt*2;o.userData.glow.scale.setScalar(1+.15*Math.sin(rt*4+t.ph))}
-  portAnim3(rt);
+  portAnim3(rt);updSea3(rt);
   for(const f of PI.forts){const u=f.o3&&f.o3.userData;if(!u)continue;
     if(f.dead&&!u.ruined){u.ruined=true;u.upper.visible=false;u.fl.visible=false;u.base.scale.y=.62;u.base.material=u.base.material.clone();u.base.material.color.setHex(0x6e665c)}
     if(!u.ruined){const P=u.fl.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,Math.sin(rt*5-x*2+f.a)*.16*x/3.2)}P.needsUpdate=true}}}
@@ -3006,7 +3018,7 @@ function pirAI(b,rd){if(b.fleet)return fleetAI(b,rd);if(b.heldBy){b.sheet=Math.m
     if(lat>10&&Math.abs(al)<lat*.45+12){b[k]=Wd.t+42+(1-sk)*20;fireSide(b,sd)}}
   if(dP<270&&(b.cdC||0)<Wd.t&&!b.tutT){const fx=Math.sin(b.h),fy=-Math.cos(b.h),dx=T0.x-b.x,dy=T0.y-b.y,al=dx*fx+dy*fy,lat=Math.abs(dx*Math.cos(b.h)+dy*Math.sin(b.h));if(al>25&&lat<al*.3+8){b.cdC=Wd.t+15+(1-sk)*10;npcChase(b,T0)}}
   return{rudder:clamp(err/(14*D),-1,1)*(.45+.3*sk)}}
-function pirateTick(rd,dt){if(!PI||PI.over)return;portTick(rd,dt);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
+function pirateTick(rd,dt){if(!PI||PI.over)return;portTick(rd,dt);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);seaTick(rd);raidTick(rd);raidPanel();if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
   {const bt=PI.board?null:boardTarget();if(bt&&bt!==PI.hintT){PI.hintT=bt;toast('Alongside '+bt.name+': press B (or Board) to send your boarders over')}if(!bt&&PI.hintT&&dist(PI.hintT,S)>BOARD_R+20)PI.hintT=null}
   for(const q of fxq)q.t-=rd;const due=fxq.filter(q=>q.t<=0);fxq=fxq.filter(q=>q.t>0);due.forEach(q=>q.f());
   // running aground
@@ -3069,6 +3081,7 @@ function volleyDone(G){if(!PI)return;const msgs=[];let grape=0;
       if(o.flee&&!o.legend&&Math.random()<.85){o.flee=0;o.plan=undefined;o.planT=0;fxq.push({t:.6,f:()=>toast(o.name+' turns to fight!')})}continue}
     const u=c>=G.n*.7?2:c>=Math.max(1,G.n*.25)?1:0;msgs.push(c+' of '+G.n+' into '+o.name+(u?'':' (glancing)'));for(let i=0;i<u;i++)fxq.push({t:.05+i*.3,f:()=>shipHit(o,S,G.am)})}
   for(const[f,c] of G.fort){if(G.am!=='round')continue;const u=c>=Math.max(2,G.n*.5)?2:c>=Math.max(1,G.n*.2)?1:0;if(u)msgs.push(c+' into the fort');for(let i=0;i<u;i++)fxq.push({t:.05+i*.3,f:()=>fortHit(f)})}
+  for(const[k,c] of (G.kr||[])){const u=G.am==='grape'?2:c>=Math.max(2,G.n*.3)?2:1;msgs.push(c+' into the kraken');fxq.push({t:.05,f:()=>krakenHit(k,u*1.5)})}
   if(!msgs.length){let tg=null,bd=1e9;for(const o of boats){if(!o.navy||o.sunk)continue;const d=Math.hypot(o.x-G.x,o.y-G.y);if(d<bd&&d<330){bd=d;tg=o}}
     if(tg&&G.land.length&&!G.chase){const md=G.land.reduce((a,q)=>a+Math.hypot(q.x-G.x,q.y-G.y),0)/G.land.length,sh=md<bd-10,ov=md>bd+10;toast('Every shot missed '+tg.name+': '+(sh?'short. Raise the guns (↑ while aiming) or fire as the deck rolls up':ov?'over. Lower the guns (↓ while aiming) or fire as she rolls down':'wide. Lead her, or close the range'))}
     else toast(G.chase?'Bow chasers: both shots missed':'Broadside away: nothing in the way');return}
@@ -3491,7 +3504,7 @@ function drawPirate2D(sx,sy,rt){if(!PI)return;reefs2D(sx,sy,rt);
     if(I.r>60){path(.2,0);cx.fillStyle='#7b7468';cx.fill()}
     for(let i=0;i<I.palms;i++){const th=I.seed+i*2.4,rr=islR(I,th)*(.55+.2*Math.sin(i*1.7)),px=X+Math.cos(th)*rr*PX,py=Y+Math.sin(th)*rr*PX;cx.strokeStyle='#2f5a22';cx.lineWidth=Math.max(1.5,PX*.5);cx.beginPath();
       for(let j=0;j<5;j++){const a=j*1.26+i;cx.moveTo(px,py);cx.lineTo(px+Math.cos(a)*PX*3,py+Math.sin(a)*PX*3)}cx.stroke()}}
-  port2D(cx,sx,sy);
+  port2D(cx,sx,sy);seaLife2D(sx,sy,rt);
   for(const f of PI.forts){const X=sx(f.x),Y=sy(f.y);cx.save();cx.translate(X,Y);cx.rotate(f.a);
     cx.fillStyle='#7a5a38';cx.fillRect(PX*4,-PX*2,PX*24,PX*4);cx.fillStyle=f.dead?'#3a3532':'#9a958c';cx.fillRect(-PX*7,-PX*7,PX*14,PX*14);cx.strokeStyle='#4a4640';cx.lineWidth=2;cx.strokeRect(-PX*7,-PX*7,PX*14,PX*14);
     if(!f.dead){cx.fillStyle='#222';for(let i=-1;i<=1;i++)cx.fillRect(PX*6,i*PX*4-PX*.6,PX*3,PX*1.2)}cx.restore();
@@ -4157,6 +4170,7 @@ function chartDraw(){if(!SEAC.open)return;const cv=$('scC'),r=cv.getBoundingClie
   // treasure
   for(const t of PI.tre)if(!t.got){c.fillStyle=(LOOT[t.t]||LOOT.gold).c;c.beginPath();c.arc(X(t.x),Y(t.y),3.2,0,7);c.fill();c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=1;c.stroke()}
   const tag=(x,y,txt,bg,fg)=>{c.font='700 12px "Barlow Semi Condensed",sans-serif';const w=c.measureText(txt).width+12;x=clamp(x,w/2+6,W2-w/2-6);c.fillStyle=bg;c.beginPath();c.roundRect(x-w/2,y,w,17,8);c.fill();c.fillStyle=fg;c.textAlign='center';c.fillText(txt,x,y+12.5)};
+  for(const k of (SEA.ref===PI?SEA.kr:[]))if(k.seen){const x=X(k.lx),y=Y(k.ly);c.strokeStyle=k.hp>0?'#c25a9a':'rgba(220,200,220,.6)';c.lineWidth=2;c.lineCap='round';for(let j=0;j<6;j++){const a=j*1.047;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a)*12,y+Math.sin(a)*12,x+Math.cos(a+.6)*15,y+Math.sin(a+.6)*15);c.stroke()}c.fillStyle=k.hp>0?'#7a2a3a':'#6a6070';c.beginPath();c.arc(x,y,6,0,7);c.fill();c.lineCap='butt';tag(x,y+16,k.hp>0?'Kraken':'Kraken (slain)',k.hp>0?'rgba(90,20,50,.9)':'rgba(60,50,60,.8)','#f3d6ea')}
   // forts and harbours
   for(const f of PI.forts){if(f.dead||f.port)continue;const x=X(f.x),y=Y(f.y);c.fillStyle=f.friend?'#111':'#c0262c';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.rect(x-5,y-5,10,10);c.fill();c.stroke()}
   for(const p of PI.ports||[]){const hv=p.state==='haven',x=X(p.x),y=Y(p.y);c.fillStyle=hv?'#111':'#b8202a';c.strokeStyle=hv?'#ffd770':'#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.stroke();
@@ -4187,6 +4201,175 @@ function compassMapBadge(c){if(!BS||mode!=='pirate')return;c.save();c.translate(
   $('compass').addEventListener('click',e=>{if(BS&&mode==='pirate'){e.stopPropagation();chartOpen()}});
   addEventListener('keydown',e=>{if(SEAC.open&&(e.key==='Escape'||e.key==='m'||e.key==='M'||e.key==='Tab')){e.preventDefault();e.stopPropagation();chartClose()}else if(BS&&mode==='pirate'&&started&&(e.key==='Tab')){e.preventDefault();chartOpen()}},true);
   addEventListener('resize',()=>{if(SEAC.open)chartDraw()});setInterval(()=>{if(SEAC.open&&MP.on)chartDraw()},500)})();
+/* ===== Sea life (Broadside): whales and dolphins that breach and leap, and the kraken that lurks in deep water ===== */
+const SEA={ref:null,wh:[],dp:[],kr:[]};
+function seaOpen(x,y,pad){if(inIsland(x,y,pad))return false;for(const p of PI.ports||[])if(Math.hypot(x-p.x,y-p.y)<(p.R||60)+pad)return false;for(const f of PI.forts)if(Math.hypot(x-f.x,y-f.y)<pad)return false;return true}
+function seaSpot(near,dmin,dmax){for(let k=0;k<40;k++){const a=Math.random()*6.283,d=dmin+Math.random()*(dmax-dmin),x=near.x+Math.cos(a)*d,y=near.y+Math.sin(a)*d;if(seaOpen(x,y,35))return{x,y}}return null}
+// kraken lairs come from the islands, so every player in an online game meets them in the same places
+function krakenLairs(){const L=[];if(PI.tut||ROPES||BATTLE)return L;let s=0;for(const I of PI.isl)s=(s*31+Math.round(I.x*7+I.y*13))>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const I of PI.isl){x0=Math.min(x0,I.x);x1=Math.max(x1,I.x);y0=Math.min(y0,I.y);y1=Math.max(y1,I.y)}
+  const n=VOY?3:2;for(let k=0;k<400&&L.length<n;k++){const x=x0-60+rnd()*(x1-x0+120),y=y0-60+rnd()*(y1-y0+120);if(Math.hypot(x,y)<260||!seaOpen(x,y,80)||L.some(q=>Math.hypot(q.x-x,q.y-y)<420))continue;
+    L.push({lx:x,ly:y,x,y,r:48,st:'idle',t:0,cd:0,hp:10,side:1,tgt:null,seen:false,e:0,sq:0,sn:0})}return L}
+function seaInit(){SEA.ref=PI;SEA.wh=[];SEA.dp=[];SEA.kr=PI?krakenLairs():[];SEA.o3=null}
+function seaNewWhale(w,near){const p=seaSpot(near,220,460);if(!p)return false;Object.assign(w,{x:p.x,y:p.y,h:Math.random()*6.283,y3:-6,pitch:0,roll:0,st:'swim',t:0,next:6+Math.random()*14,u:1.6+Math.random()*.8,blow:4+Math.random()*6});return true}
+function seaNewPod(d,near){const p=seaSpot(near,130,320);if(!p)return false;const h=Math.random()*6.283;d.x=p.x;d.y=p.y;d.h=h;d.u=5;d.ride=false;d.m=[...Array(4+Math.floor(Math.random()*3))].map((_,i)=>({ox:(Math.random()-.5)*10,oy:(Math.random()-.5)*10,ph:Math.random(),per:1.1+Math.random()*.5,leap:0,y3:-1,x:p.x,y:p.y,h,pitch:0}));return true}
+function seaSteer(o,u,rd){let tx=Math.sin(o.h),ty=-Math.cos(o.h);for(const I of PI.isl){const dx=o.x-I.x,dy=o.y-I.y,d=Math.hypot(dx,dy),R0=I.r*1.3+45;if(d<R0){tx+=dx/d*(R0-d)/R0*3;ty+=dy/d*(R0-d)/R0*3}}
+  for(const p of PI.ports||[]){const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy),R0=(p.R||60)+50;if(d<R0){tx+=dx/d*2;ty+=dy/d*2}}
+  const th=Math.atan2(tx,-ty);let dh=((th-o.h+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;o.h+=clamp(dh,-.5*rd,.5*rd);o.x+=Math.sin(o.h)*u*rd;o.y-=Math.cos(o.h)*u*rd}
+function seaTick(rd){if(!PI||!S||!BS)return;if(SEA.ref!==PI)seaInit();
+  while(SEA.wh.length<2){const w={};if(!seaNewWhale(w,S))break;SEA.wh.push(w)}
+  while(SEA.dp.length<2){const d={};if(!seaNewPod(d,S))break;SEA.dp.push(d)}
+  // whales: cruise, surface to blow, and now and then hurl themselves clear of the sea
+  for(const w of SEA.wh){if(dist(w,S)>750&&w.st!=='breach'){seaNewWhale(w,S);continue}seaSteer(w,w.st==='breach'?w.u*2.5:w.u,rd);w.t+=rd;
+    if(w.st==='swim'){w.y3+=(-6-w.y3)*Math.min(1,rd);w.pitch*=.95;w.roll*=.95;w.next-=rd;if(w.next<=0){const r=Math.random();if(r<.45){w.st='breach';w.t=0;w.sp=0}else{w.st='blow';w.t=0;w.blow=0}}}
+    else if(w.st==='blow'){w.y3+=(-1.2-w.y3)*Math.min(1,rd*1.5);w.pitch=Math.sin(w.t*.8)*.06;w.blow-=rd;
+      if(w.t>1.2&&w.blow<=0&&w.t<7){w.blow=3.2;const fx=Math.sin(w.h),fy=-Math.cos(w.h);for(let i=0;i<14;i++)sprayAdd(w.x+fx*3+(Math.random()-.5)*.6,w.y+fy*3+(Math.random()-.5)*.6,1,(Math.random()-.5)*1.2,(Math.random()-.5)*1.2,7+Math.random()*4,2.4,0)}
+      if(w.t>9){w.st='dive';w.t=0}}
+    else if(w.st==='dive'){w.pitch=-.35*Math.sin(Math.min(1,w.t/3)*Math.PI);w.y3+=(-7-w.y3)*Math.min(1,rd*.8);w.fl=w.t<3.2;if(w.t>3.5){w.st='swim';w.t=0;w.fl=false;w.next=12+Math.random()*22}}
+    else if(w.st==='breach'){const T=w.t/4.2;if(T<.42){const q=T/.42;w.y3=-9+15*(1-(1-q)*(1-q));w.pitch=1.25*q;w.roll=1.7*q*q}else if(T<.62){const q=(T-.42)/.2;w.y3=6-13*q*q;w.pitch=1.25-1.65*q;w.roll=1.7+.6*q}else{w.y3+=(-7-w.y3)*Math.min(1,rd);w.pitch*=.9;w.roll+=(Math.PI*2-w.roll)*Math.min(1,rd)}
+      if(w.sp===0&&T>.05){w.sp=1;splash(w.x,w.y,12)}if(w.sp===1&&T>.58){w.sp=2;const n=dist(w,S);splash(w.x,w.y,40);for(let i=0;i<70;i++){const a=Math.random()*6.283,v=3+Math.random()*9;sprayAdd(w.x+Math.cos(a)*4,w.y+Math.sin(a)*4,.3,Math.cos(a)*v,Math.sin(a)*v,6+Math.random()*12,2.6,0)}if(n<200&&Math.random()<.5&&!SEA.told){SEA.told=1;toast('Thar she blows! A whale breaches off the '+(((w.x-S.x)*Math.cos(S.h)+(w.y-S.y)*Math.sin(S.h))>0?'starboard':'larboard')+' bow')}if(n<120)SND.hit(n)}
+      if(T>1){w.st='swim';w.t=0;w.roll=0;w.next=18+Math.random()*30}}}
+  // dolphins: pods that porpoise along, and ride the bow wave of a ship under way
+  for(const d of SEA.dp){if(dist(d,S)>650){seaNewPod(d,S);continue}const su=Math.hypot(S.vx||0,S.vy||0),near=dist(d,S)<110&&su>2.5;d.ride=near;
+    if(near){const fx=Math.sin(S.h),fy=-Math.cos(S.h),L=TYPES[S.type].len,tx=S.x+fx*(L*.5+5),ty=S.y+fy*(L*.5+5),dx=tx-d.x,dy=ty-d.y,dd=Math.hypot(dx,dy);d.h=Math.atan2(dx,-dy);const u=Math.min(su+4,dd*1.5+su);d.x+=dx/(dd||1)*u*rd;d.y+=dy/(dd||1)*u*rd;if(dd<6)d.h=S.h}
+    else seaSteer(d,d.u,rd);
+    const fx=Math.sin(d.h),fy=-Math.cos(d.h);
+    for(const m of d.m){const ox=near?(m.ox>0?1:-1)*(2.5+Math.abs(m.ox)*.35):m.ox,oy=near?m.oy*.6:m.oy;const tx=d.x+Math.cos(d.h)*ox+fx*oy,ty=d.y+Math.sin(d.h)*ox+fy*oy;m.x+=(tx-m.x)*Math.min(1,rd*2);m.y+=(ty-m.y)*Math.min(1,rd*2);m.h=d.h;
+      m.ph+=rd/m.per;if(m.ph>=1){m.ph-=1;m.leap=Math.random()<.18?1:0;if(m.leap&&dist(m,S)<300)splash(m.x,m.y,2)}
+      const q=m.ph;if(m.leap){const a=clamp((q-.1)/.55,0,1);m.y3=a>0&&a<1?-.4+3.2*Math.sin(a*Math.PI):-1.2;m.pitch=a>0&&a<1?Math.cos(a*Math.PI)*.9:0;if(a>=1&&!m.sp2){m.sp2=1;if(dist(m,S)<300)splash(m.x,m.y,3)}if(a<1)m.sp2=0}
+      else{const a=clamp((q-.15)/.45,0,1);m.y3=a>0&&a<1?-.9+1.15*Math.sin(a*Math.PI):-1.3;m.pitch=a>0&&a<1?Math.cos(a*Math.PI)*.5:0}}}
+  krakenTick(rd);krakenPanel()}
+// the kraken: waits in the deep, boils the water, and takes hold of any of your ships that strays over it
+function krakenFree(k,msg){k.st='sink';k.t=0;if(k.tgt)k.tgt.kraken=0;if(msg)toast(msg)}
+function krakenTick(rd){for(const k of SEA.kr){k.t+=rd;if(k.cd>0)k.cd-=rd;
+  if(k.st==='idle'){k.e=0;k.x=k.lx;k.y=k.ly;if(k.cd>0)continue;let v=null;for(const b of boats){if(b.sunk||!(b===S||b.fleet)||b.docked||b.kraken)continue;if(Math.hypot(b.x-k.lx,b.y-k.ly)<k.r){v=b;break}}
+    if(v){k.st='warn';k.t=0;k.tgt=v;k.side=Math.random()<.5?1:-1;v.kraken=1;k.seen=true;if(v===S)toast('The sea is boiling around the hull… something is rising from the deep!');else toast('The water boils around '+v.name+'!')}}
+  if(k.st==='idle')continue;const b=k.tgt;
+  if(!b||b.sunk){if(k.st!=='sink')krakenFree(k)}else{const L=TYPES[b.type].len,B=TYPES[b.type].beam||L*.28,fx=Math.sin(b.h),fy=-Math.cos(b.h),rx=Math.cos(b.h)*k.side,ry=Math.sin(b.h)*k.side,off=B*.5+6.5;k.x=b.x+rx*off-fx*L*.08;k.y=b.y+ry*off-fy*L*.08}
+  if(k.st==='warn'){if(b&&Math.random()<rd*14){const a=Math.random()*6.283,r=Math.random()*14;splash(b.x+Math.cos(a)*r,b.y+Math.sin(a)*r,1)}if(b)b.u*=Math.exp(-.6*rd);if(k.t>1.8){k.st='rise';k.t=0;if(b===S){shake=.7;SND.crunch()}splash(k.x,k.y,24)}}
+  else if(k.st==='rise'){k.e=Math.min(1,k.t/1.6);if(b)b.u*=Math.exp(-2.5*rd);if(k.t>1.6){k.st='hold';k.t=0;k.sq=1.5;k.sn=3;Object.assign(k,{grip:1,mv:'coil',mvT:4.5,acd:0,gren:3});if(b===S)toast('KRAKEN! Answer its attacks (1-4), or give it a broadside to '+(k.side>0?'starboard (E)':'larboard (Q)'));else toast('A kraken has '+b.name+'! Sail over and fire into it')}}
+  else if(k.st==='hold'){k.e=1;if(!b){krakenFree(k);continue}b.u*=Math.exp(-2.5*rd);k.sq-=rd;k.sn-=rd;
+    if(b===S){S.hull=Math.max(0,S.hull-.35*rd*armorK());k.acd=Math.max(0,k.acd-rd);k.mvT-=rd;if(k.mvT<=0)krakenMove(k);hullCheck()}
+    else if(k.sq<=0){k.sq=7;shipHit(b,{x:k.x,y:k.y},'reef');if(!b.sunk)toast('The kraken is crushing '+b.name+'!')}
+    if(k.t>40)krakenFree(k,(b===S?'The kraken lets go':'The kraken lets go of '+b.name)+' and slides back into the deep');}
+  else if(k.st==='sink'){k.e=Math.max(0,1-k.t/2.2);if(k.t>2.5){k.st='idle';k.t=0;k.tgt=null;k.cd=k.hp>0?110:1e9;k.hp=k.hp>0?10:0}}}}
+// what the kraken is doing right now, and the defence that answers it (like the four boarding tactics)
+const KMOVE={coil:{t:'A tentacle coils round the mainmast',c:'axe'},sweep:{t:'Tentacles sweep the deck for men',c:'gren'},drag:{t:'It is dragging her down by the stern',c:'swiv'},eye:{t:'It rears up: its great eye is open',c:'harp'}};
+function krakenMove(k){const m=k.mv;if(!k.ans){ // not answered: the move lands
+    if(m==='coil'){if(!S.dmast){S.dmast=1;S.rigK=.72;dismast(S,k.side);toast('Crack! The kraken tears your mainmast down')}else{S.rigK=Math.max(.45,(S.rigK||1)-.12);toast('It shreds the rigging')}}
+    else if(m==='sweep'){const n=Math.min(crewOf(S)-1,4+Math.floor(Math.random()*5));if(n>0){S.crew=crewOf(S)-n;toast('Tentacles sweep the deck: '+n+' men dragged into the sea!')}}
+    else if(m==='drag'){S.hull=Math.max(0,S.hull-9*armorK());S.leak=(S.leak||0)+.002;shake=.5;SND.crunch();(S.holes=S.holes||[]).length<8&&S.holes.push({z:TYPES[S.type].len*.3,sd:k.side,y:2.4});toast('She is dragged down by the stern! Hull at '+Math.round(S.hull)+'%')}
+    else if(m==='eye'){k.grip=Math.min(1,k.grip+.15)}}
+  k.ans=0;const ks=Object.keys(KMOVE);let n;do n=ks[Math.floor(Math.random()*(k.hp<=5?4:3.4))];while(n===m&&Math.random()<.7);k.mv=n;k.mvT=n==='eye'?3.2:4.5+Math.random()*1.5}
+function krakenTac(a){const k=SEA.kr.find(q=>q.tgt===S&&q.st==='hold');if(!k||k.acd>0||PI.board)return;if(a==='gren'&&k.gren<=0)return;if(a==='harp'&&k.mv!=='eye'&&k.hp>3)return;
+  const ok=KMOVE[k.mv].c===a,men=crewOf(S);k.acd=2.6;if(ok)k.ans=1;let dh=0,dg=0,msg='';
+  if(a==='axe'){dh=ok?1.5:.7;dg=ok?.3:.12;msg=ok?'Axes! Your men hack the coiling tentacle off the mast':'Your men hack at the tentacles'}
+  else if(a==='gren'){k.gren--;dh=ok?2:1;dg=ok?.2:.1;msg=ok?'Grenadoes burst among the sweeping arms: they recoil!':'Grenadoes burst against its hide'}
+  else if(a==='swiv'){dh=ok?1.5:.6;dg=ok?.35:.1;msg=ok?'The swivel guns blast the arm dragging her down: she rights herself':'The swivel guns bark'}
+  else{dh=ok?3.5:1.5;dg=ok?.25:.1;msg=ok?'A harpoon, straight into its eye! It shrieks':'The harpoon glances off'}
+  if(!ok&&Math.random()<.5){const n=Math.min(men-1,1+Math.floor(Math.random()*2));if(n>0){S.crew=men-n;msg+=' ('+n+' men lost)'}}
+  k.grip-=dg;toast(msg);for(let i=0;i<8;i++)sprayAdd(k.x+(Math.random()-.5)*6,k.y+(Math.random()-.5)*6,3,(Math.random()-.5)*6,(Math.random()-.5)*6,2+Math.random()*4,1.6,1);
+  if(ok)k.mvT=Math.min(k.mvT,.8);krakenHit(k,dh,1);if(k.st==='hold'&&k.grip<=0)krakenFlee(k)}
+function krakenHoard(k,n,gold){PI.gold+=gold;for(let i=0;i<n;i++)PI.tre.push({x:k.x+(Math.random()-.5)*26,y:k.y+(Math.random()-.5)*26,t:i<Math.ceil(n/3)?'jewels':i<Math.ceil(n/3)*2?'gold':LK[Math.floor(Math.random()*LK.length)],ph:Math.random()*6});SND.coin()}
+function krakenFlee(k){krakenHoard(k,2,150);krakenFree(k,'Its grip is broken! The kraken lets go and flees, shedding treasurrre from its lair: +150 gold');k.hp=Math.max(k.hp,1)}
+function krakenPanel(){const el=$('kfight');if(!el)return;const k=SEA.ref===PI&&SEA.kr.find(q=>q.tgt===S&&q.st==='hold');if(!k||!started||PI.board){el.hidden=true;return}el.hidden=false;
+  const bar=(v,c)=>`<i style="width:${Math.round(clamp(v,0,1)*100)}%;background:${c}"></i>`;
+  $('kfUs').innerHTML=`<span>Its grip</span><em>${bar(k.grip,'#c25a9a')}</em>`;$('kfThem').innerHTML=`<span>The kraken</span><em>${bar(k.hp/10,'#c0392b')}</em>`;
+  $('kfSt').textContent=KMOVE[k.mv].t+'!';$('kfCd').style.width=Math.round(clamp(k.mvT/4.5,0,1)*100)+'%';
+  for(const[a,id] of[['axe','kfAxe'],['gren','kfGren'],['swiv','kfSwiv'],['harp','kfHarp']]){const b=$(id);b.disabled=k.acd>0||(a==='gren'&&k.gren<=0)||(a==='harp'&&k.mv!=='eye'&&k.hp>3);b.classList.toggle('hint',a===KMOVE[k.mv].c&&k.acd<=0)}
+  $('kfGren').querySelector('small').textContent=k.gren+' left'}
+function krakenHit(k,n,quiet){if(k.st!=='hold'&&k.st!=='rise')return;k.hp-=n;splash(k.x,k.y,16);for(let i=0;i<24;i++)sprayAdd(k.x+(Math.random()-.5)*6,k.y+(Math.random()-.5)*6,2,(Math.random()-.5)*8,(Math.random()-.5)*8,3+Math.random()*6,2,1);SND.hit(dist(k,S));
+  if(k.hp<=0){krakenHoard(k,8,800);krakenFree(k,'The kraken is slain! Treasurrre! +800 gold, and the wrecks in its lair give up their riches');k.hp=0;shake=.6}
+  else if(!quiet){k.grip=(k.grip??1)-.1;toast('Into the kraken! It shudders and loosens its grip');if(k.st==='hold'&&k.grip<=0)krakenFlee(k)}}
+// --- 2D (top-down chart view)
+function seaLife2D(sx,sy,rt){if(!BS||SEA.ref!==PI)return;cx.save();
+  for(const w of SEA.wh){const X=sx(w.x),Y=sy(w.y);if(X<-200||X>W+200||Y<-200||Y>H+200)continue;const up=w.y3>-3,sz=PX;cx.save();cx.translate(X,Y);cx.rotate(w.h);
+    cx.globalAlpha=up?1:.22;cx.fillStyle=up?'#2e3540':'#0d2a36';const k=w.st==='breach'?Math.max(.45,Math.cos(w.pitch)):1;
+    cx.beginPath();cx.ellipse(0,0,1.7*sz,6.5*sz*k,0,0,7);cx.fill();cx.beginPath();cx.moveTo(-.5*sz,5.5*sz*k);cx.lineTo(.5*sz,5.5*sz*k);cx.lineTo(.2*sz,9*sz*k);cx.lineTo(-.2*sz,9*sz*k);cx.fill();
+    cx.beginPath();cx.moveTo(0,8.6*sz*k);cx.quadraticCurveTo(3.2*sz,9*sz*k,3*sz,10.6*sz*k);cx.quadraticCurveTo(1*sz,9.8*sz*k,0,10.2*sz*k);cx.quadraticCurveTo(-1*sz,9.8*sz*k,-3*sz,10.6*sz*k);cx.quadraticCurveTo(-3.2*sz,9*sz*k,0,8.6*sz*k);cx.fill();
+    cx.fillStyle=up?'#cfd3cf':'#0d2a36';cx.beginPath();cx.ellipse(2.4*sz,-1.5*sz*k,.5*sz,2.4*sz,-.5,0,7);cx.ellipse(-2.4*sz,-1.5*sz*k,.5*sz,2.4*sz,.5,0,7);cx.fill();cx.restore();
+    if(w.st==='breach'&&w.t/4.2>.55&&w.t/4.2<.9){const q=(w.t/4.2-.55)/.35;cx.strokeStyle=`rgba(255,255,255,${(1-q)*.8})`;cx.lineWidth=3;cx.beginPath();cx.arc(X,Y,(4+q*16)*PX,0,7);cx.stroke()}}
+  for(const d of SEA.dp)for(const m of d.m){const X=sx(m.x),Y=sy(m.y);if(X<-50||X>W+50||Y<-50||Y>H+50)continue;const up=m.y3>-.6;cx.save();cx.translate(X,Y);cx.rotate(m.h);cx.globalAlpha=up?1:.25;cx.fillStyle=up?'#6b7884':'#0d2a36';
+    cx.beginPath();cx.ellipse(0,0,.38*PX,1.25*PX,0,0,7);cx.fill();cx.beginPath();cx.moveTo(0,1*PX);cx.lineTo(.6*PX,1.7*PX);cx.lineTo(-.6*PX,1.7*PX);cx.fill();cx.restore()}
+  cx.restore()}
+function kraken2D(sx,sy,rt){if(!BS||SEA.ref!==PI)return;for(const k of SEA.kr){if(k.st==='idle'||k.st==='warn'||!k.tgt)continue;const b=k.tgt,e=k.e,L=TYPES[b.type].len;cx.save();cx.globalAlpha=Math.min(1,e*1.5);
+    const X=sx(k.x),Y=sy(k.y);cx.fillStyle='#7a2a3a';cx.beginPath();cx.ellipse(X,Y,4.2*PX,5.6*PX,b.h,0,7);cx.fill();cx.fillStyle='#e8c040';for(const s of[-1,1]){cx.beginPath();cx.arc(X+Math.cos(b.h)*s*1.8*PX,Y+Math.sin(b.h)*s*1.8*PX,.8*PX,0,7);cx.fill()}
+    cx.lineCap='round';for(let j=0;j<8;j++){const P=krakenPts(k,j,rt,10);cx.strokeStyle=j%2?'#8a3346':'#a2445a';for(let i=0;i<P.length-1;i++){const s=i/(P.length-1);if(s>e)break;cx.lineWidth=Math.max(1.5,(1.2-s*.95)*PX*1.3);cx.beginPath();cx.moveTo(sx(P[i][0]),sy(P[i][2]));cx.lineTo(sx(P[i+1][0]),sy(P[i+1][2]));cx.stroke()}}cx.restore()}}
+// one tentacle's path, from the kraken's body up and over the rail onto the deck: [x, height, y] points
+function krakenPts(k,j,rt,N){const b=k.tgt,T=TYPES[b.type],L=T.len,B=T.beam||L*.28,fx=Math.sin(b.h),fy=-Math.cos(b.h),rx=Math.cos(b.h)*k.side,ry=Math.sin(b.h)*k.side,hd=clamp(L*.1,1.6,4.5);
+  const a=(j/7-.5),bx=k.x+fx*a*7,by=k.y+fy*a*7,z=a*L*.78,acr=j%3===0?-.35:j%3===1?.1:.45,dx=b.x+fx*z-rx*B*acr,dy=b.y+fy*z-ry*B*acr,mx=(bx+dx)/2+rx*2,my=(by+dy)/2+ry*2,mh=hd+5+Math.sin(j*1.7)*2,out=[];
+  for(let i=0;i<=N;i++){const s=i/N,u=1-s,w=Math.sin(rt*2.6+j*1.3+s*5)*.9*s*(1-s*.4),px=u*u*bx+2*u*s*mx+s*s*dx+fx*w,py=u*u*by+2*u*s*my+s*s*dy+fy*w,ph=u*u*(-1.5)+2*u*s*mh+s*s*(hd+.4)+(s>.85?-(s-.85)*8:0);out.push([px,ph,py])}return out}
+// --- 3D
+function seaMesh(kind){const g=new THREE.Group();
+  if(kind==='whale'){const dk=M('#2b3139',{roughness:.55}),lt=M('#c8ccc8',{roughness:.6});
+    const body=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),dk);body.scale.set(1.65,1.45,5.6);g.add(body);
+    const belly=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),lt);belly.scale.set(1.35,1.05,4.9);belly.position.set(0,-.55,-.5);g.add(belly);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),dk);head.scale.set(1.35,.95,2.4);head.position.set(0,.05,-4.4);g.add(head);
+    const stock=new THREE.Mesh(new THREE.CylinderGeometry(.35,1.25,4.6,14),dk);stock.rotation.x=Math.PI/2;stock.position.z=7.3;stock.scale.x=.8;g.add(stock);
+    const fs=new THREE.Shape();fs.moveTo(0,-.3);fs.quadraticCurveTo(1.6,-.6,3.1,.9);fs.quadraticCurveTo(1.5,.55,.25,1.15);fs.lineTo(-.25,1.15);fs.quadraticCurveTo(-1.5,.55,-3.1,.9);fs.quadraticCurveTo(-1.6,-.6,0,-.3);
+    const fl=new THREE.Mesh(new THREE.ExtrudeGeometry(fs,{depth:.16,bevelEnabled:false}),dk);fl.rotation.x=Math.PI/2;fl.position.set(0,.08,9.2);g.add(fl);g.userData.fl=fl;
+    for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(4.4,.18,1),lt);p.position.set(s*2.9,-.75,-2.3);p.rotation.set(0,s*-.45,s*-.38);g.add(p)}
+    const dor=new THREE.Mesh(new THREE.ConeGeometry(.35,.8,8),dk);dor.position.set(0,1.45,3.2);dor.rotation.x=.6;g.add(dor);
+    for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),M('#101010'));e.position.set(s*1.2,-.2,-3.6);g.add(e)}}
+  else if(kind==='dolphin'){const dk=M('#5d6975',{roughness:.35,metalness:.1}),lt=M('#d6dbde',{roughness:.4});
+    const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),dk);body.scale.set(.3,.32,1.05);g.add(body);
+    const belly=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),lt);belly.scale.set(.25,.22,.9);belly.position.set(0,-.12,-.05);g.add(belly);
+    const beak=new THREE.Mesh(new THREE.ConeGeometry(.08,.42,8),dk);beak.rotation.x=-Math.PI/2;beak.position.set(0,-.06,-1.15);g.add(beak);
+    const ds=new THREE.Shape();ds.moveTo(0,0);ds.quadraticCurveTo(.05,.32,.28,.42);ds.quadraticCurveTo(.22,.2,.42,0);ds.lineTo(0,0);
+    const dor=new THREE.Mesh(new THREE.ExtrudeGeometry(ds,{depth:.04,bevelEnabled:false}),dk);dor.rotation.y=-Math.PI/2;dor.position.set(.02,.26,-.15);g.add(dor);
+    const st=new THREE.Mesh(new THREE.CylinderGeometry(.06,.2,.7,8),dk);st.rotation.x=Math.PI/2;st.position.z=1.2;g.add(st);
+    const ts=new THREE.Shape();ts.moveTo(0,-.05);ts.quadraticCurveTo(.25,-.1,.42,.18);ts.quadraticCurveTo(.2,.1,0,.2);ts.quadraticCurveTo(-.2,.1,-.42,.18);ts.quadraticCurveTo(-.25,-.1,0,-.05);
+    const fl=new THREE.Mesh(new THREE.ExtrudeGeometry(ts,{depth:.03,bevelEnabled:false}),dk);fl.rotation.x=Math.PI/2;fl.position.set(0,.02,1.5);g.add(fl)}
+  else{const sk=M('#7a2a3a',{roughness:.45}),sk2=M('#a24a5c',{roughness:.5});
+    const mantle=new THREE.Mesh(new THREE.SphereGeometry(1,22,16),sk);mantle.scale.set(3.6,5.2,3.9);mantle.position.y=2.6;mantle.rotation.x=-.35;g.add(mantle);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),sk2);head.scale.set(3.4,2.2,3.2);g.add(head);
+    for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.75,14,10),M('#e8c040',{emissive:0x6a4a00,roughness:.2}));e.position.set(s*1.9,.6,-2.4);g.add(e);const p=new THREE.Mesh(new THREE.BoxGeometry(.18,.9,.2),M('#111'));p.position.set(s*2.05,.6,-3.1);g.add(p)}
+    const segG=new THREE.CylinderGeometry(1,1,1,7,1),T=[];for(let j=0;j<8;j++){const S2=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(segG,j%2?sk:sk2);m.frustumCulled=false;S2.push(m);g.add(m)}T.push(S2)}g.userData.T=T}
+  return g}
+const _v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0);
+function updSea3(rt){const t3=T3;if(!BS||!PI||SEA.ref!==PI||!t3.pirG)return;
+  if(SEA.o3!==t3.pirG){SEA.o3=t3.pirG;for(const w of SEA.wh)w.o3=null;for(const d of SEA.dp)for(const m of d.m)m.o3=null;for(const k of SEA.kr)k.o3=null;t3.krG=null}
+  const place=(o,x,y,yy,h,p,r)=>{o.position.set(x,yy,y);o.rotation.set(p,-h,r,'YXZ')};
+  for(const w of SEA.wh){if(!w.o3){w.o3=seaMesh('whale');t3.pirG.add(w.o3)}const vis=w.y3>-5.5&&dist(w,S)<600;w.o3.visible=vis;if(!vis)continue;const wv=waveAt(t3.WV,w.x,w.y,rt);place(w.o3,w.x,w.y,wv+w.y3,w.h,w.pitch,w.roll);
+    if(w.o3.userData.fl)w.o3.userData.fl.rotation.x=Math.PI/2+(w.st==='dive'&&w.fl?.9:Math.sin(rt*1.4)*.12)}
+  for(const d of SEA.dp)for(const m of d.m){if(!m.o3){m.o3=seaMesh('dolphin');t3.pirG.add(m.o3)}const vis=m.y3>-1.1&&dist(m,S)<450;m.o3.visible=vis;if(!vis)continue;place(m.o3,m.x,m.y,waveAt(t3.WV,m.x,m.y,rt)+m.y3,m.h,m.pitch,0)}
+  for(const k of SEA.kr){const on=k.st==='rise'||k.st==='hold'||k.st==='sink';if(!k.o3){if(!on)continue;k.o3=seaMesh('kraken');t3.pirG.add(k.o3)}k.o3.visible=on&&!!k.tgt;if(!k.o3.visible)continue;
+    const b=k.tgt,wv=waveAt(t3.WV,k.x,k.y,rt);const body=k.o3.children,yb=wv-6+k.e*6.2+Math.sin(rt*1.3)*.3;for(let i=0;i<6;i++){const c=body[i];if(!c.userData.p0)c.userData.p0=c.position.clone()}
+    // the body faces the ship
+    const ang=Math.atan2(b.x-k.x,-(b.y-k.y));for(let i=0;i<6;i++){const c=body[i],p0=c.userData.p0,ca=Math.cos(-ang),sa=Math.sin(-ang);c.position.set(k.x+p0.x*ca+p0.z*sa,yb+p0.y,k.y-p0.x*sa+p0.z*ca);if(c.userData.r0===undefined)c.userData.r0=c.rotation.x;c.rotation.set(c.userData.r0,-ang,0,'YXZ')}
+    const T=k.o3.userData.T;for(let j=0;j<8;j++){const P=krakenPts(k,j,rt,14),S2=T[j];for(let i=0;i<14;i++){const m=S2[i],s=i/14;if(s>=k.e){m.visible=false;continue}m.visible=true;const a=P[i],c=P[i+1];_v1.set(a[0],a[1],a[2]);_v2.set(c[0],c[1],c[2]);const len=_v1.distanceTo(_v2),r=.85*(1-s*.85)+.08;
+        m.position.set((a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2);m.scale.set(r,len*1.08,r);_v2.sub(_v1).normalize();m.quaternion.setFromUnitVectors(_up,_v2)}}}}
+(function(){const d=document.createElement('div');d.id='kfight';d.hidden=true;d.innerHTML='<div id="kfT">KRAKEN!</div><div class="mlb" id="kfUs"></div><div class="mlb" id="kfThem"></div><div id="kfSt"></div><div class="mlcd"><i id="kfCd"></i></div><div class="mlbtn"><button id="kfAxe">1 · Axes<small>cut the coils</small></button><button id="kfGren">2 · Grenadoes<small>3 left</small></button><button id="kfSwiv">3 · Swivel guns<small>when it drags her</small></button><button id="kfHarp">4 · Harpoon<small>when the eye opens</small></button></div>';
+  $('melee').after(d);for(const[a,id] of[['axe','kfAxe'],['gren','kfGren'],['swiv','kfSwiv'],['harp','kfHarp']])$(id).onclick=()=>krakenTac(a);
+  addEventListener('keydown',e=>{if($('kfight').hidden)return;const a={'1':'axe','2':'gren','3':'swiv','4':'harp'}[e.key];if(a){e.preventDefault();e.stopPropagation();krakenTac(a)}},true);
+  })();
+/* ===== Raiding a navy harbour: a running fight ashore, fought with four orders like boarding ===== */
+const RSTANCE={wall:{t:'Musketeers line the harbour wall',c:'gren'},sally:{t:'The garrison sallies out along the quay',c:'pist'},gate:{t:'They are holding the fort gate',c:'rush'}};
+const RTACT={pist:{n:'Musket volley',k:.09,m:.12},gren:{n:'Grenadoes',k:.11,m:.17},rush:{n:'Storm the gate',k:.14,m:.19,cost:.05}};
+function raidStart(p,gar,dead){const men=crewOf(S),m0=Math.max(6,Math.round(men*.85));PI.raid={p,gar,dead,m:m0,m0,e:Math.max(6,gar),e0:Math.max(6,gar),mm:1,em:clamp(1-.12*dead,.5,1),cd:1.2,gren:3,st:'wall',stT:3.5,T:0,fx:0,hard:p.naval?.7:1,D:Math.max(1.1,(p.naval?1.8:1.4)-.3*dead)};
+  SND.crunch();shake=.4;toast('Your raiders storm ashore at '+p.name+'! Answer the garrison with the right order (1-4)')}
+function raidTac(a){const B=PI&&PI.raid;if(!B||B.cd>0)return;
+  if(a==='capt'){if(B.em>.5){toast('The commandant is behind his redoubt: break the garrison\'s nerve first');return}B.cd=3;const ch=.25+.6*(1-B.em);
+    if(Math.random()<ch){B.em=0;B.capt=1;toast('You seize the commandant! He hands over his sword and the keys to the treasury');SND.clang();SND.cheer()}else{B.mm-=.22;B.m-=B.m0*.07;toast('The commandant\'s guard throws you back! Your men falter');SND.clang();SND.hit(0)}return}
+  if(a==='gren'&&B.gren<=0){toast('No grenadoes left');return}
+  const T=RTACT[a],good=RSTANCE[B.st].c===a;B.cd=2.6;if(a==='gren')B.gren--;
+  const k=(good?T.k:T.k*.35)*B.e*(.7+.6*Math.min(1.6,B.m/Math.max(1,B.e*B.D)));B.e-=k;B.em-=(good?T.m:T.m*.3)*B.hard;if(T.cost)B.m-=B.m*T.cost;if(!good){B.m-=B.m*.06;B.mm-=.07}
+  toast((good?'✔ ':'✘ ')+T.n+(good?': '+Math.round(k)+' of the garrison down!':': it barely tells, and the garrison hits back'));if(good){B.st=Object.keys(RSTANCE)[Math.floor(Math.random()*3)];B.stT=3+Math.random()*2}
+  const p=B.p;for(let i=0;i<(a==='gren'?4:a==='pist'?10:3);i++){const x=p.qx1+(Math.random()-.5)*30,y=p.qy1+(Math.random()-.5)*30;flashes.push({x,y,z:3+Math.random()*2,a:-Math.random()*.2,l:a==='gren'?.25:.08});if(a==='gren')gunSmoke.push({x,y,z:3,vx:0,vy:0,r:1.6,a:0,l:4})}a==='rush'?SND.clang():SND.guns(80,a==='gren'?3:6)}
+function raidTick(rd){const B=PI.raid;if(!B)return;const p=B.p;
+  if(S.sunk||!inBasin(p,S.x,S.y)&&Math.hypot(S.x-p.x,S.y-p.y)>220){PI.raid=null;p.raidCd=Wd.t+45;toast('You sailed off and left your raiders ashore! The raid on '+p.name+' collapses');S.crew=Math.max(8,crewOf(S)-Math.round(B.m));return}
+  B.T+=rd;B.cd=Math.max(0,B.cd-rd);B.stT-=rd;if(B.stT<=0){B.st=Object.keys(RSTANCE)[Math.floor(Math.random()*3)];B.stT=3.5+Math.random()*2.5}
+  if(B.T>1.2){const ex=Math.min(1.8,B.m/Math.max(1,B.e*B.D)),dE=B.e*.032*ex*rd,dM=B.m*.033*(1/ex)*1.2*rd;B.e-=dE;B.m-=dM;B.em-=dE/B.e0*1.2*B.hard;B.mm-=dM/B.m0*1.3}
+  B.fx-=rd;if(B.fx<=0){B.fx=.1+Math.random()*.25;const x=p.qx1+(Math.random()-.5)*34,y=p.qy1+(Math.random()-.5)*34;flashes.push({x,y,z:3+Math.random()*2,a:0,l:.07});if(Math.random()<.4)gunSmoke.push({x,y,z:3.5,vx:0,vy:0,r:.8,a:0,l:3});if(Math.random()<.3)SND.guns(160,1)}
+  const won=B.em<=0||B.e<=B.e0*.15,lost=B.mm<=0||B.m<=B.m0*.25;if(!won&&!lost)return;PI.raid=null;$('rfight').hidden=true;raidEnd(p,won,Math.round(B.m0-Math.max(0,B.m)),B.gar,B.dead)}
+function raidPanel(){const el=$('rfight'),B=PI&&PI.raid;if(!B||!started){el.hidden=true;return}el.hidden=false;
+  const bar=(v,c)=>`<i style="width:${Math.round(clamp(v,0,1)*100)}%;background:${c}"></i>`;
+  $('rfT').textContent='Raiding '+B.p.name;$('rfUs').innerHTML=`<span>Your raiders <b>${Math.max(0,Math.round(B.m))}</b></span><em>${bar(B.mm,'#d9a441')}</em>`;$('rfThem').innerHTML=`<span>The garrison <b>${Math.max(0,Math.round(B.e))}</b></span><em>${bar(B.em,'#c0392b')}</em>`;
+  $('rfSt').textContent=RSTANCE[B.st].t+'!';for(const[a,id] of[['pist','rfPist'],['gren','rfGren'],['rush','rfRush'],['capt','rfCapt']]){const b=$(id);b.disabled=B.cd>0||(a==='gren'&&B.gren<=0)||(a==='capt'&&B.em>.5);b.classList.toggle('hint',a===RSTANCE[B.st].c&&B.cd<=0)}
+  $('rfGren').querySelector('small').textContent=B.gren+' left';$('rfCd').style.width=(B.cd>0?Math.round(B.cd/2.6*100):0)+'%'}
+(function(){const d=document.createElement('div');d.id='rfight';d.hidden=true;d.innerHTML='<div id="rfT"></div><div class="mlb" id="rfUs"></div><div class="mlb" id="rfThem"></div><div id="rfSt"></div><div class="mlcd"><i id="rfCd"></i></div><div class="mlbtn"><button id="rfPist">1 · Muskets<small>break a sally</small></button><button id="rfGren">2 · Grenadoes<small>3 left</small></button><button id="rfRush">3 · Storm the gate<small>when they hold it</small></button><button id="rfCapt">4 · Commandant<small>when they waver</small></button></div>';
+  $('melee').after(d);for(const[a,id] of[['pist','rfPist'],['gren','rfGren'],['rush','rfRush'],['capt','rfCapt']])$(id).onclick=()=>raidTac(a);
+  addEventListener('keydown',e=>{if($('rfight').hidden)return;const a={'1':'pist','2':'gren','3':'rush','4':'capt'}[e.key];if(a){e.preventDefault();e.stopPropagation();raidTac(a)}},true)})();
 /* ===== Safe havens: pirate ports where you dock, repair, bank your gold and manage your fleet (Broadside) ===== */
 // Each map has one or two havens: village islands flying the black flag, with a long quay, a battery that fires on the navy,
 // and stone harbour walls in the manner of Lyme Regis's Cobb: a long curved arm that wraps round from one side with a
@@ -4241,15 +4424,14 @@ function portTryRaid(){const p=PORTUI.raid;if(!p||!PI||!S||S.sunk)return false;
   if(PI.board){toast('Not while your crew are fighting');return true}
   if(S.u>6.5){toast('Too fast to land a raiding party: slow to under 6 knots');return true}
   if(Wd.t<(p.raidCd||0)){toast('Your men are still regrouping after the last assault');return true}
-  const dead=p.forts.filter(f=>f.dead).length,gar=Math.round(p.garrison*(1-.35*dead)),men=crewOf(S),odds=clamp(men/(men+gar)*(1+.25*dead),.05,.95),win=Math.random()<odds;
-  SND.cheer&&SND.cheer();shake=.5;
-  if(win){const lost=Math.round(gar*(.2+Math.random()*.2));S.crew=Math.max(10,men-lost);const gold=Math.round(1400+Math.random()*900+300*dead);PI.gold+=gold;SND.coin&&SND.coin();
+  const dead=p.forts.filter(f=>f.dead).length,gar=Math.round(p.garrison*(1-.25*dead)),men=crewOf(S);if(PI.raid){toast('Your raiders are already ashore: give them their orders (1-4)');return true}raidStart(p,gar,dead);return true}
+function raidEnd(p,win,lost,gar,dead){const men=crewOf(S);SND.cheer&&SND.cheer();shake=.5;
+  if(win){S.crew=Math.max(10,men-lost);const gold=Math.round(1400+Math.random()*900+300*dead);PI.gold+=gold;SND.coin&&SND.coin();
     let took=0,sold=0;for(let i=0;i<p.cutters;i++){if(fleetOf().length<FLEET_CAP){navalCutter(p,i);took++}else{PI.gold+=180;sold++}}
     for(const f of p.forts){if(!f.dead){f.dead=true;PI.fortsDown++}}for(let i=0;i<5;i++)PI.tre.push({x:p.qx1+(Math.random()-.5)*30,y:p.qy1+(Math.random()-.5)*30,t:i%2?'gold':'jewels',got:false});
     portFreed(p);toast('The raid on '+p.name+' succeeds! '+gold+' gold from the treasury'+(took?', '+took+' cutter'+(took>1?'s':'')+' commandeered':'')+(sold?', '+sold+' sold for 180 gold':'')+'. Her harbour is yours now.')}
-  else{const lost=Math.round(men*(.25+Math.random()*.15));S.crew=Math.max(8,men-lost);p.raidCd=Wd.t+45;p.garrison=Math.round(p.garrison*.85);
-    toast('Repulsed! The garrison of '+p.name+' ('+gar+' men) throws your raiders back: '+lost+' lost. Silence her batteries first')}
-  return true}
+  else{S.crew=Math.max(8,men-lost);p.raidCd=Wd.t+45;p.garrison=Math.round(p.garrison*.85);
+    toast('Repulsed! The garrison of '+p.name+' ('+gar+' men) throws your raiders back: '+lost+' lost. Silence her batteries first')}}
 function navalCutter(p,i){const a=p.anc[i%p.anc.length],t=mkBoat(createBoat(a.x,a.y,p.h,1,'cutter'),['Swallow','Sparrowhawk','Kite','Merlin'][(p.i+i)%4],'#ffcf3a',true,.85,140+i+p.i*4);
   t.navy=false;t.fleet=true;t.pirate=true;t.hpMax=(TYPES.cutter.hp||2)+1;t.hp=t.hpMax;t.dmg=0;t.cdP=t.cdS=Wd.t+12;t.crew=Math.round(crewMax(t)*.6);t.sheet=.4;boats=boats.concat([t]);
   if(p.cut3&&p.cut3[i])p.cut3[i].visible=false}
