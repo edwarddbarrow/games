@@ -44,7 +44,7 @@ header .btns{display:flex;gap:8px;align-items:center}
   <button id="menuBtn" aria-expanded="false">☰ Menu</button>
   <h1>Windward</h1>
   <p>Read the gusts, play the shifts, respect the rules.</p>
-  <div class="btns"><span id="modeTag">Fleet race</span><button id="viewTop">View: Chase</button><button id="restartTop">↻ Restart</button><button id="pauseTop">Pause</button></div>
+  <div class="btns"><span id="modeTag">Fleet race</span><button id="viewTop">View: Chase</button><span class="zoomer"><button id="zOutTop" aria-label="Zoom out">−</button><button id="zInTop" aria-label="Zoom in">+</button></span><button id="restartTop">↻ Restart</button><button id="pauseTop">Pause</button></div>
 </header>
 
 <style>
@@ -57,6 +57,8 @@ header .btns{display:flex;gap:8px;align-items:center}
 #stats .big{font-size:42px;font-weight:800;line-height:1}
 #stats .big small{font-size:16px;font-weight:600;opacity:.8}
 #mini{display:none}
+.zoomer{display:inline-flex;gap:0}.zoomer button{min-width:40px;padding-left:0;padding-right:0;font-size:20px;line-height:1}.zoomer button:first-child{border-radius:10px 0 0 10px}.zoomer button:last-child{border-radius:0 10px 10px 0;margin-left:-1px}
+#fabZ{display:none;position:absolute;top:calc(162px + var(--st));left:calc(6px + var(--sl));flex-direction:column;z-index:3;border-radius:12px;overflow:hidden;background:var(--hud)}#fabZ button{width:46px;height:42px;padding:0;background:none;color:#fff;border:0;font-size:24px;line-height:1}#fabZ button+button{border-top:1px solid rgba(255,255,255,.18)}
 #fab3{display:none;position:absolute;top:calc(110px + var(--st));left:calc(6px + var(--sl));width:46px;height:46px;padding:0;place-items:center;background:var(--hud);color:#fff;border:0;border-radius:12px;z-index:3}
 #fab2{display:none;position:absolute;top:calc(58px + var(--st));left:calc(6px + var(--sl));width:46px;height:46px;padding:0;place-items:center;font-size:22px;background:var(--hud);color:#fff;border:0;border-radius:12px;z-index:3}
 #stats dl{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin:6px 0 0}
@@ -96,7 +98,7 @@ header .btns{display:flex;gap:8px;align-items:center}
 @media (hover:none),(max-width:700px),(max-height:500px){#touch{display:flex}#hint{display:none}#pen{bottom:calc(170px + var(--sb))}#board{top:auto;right:auto;left:12px;bottom:calc(104px + var(--sb))}}
 /* phones: slim top strip, small compass, collapsible leaderboard */
 @media (max-width:700px),(max-height:500px){
-  #fab,#fab2,#fab3{display:grid}
+  #fab,#fab2,#fab3{display:grid}#fabZ{display:flex}.zoomer{display:none}
   #stats{top:calc(6px + var(--st));left:calc(58px + var(--sl));right:calc(6px + var(--sr));width:auto;padding:5px 10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"big mini timer" "big trim timer" "lbl lbl lbl";gap:0 10px;align-items:center;font-size:13px;cursor:pointer}
   #stats .big{grid-area:big;font-size:30px}#stats .big small{font-size:13px}
   #mini{display:block;grid-area:mini;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
@@ -127,7 +129,7 @@ header .btns{display:flex;gap:8px;align-items:center}
   <canvas id="sea" class="full"></canvas>
   <button id="fab" aria-label="Menu">☰</button>
   <button id="fab2" aria-label="Restart race">↻</button>
-  <button id="fab3" aria-label="Change view"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <div id="fabZ"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button></div><button id="fab3" aria-label="Change view"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
   <div class="hud" id="stats">
     <div class="big"><span id="spd">0.0</span> <small>kn</small></div>
     <div id="mini">-</div>
@@ -1152,7 +1154,7 @@ function committee(x,y){const L=11*PX,B=4*PX;cx.save();cx.translate(x,y);cx.rota
   cx.fillStyle='#e9eef0';cx.strokeStyle='#33424a';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(B/2,0);cx.quadraticCurveTo(B,L*.2,B,L*.4);cx.lineTo(B,L);cx.lineTo(0,L);cx.lineTo(0,L*.4);cx.quadraticCurveTo(0,L*.2,B/2,0);cx.fill();cx.stroke();
   cx.fillStyle='#9fb1ba';cx.fillRect(B*.2,L*.35,B*.6,L*.35);cx.fillStyle='#ff7a1a';cx.fillRect(B*.45,L*.25,B*.35,B*.25);cx.restore()}
 function render(rt){
-  PX=PXb*(WAR[S.type]?clamp(14/TYPES[S.type].len,.42,1):S.type==='dinghy'?1.25:S.type==='waszp'?1.45:S.type==='opti'?1.8:BIG2D[S.type]?clamp(16/Math.max(TYPES[S.type].len,TYPES[S.type].beam*1.4),.4,1):1);   // top-down zoom suits the boat's size
+  PX=PXb/CAMZ*(WAR[S.type]?clamp(14/TYPES[S.type].len,.42,1):S.type==='dinghy'?1.25:S.type==='waszp'?1.45:S.type==='opti'?1.8:BIG2D[S.type]?clamp(16/Math.max(TYPES[S.type].len,TYPES[S.type].beam*1.4),.4,1):1);   // top-down zoom suits the boat's size
   const rdt=Math.min(.1,rt-lastRt);lastRt=rt;
   cam.x+=(S.x+S.vx*2.5-cam.x)*.06;cam.y+=(S.y+S.vy*2.5-cam.y)*.06;
   const sh=shake?(Math.random()-.5)*10/PX:0,cX=cam.x+sh,cY=cam.y+sh;
@@ -2475,10 +2477,10 @@ function buildCourse3(){const g=T3.courseG;g.traverse(m=>{if(m.geometry&&m!==g)m
 /* --- camera --- */
 const CAMS={opti:.45,jclass:3.5,maxi:2.5,tri:2.6,waszp:.55,yacht:1,dinghy:.7,cat:1.05,ship:3.2,ac:1.7,cutter:1.3,sloop:2.3,ghost:2.8},HELM={opti:[0,.95,.75],jclass:[0,3.5,12.4],maxi:[0,3.7,9.6],tri:[0,4.2,6.2],waszp:[0,1.5,.9],yacht:[0,3,4.4],dinghy:[0,1.7,1.9],cat:[0,2.2,3.4],ship:[0,10,15],ac:[0,1.95,6.6],cutter:[0,3.4,5.6],sloop:[0,5.4,11.2],ghost:[0,10,15]},HSIDE={opti:.35,jclass:1.4,maxi:2.2,tri:1.1,waszp:1.05,yacht:1.9,dinghy:1.75,cat:2.6,ship:6.5,ac:1.55,cutter:1.5,sloop:2.9,ghost:6.5};
 function camUpdate(rt,dt){const c=T3.cam,b=S,k=CAMS[b.type]||1,vw=S.attract&&menuOpen()?'orbit':view;if(camYaw===null){camYaw=b.h;camSide=b.bs>=0?-1:1}const wsd=b.bs>=0?-1:1;camSide+=(wsd-camSide)*Math.min(1,dt*1.6);camYaw+=wrap(b.h-camYaw)*Math.min(1,dt*1.8);
-  if(vw==='helm'){c.fov=72;const o=T3.boatObj.get(b);if(o){o.grp.updateMatrixWorld();const hp=HELM[b.type]||HELM.yacht,p=V3(...hp);p.x+=camSide*(HSIDE[b.type]||HSIDE.yacht);o.inner.localToWorld(p);c.position.copy(p);
+  if(vw==='helm'){c.fov=clamp(72*Math.sqrt(CAMZ),30,100);const o=T3.boatObj.get(b);if(o){o.grp.updateMatrixWorld();const hp=HELM[b.type]||HELM.yacht,p=V3(...hp);p.x+=camSide*(HSIDE[b.type]||HSIDE.yacht);o.inner.localToWorld(p);c.position.copy(p);
     const tg=V3(Math.sin(dYaw)*30*k,hp[1]-1.4-dH*8,-Math.cos(dYaw)*30*k);o.inner.localToWorld(tg);c.lookAt(tg)}}
   else{c.fov=vw==='high'?50:58;let yaw=camYaw+dYaw,dist=22*k,ht=6.5*k;if(vw==='high'){dist=58*k;ht=36*k}else if(vw==='orbit'){yaw=rt*.07+dYaw;dist=30*k;ht=8*k}
-    const pk=PHONE()?(innerHeight>innerWidth?2:1.3):1,pz=vw==='high'?1+(pk-1)*.35:pk;dist*=pz;ht*=pz;if(pk>1.5)c.fov+=6;
+    const pk=PHONE()?(innerHeight>innerWidth?2:1.3):1,pz=vw==='high'?1+(pk-1)*.35:pk;dist*=pz;ht*=pz;if(!(S.attract&&menuOpen())){dist*=CAMZ;ht*=CAMZ}if(pk>1.5)c.fov+=6;
     ht=Math.max(1.8,ht*(1+dH));const fx=Math.sin(yaw),fz=-Math.cos(yaw),cxp=b.x-fx*dist,czp=b.y-fz*dist;
     c.position.set(cxp,Math.max(ht,waveAt(T3.WV,cxp,czp,rt)+1.2),czp);let lx=b.x+fx*(vw==='orbit'?0:9*k*pz*(pk>1.5?1.6:1)),lz=b.y+fz*(vw==='orbit'?0:9*k*pz*(pk>1.5?1.6:1));
     if(b.attract&&menuOpen()&&innerWidth>1000&&!document.body.classList.contains('peek')){const dx=b.x-cxp,dz=b.y-czp,dl=Math.hypot(dx,dz)||1,off=dl*.42;lx+=dz/dl*off;lz-=dx/dl*off}c.lookAt(lx,2.2*k,lz)}
@@ -2867,6 +2869,11 @@ function setView(v){if(v!=='top'&&!init3D()){toast('3D view needs WebGL, which t
 for(const b of document.querySelectorAll('#viewSeg button'))b.onclick=()=>{setView(b.dataset.v);if(SMALL.matches)setPanel(false)};
 const VORDER=['chase','high','orbit','helm','top'];const cycleView=()=>{setView(VORDER[(VORDER.indexOf(view)+1)%VORDER.length]);toast('View: '+VIEWS[view])};
 $('viewTop').onclick=$('fab3').onclick=cycleView;
+// zoom: camera distance in 3D views, field of view at the helm, scale in top-down
+let CAMZ=(()=>{try{return clamp(+localStorage.getItem('ww_zoom')||1,.35,3)}catch(e){return 1}})();
+function zoomBy(k){CAMZ=clamp(CAMZ*k,.35,3);try{localStorage.setItem('ww_zoom',CAMZ)}catch(e){}toast('Zoom '+Math.round(100/CAMZ)+'%')}
+$('zInTop').onclick=$('zIn').onclick=()=>zoomBy(1/1.25);$('zOutTop').onclick=$('zOut').onclick=()=>zoomBy(1.25);
+addEventListener('keydown',e=>{if(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='='||e.key==='+'){zoomBy(1/1.25)}else if(e.key==='-'||e.key==='_'){zoomBy(1.25)}});
 addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!/INPUT|SELECT/.test(e.target.tagName))cycleView()});
 setView(view);
 function setBoat(t,silent){O.boat=t;try{localStorage.setItem(BKEY,t)}catch(e){}for(const b of document.querySelectorAll('#boatSeg button'))b.classList.toggle('on',b.dataset.b===t)}
