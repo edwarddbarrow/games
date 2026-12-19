@@ -408,7 +408,7 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 </style>
 <style id="portStyle">
 .portcard{max-width:520px}#ptT .ptflag{display:inline-block;width:28px;height:18px;margin-right:10px;vertical-align:middle;border-radius:2px;background:#111 radial-gradient(circle at 50% 42%,#f2efe6 0 3.4px,transparent 3.8px)}
-#ptTabs{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px}#ptL h3{margin:14px 0 2px;font-size:16px}
+#ptTabs{display:grid;grid-template-columns:repeat(4,1fr);margin-top:8px}#ptTabs button{padding-left:4px;padding-right:4px;min-width:0;font-size:min(15px,3.8vw)}#ptL h3{margin:14px 0 2px;font-size:16px}
 #ptL .ptf{padding:10px 12px;border-radius:10px;background:rgba(127,127,127,.12)}#ptL .ptf>b{display:block;font-size:17px}#ptL .ptf>span{display:block;font-size:13px;opacity:.8;margin:2px 0 6px}
 #ptL .ptf .row{gap:6px;flex-wrap:wrap}#ptL .ptf .row button{min-height:38px;padding:6px 10px;font-size:14px;display:inline-flex;flex-direction:row}
 #portCall{position:absolute;top:calc(118px + var(--st));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:min(560px,calc(100% - 24px));padding:8px 10px 8px 14px;border-radius:12px;background:rgba(14,12,10,.86);color:#ffe7a8;font:600 14px/1.3 Georgia,serif;z-index:5;box-shadow:0 0 0 1.5px #d9a441}
@@ -547,7 +547,7 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 <div class="ov" id="prize" hidden><div class="card"><h2 id="przT">Prize taken</h2><p id="przD"></p><div class="prz"><button class="solid" id="przJoin"><b>1 · Join your fleet</b><span id="przJoinS"></span></button><button id="przRep"><b>2 · Repair and recruit</b><span id="przRepS"></span></button><button id="przLoot"><b>3 · Plunder and scuttle</b><span id="przLootS"></span></button></div></div></div>
 <div class="ov" id="refit" hidden><div class="card"><h2>The shipwright's cove</h2><p id="rfD"></p><div class="prz" id="rfL"></div><div class="row" style="margin-top:12px"><button class="solid" id="rfGo">Set sail for the next squadron</button></div></div></div>
 <div class="ov" id="port" hidden><div class="card portcard" role="dialog" aria-label="Safe haven"><h2 id="ptT"></h2><p id="ptD"></p>
-<div class="seg" id="ptTabs"><button data-t="yard" class="on">Shipwright</button><button data-t="fleet">Fleet</button><button data-t="bank">Bank</button></div>
+<div class="seg" id="ptTabs"><button data-t="yard" class="on">Shipwright</button><button data-t="fleet">Fleet</button><button data-t="bank">Bank</button><button data-t="tav">Tavern</button></div>
 <div class="prz" id="ptL"></div><div class="row" style="margin-top:12px"><button class="solid" id="ptGo">Cast off</button></div></div></div>
 <div class="hud" id="portCall" hidden><span></span><button id="pcGo">Sail on</button></div>
 <div class="ov" id="mpov" hidden><div class="card mpcard" id="mpC" role="dialog" aria-label="Play online"></div></div>
@@ -1215,8 +1215,8 @@ function render(rt){
   for(const g of gunSmoke){const k=1-g.a/g.l;cx.fillStyle=g.dark?`rgba(50,46,42,${(k*.6).toFixed(3)})`:`rgba(232,232,226,${(k*.75).toFixed(3)})`;cx.beginPath();cx.arc(sx(g.x),sy(g.y),g.r*PX,0,7);cx.fill()}
   for(const sh of shots){cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.arc(sx(sh.x)+sh.z*PX*.3,sy(sh.y)+sh.z*PX*.4,PX*.35,0,7);cx.fill();cx.fillStyle='#111';cx.beginPath();cx.arc(sx(sh.x),sy(sh.y),Math.max(1.5,PX*.4),0,7);cx.fill()}
   cx.font='700 12px "Barlow Semi Condensed",sans-serif';cx.textAlign='center';
-  for(const b of boats){if(b===S&&mode!=='fleet')continue;if(mode==='pirate'&&dist(b,S)>420)continue;if(b.sunk&&(b.sinkT||0)>6)continue;const X=sx(b.x),Y=sy(b.y)-(TYPES[b.type].len*.5+2)*PX,tx=(course&&!b.sunk?(R.rank.indexOf(b)+1)+' ':'')+(b.rival?'☠ ':b.fleet?'★ ':b.struck?'⚐ ':b.legend?'♛ ':b.navy?'⚔ ':'')+b.name+(b.sunk?' SUNK':(b.navy||b.fleet)?' '+'■'.repeat(Math.max(0,b.hp)):b.pen?' PEN':b.ocs?' OCS':''),w=cx.measureText(tx).width+(b===S?10:22);
-    cx.fillStyle=b===S?'rgba(255,91,69,.9)':b.struck?'rgba(120,120,120,.9)':b.rival?'rgba(96,40,140,.92)':b.navy?'rgba(150,28,24,.9)':b.fleet?'rgba(150,108,16,.92)':'rgba(4,24,33,.7)';cx.beginPath();cx.roundRect(X-w/2,Y-9,w,17,8);cx.fill();if(b!==S){cx.fillStyle=b.color;cx.beginPath();cx.arc(X-w/2+9,Y,4.5,0,7);cx.fill()}cx.fillStyle='#fff';cx.fillText(tx,X+(b===S?0:6),Y+4)}
+  for(const b of boats){if(b===S&&mode!=='fleet')continue;if(mode==='pirate'&&dist(b,S)>420)continue;if(b.sunk&&(b.sinkT||0)>6)continue;const X=sx(b.x),Y=sy(b.y)-(TYPES[b.type].len*.5+2)*PX,tx=(course&&!b.sunk?(R.rank.indexOf(b)+1)+' ':'')+(b.rival?'☠ ':b.ally?'⚑ ':b.fleet?'★ ':b.struck?'⚐ ':b.galleon?'♛ ':b.merchant?'⚖ ':b.legend?'♛ ':b.navy?'⚔ ':'')+b.name+(b.sunk?' SUNK':(b.navy||b.fleet)?' '+'■'.repeat(Math.max(0,b.hp)):b.pen?' PEN':b.ocs?' OCS':''),w=cx.measureText(tx).width+(b===S?10:22);
+    cx.fillStyle=b===S?'rgba(255,91,69,.9)':b.struck?'rgba(120,120,120,.9)':b.rival?'rgba(96,40,140,.92)':b.ally?'rgba(20,110,120,.92)':b.galleon?'rgba(150,112,20,.94)':b.merchant?'rgba(120,86,36,.92)':b.navy?'rgba(150,28,24,.9)':b.fleet?'rgba(150,108,16,.92)':'rgba(4,24,33,.7)';cx.beginPath();cx.roundRect(X-w/2,Y-9,w,17,8);cx.fill();if(b!==S){cx.fillStyle=b.color;cx.beginPath();cx.arc(X-w/2+9,Y,4.5,0,7);cx.fill()}cx.fillStyle='#fff';cx.fillText(tx,X+(b===S?0:6),Y+4)}
   if(mode==='pirate')portLabels(cx,(x,y)=>({x:sx(x),y:sy(y)-PX*14,on:true}));
   if(O.vec){const bx=sx(S.x),by=sy(S.y),k=7,tw=S.tws;
     const Wx=-Math.sin(S.wf)*tw*k,Wy=Math.cos(S.wf)*tw*k,Vx=S.vx/KT*k,Vy=S.vy/KT*k;
@@ -1396,9 +1396,9 @@ function hud(){lessonHud();
    $('stunBtn').style.display=$('tStun').style.display=$('chaseBtn').style.display=$('tChase').style.display=pp?'':'none';if(pp){const rc=(S.cdC||0)-Wd.t;$('chaseBtn').textContent=rc>0?'Bow chasers reloading… '+Math.ceil(rc/C.timeScale)+' s':'Fire bow chasers (R)';$('tChase').innerHTML=rc>0?'Bow<br>'+Math.ceil(rc/C.timeScale)+' s':'Bow<br>guns';$('chaseBtn').classList.toggle('on',rc<=0);$('tChase').classList.toggle('on',rc<=0)}}
   {const pb=mode==='pirate'&&WAR[S.type]&&!!PI,bb=$('boardBtn'),tb=$('tBoard'),fb=$('fleetBtn'),tf=$('tFleet'),nf=pb?fleetOf().length:0;bb.style.display=tb.style.display=pb?'':'none';fb.style.display=tf.style.display=nf?'':'none';{const cb=$('cmdBtn'),tc=$('tCmd'),nx=nf?nextCmd():null;cb.style.display=tc.style.display=nx?'':'none';if(nx)cb.textContent='Take command of '+nx.name+' (N)'}
    if(pb){const B=PI.board,t=B?null:boardTarget(),ok=!!t&&relKn(t,S)<=5,cd=PI.boardCd-Wd.t;bb.classList.toggle('on',!!B||ok);tb.classList.toggle('on',!!B||ok);
-     const dk=!B&&PORTUI.near,rk=!B&&!dk&&PORTUI.raid;if(dk||rk){const ok=S.u<6.5;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
-     bb.textContent=B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
-     tb.innerHTML=B?'Melee':dk?'Dock':rk?'Raid':'Board';
+     const dk=!B&&PORTUI.near,rk=!B&&!dk&&PORTUI.raid,gk=!B&&!dk&&!rk&&digNear();if(dk||rk||gk){const ok=S.u<6.5;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
+     bb.textContent=B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':gk?(PI.dig?'Digging… '+Math.round(PI.dig.t/6*100)+'%':'Dig for treasure (B)'):cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
+     tb.innerHTML=B?'Melee':dk?'Dock':rk?'Raid':gk?'Dig':'Board';
      if(nf){fb.textContent='Fleet of '+nf+': '+(PI.order==='attack'?'engage at will':'follow me')+' (F)';tf.innerHTML='Fleet<br>'+(PI.order==='attack'?'attack':'follow')}}}
   if(WAR[S.type]){const rp=(S.cdP||0)-Wd.t,rs=(S.cdS||0)-Wd.t,sec=r=>Math.ceil(r/C.timeScale)+' s';
     kb.classList.toggle('on',rp<=0);tk.classList.toggle('on',rp<=0);sb.classList.toggle('on',rs<=0);ts.classList.toggle('on',rs<=0);
@@ -2778,6 +2778,7 @@ function lootMesh(t){const g=new THREE.Group(),wood=M('#7a5230',{roughness:.8});
   else if(t.t==='jewels'){m=new THREE.Mesh(new THREE.BoxGeometry(1.4,1,1.4),wood);g.add(m);const j=new THREE.Mesh(new THREE.OctahedronGeometry(.6),M('#b040ff',{emissive:0x5a00a0,roughness:.1,metalness:.3}));j.position.y=1.1;g.add(j);g.userData.spin=j}
   else if(t.t==='rum'){m=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,1.4,14),wood);m.rotation.z=Math.PI/2;g.add(m)}
   else if(t.t==='silk'){for(let k=0;k<3;k++){const r=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,1.8,10),M(['#ff5f8a','#5fd0ff','#ffd23f'][k]));r.rotation.z=Math.PI/2;r.position.set(0,.3,(k-1)*.62);g.add(r)}}
+  else if(t.t==='map'){m=new THREE.Mesh(new THREE.CylinderGeometry(.32,.36,1.3,12),new THREE.MeshStandardMaterial({color:0x3f7a4a,transparent:true,opacity:.75,roughness:.1,metalness:.1}));m.rotation.z=1.2;g.add(m);const nk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,.4,10),M('#3f7a4a'));nk.position.set(-.75,.27,0);nk.rotation.z=1.2;g.add(nk);const ck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.2,8),M('#a07a4a'));ck.position.set(-.97,.36,0);ck.rotation.z=1.2;g.add(ck);const pp=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.9,8),M('#efe2c0'));pp.rotation.z=1.2;g.add(pp)}
   else{m=new THREE.Mesh(new THREE.SphereGeometry(.75,12,10),M('#c89a5a',{roughness:1}));m.scale.y=.8;g.add(m)}
   const glow=new THREE.Mesh(new THREE.TorusGeometry(2.4,.12,6,32),new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:.7,fog:false}));glow.rotation.x=Math.PI/2;glow.position.y=.2;g.add(glow);g.userData.glow=glow;return g}
 function buildPirate3(){const t3=T3;if(t3.pirG){t3.sc.remove(t3.pirG);const keep=ISLG?new Set(Object.values(ISLG)):new Set();t3.pirG.traverse(o=>{if(o.geometry&&!keep.has(o.geometry))o.geometry.dispose()})}t3.pirRef=PI;t3.pirG=null;t3.lootObj=new Map();if(!PI)return;
@@ -2789,7 +2790,7 @@ function updPirate3(rt){const t3=T3;if(t3.pirRef!==PI)buildPirate3();ISLU.uTime.
   for(const t of PI.tre){let o=t3.lootObj.get(t);if(t.got){if(o){t3.pirG.remove(o);t3.lootObj.delete(t)}continue}
     if(!o){o=lootMesh(t);t3.lootObj.set(t,o);t3.pirG.add(o)}const h=waveAt(t3.WV,t.x,t.y,rt);o.position.set(t.x,h+.1,t.y);o.rotation.set(Math.sin(rt*1.3+t.ph)*.15,rt*.3+t.ph,Math.cos(rt*1.1+t.ph)*.15);
     if(o.userData.spin)o.userData.spin.rotation.y=rt*2;o.userData.glow.scale.setScalar(1+.15*Math.sin(rt*4+t.ph))}
-  portAnim3(rt);updSea3(rt);
+  portAnim3(rt);updSea3(rt);treasure3(rt);
   for(const f of PI.forts){const u=f.o3&&f.o3.userData;if(!u)continue;
     if(f.dead&&!u.ruined){u.ruined=true;u.upper.visible=false;u.fl.visible=false;u.base.scale.y=.62;u.base.material=u.base.material.clone();u.base.material.color.setHex(0x6e665c)}
     if(!u.ruined){const P=u.fl.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,Math.sin(rt*5-x*2+f.a)*.16*x/3.2)}P.needsUpdate=true}}}
@@ -2876,8 +2877,8 @@ function overlay3D(rt){
   cx.font='700 12px "Barlow Semi Condensed",sans-serif';cx.textAlign='center';
   const fogK=clamp(1-(envP.vis-30)/400,0,1);
   for(const b of boats){if(b===S&&(mode!=='fleet'||view==='helm'||b.attract))continue;if(b.sunk&&(b.sinkT||0)>9)continue;if(fogK>.3&&dist(b,S)>envP.vis)continue;const TT=TYPES[b.type],p=proj(b.x,TT.mast+(TT.len>20?8:3),b.y);if(!p.on)continue;
-    const tx=(course&&mode==='fleet'&&!b.sunk?(R.rank.indexOf(b)+1)+' ':'')+(b.rival?'☠ ':b.fleet?'★ ':b.struck?'⚐ ':b.legend?'♛ ':b.navy?'⚔ ':'')+b.name+(b.sunk?' SUNK':(b.navy||b.fleet)?' '+'■'.repeat(Math.max(0,b.hp)):b.pen?' PEN':b.ocs?' OCS':''),w=cx.measureText(tx).width+(b===S?10:22);
-    cx.fillStyle=b===S?'rgba(255,91,69,.9)':b.struck?'rgba(120,120,120,.9)':b.rival?'rgba(96,40,140,.92)':b.navy?'rgba(150,28,24,.9)':b.fleet?'rgba(150,108,16,.92)':'rgba(4,24,33,.7)';cx.beginPath();cx.roundRect(p.x-w/2,p.y-9,w,17,8);cx.fill();if(b!==S){cx.fillStyle=b.color;cx.beginPath();cx.arc(p.x-w/2+9,p.y,4.5,0,7);cx.fill()}cx.fillStyle='#fff';cx.fillText(tx,p.x+(b===S?0:6),p.y+4)}
+    const tx=(course&&mode==='fleet'&&!b.sunk?(R.rank.indexOf(b)+1)+' ':'')+(b.rival?'☠ ':b.ally?'⚑ ':b.fleet?'★ ':b.struck?'⚐ ':b.galleon?'♛ ':b.merchant?'⚖ ':b.legend?'♛ ':b.navy?'⚔ ':'')+b.name+(b.sunk?' SUNK':(b.navy||b.fleet)?' '+'■'.repeat(Math.max(0,b.hp)):b.pen?' PEN':b.ocs?' OCS':''),w=cx.measureText(tx).width+(b===S?10:22);
+    cx.fillStyle=b===S?'rgba(255,91,69,.9)':b.struck?'rgba(120,120,120,.9)':b.rival?'rgba(96,40,140,.92)':b.ally?'rgba(20,110,120,.92)':b.galleon?'rgba(150,112,20,.94)':b.merchant?'rgba(120,86,36,.92)':b.navy?'rgba(150,28,24,.9)':b.fleet?'rgba(150,108,16,.92)':'rgba(4,24,33,.7)';cx.beginPath();cx.roundRect(p.x-w/2,p.y-9,w,17,8);cx.fill();if(b!==S){cx.fillStyle=b.color;cx.beginPath();cx.arc(p.x-w/2+9,p.y,4.5,0,7);cx.fill()}cx.fillStyle='#fff';cx.fillText(tx,p.x+(b===S?0:6),p.y+4)}
   if(mode==='pirate')portLabels(cx,(x,y,h)=>proj(x,h,y));
   if(O.puff){cx.font='600 12px "Barlow Semi Condensed",sans-serif';for(const p of [...Wd.puffs,...Wd.cells]){if(p.e<.1)continue;const q=proj(p.x,2,p.y);if(!q.on||q.x<0||q.x>W||q.y<0||q.y>H)continue;
     cx.fillStyle=p.type==='fog'?'#fff':p.s>0?'#ffd23f':'#b4e6ff';cx.fillText(p.type==='fog'?'fog':p.type==='squall'?'squall +'+Math.round(p.s*p.e*100)+'%':(p.s>0?'+':'')+Math.round(p.s*p.e*100)+'%',q.x,q.y)}}
@@ -2959,7 +2960,7 @@ function fireSide(sh,side){if(mode==='pirate'&&PI&&!sh.net&&(sh===S||sh.fleet)){
   const inArc=o=>{const dx=o.x-sh.x,dy=o.y-sh.y,al=dx*fx+dy*fy,lat=dx*rx+dy*ry,d=Math.hypot(dx,dy);return lat>5&&lat<rng&&Math.abs(al)<L*.5+lat*.35?{d,lat}:null};
   const hits=[];if(own||sh.net)return hits;
   if(mode==='pirate'){
-    const mine=sh===S||sh.fleet,foes=(mine?boats.filter(o=>o!==S&&o.navy&&!o.struck&&!o.sunk&&!(o.sinkIn>0)):[S,...boats.filter(o=>(o.fleet||o.rival)&&!o.sunk)]).filter(o=>!o.safe);
+    const mine=sh===S||sh.fleet,foes=(mine?boats.filter(o=>o!==S&&o.navy&&!o.struck&&!o.sunk&&!(o.sinkIn>0)):[S,...boats.filter(o=>(o.fleet||o.rival||o.ally)&&!o.sunk)]).filter(o=>!o.safe);
     for(const o of foes){const g=inArc(o);if(g&&Math.random()<(sh===S?1.05-g.d/210+(am==='chain'?.1:0):sh.fleet?.85-g.d/230:.75-g.d/240)*rk*gf*clamp(TYPES[o.type].len/32,.45,1.15)){hits.push(o===S?'you':o.name);fxq.push({t:g.d/105+.2,f:()=>shipHit(o,sh,am)})}}
     if(mine&&am==='round')for(const f of PI.forts){if(f.dead||f.friend)continue;const g=inArc(f);if(g&&Math.random()<(1.05-g.d/220)*rk*gf){hits.push('the fort');fxq.push({t:g.d/105+.2,f:()=>fortHit(f)})}}
   }else if(mode==='fleet'&&sh===S&&!MP.on){for(const o of boats){if(o===S||o.sunk||o.sinkIn>0||o.fin!==null)continue;const g=inArc(o);if(g&&Math.random()<rk+.2){if(am==='chain'){o.rigK=.5;o.spinOn=false;hits.push(o.name+' (dismasted)')}else{o.sinkIn=g.lat/105+.3;hits.push(o.name)}}}}
@@ -2972,8 +2973,9 @@ function shipHit0(o,by,am){if(o.safe&&mode==='pirate'&&am!=='reef'&&am!=='fire')
   if(PI&&am!=='fire'&&am!=='reef'){const cm=crewMax(o);o.crew=Math.max(0,crewOf(o)-Math.round(cm*(o===S?.03:.05)))}
   (o.holes=o.holes||[]).push({z:(Math.random()-.5)*TYPES.ship.len*.7,sd:sdh,y:Math.random()<.5?2.4:3.9});o.dmgSd=sdh;
   if(o===S){S.hull=Math.max(0,S.hull-8*(rake?1.6:1)*armorK()*100/(TYPES[S.type].hull||100));if(am!=='fire')S.leak=(S.leak||0)+.0032*(rake?1.6:1)*armorK();if(S.hull<40&&!S.dmast&&Math.random()<.5){S.dmast=1;S.rigK=.72;dismast(S,-sdh);toast('Your mainmast is shot away! She is slower now')}if(rake)toast('Raked from end to end!');shake=.5;toast(S.hull>0?'Hit! Hull at '+Math.round(S.hull)+'%':'Your ship is going down!');hullCheck();return}
-  o.hp-=rake&&am!=='chain'?2:1;if(rake&&by===S)toast('Raking fire! Double damage down her length');o.dmg=clamp(1-o.hp/(o.hpMax||2),0,1);if(o.hp<=0&&!o.sunk){o.sunk=true;o.sinkT=0;if(PI.board&&PI.board.t===o)PI.board=null;if(o.fleet){PI.lost++;toast('Your '+o.name+' is going down! Her cargo is adrift')}else{PI.sunk++;toast(o.name+' is sinking! Her cargo is adrift')}
-    for(let i=0;i<3;i++)PI.tre.push({x:o.x+(Math.random()-.5)*30,y:o.y+(Math.random()-.5)*30,t:LK[Math.floor(Math.random()*LK.length)],ph:Math.random()*6})}
+  o.hp-=rake&&am!=='chain'?2:1;if(rake&&by===S)toast('Raking fire! Double damage down her length');o.dmg=clamp(1-o.hp/(o.hpMax||2),0,1);if(o.hp<=0&&!o.sunk){o.sunk=true;o.sinkT=0;if(PI.board&&PI.board.t===o)PI.board=null;if(o.fleet){PI.lost++;toast('Your '+o.name+' is going down! Her cargo is adrift')}else{if(o.merchant)PI.merch=(PI.merch||0)+1;else PI.sunk++;toast(o.name+' is sinking! Her cargo is adrift')}
+    if(o.merchant&&Math.random()<(o.galleon?1:.4))PI.tre.push({x:o.x+(Math.random()-.5)*20,y:o.y+(Math.random()-.5)*20,t:'map',ph:Math.random()*6});
+    for(let i=0;i<(o.galleon?9:o.merchant?5:3);i++)PI.tre.push({x:o.x+(Math.random()-.5)*30,y:o.y+(Math.random()-.5)*30,t:LK[Math.floor(Math.random()*LK.length)],ph:Math.random()*6})}
   else if(o.hp>0)toast(o.name+' hit!')}
 function fortHit(f){if(f.dead)return;f.hp--;SND.hit(dist(f,S));gunSmoke.push({x:f.x,y:f.y,z:8,vx:0,vy:0,r:4,a:0,l:7});
   if(f.hp<=0){f.dead=true;PI.fortsDown++;toast('Fort destroyed! Treasure is floating off the dock');for(let i=0;i<4;i++)PI.tre.push({x:f.dx+(Math.random()-.5)*26,y:f.dy+(Math.random()-.5)*26,t:i?LK[Math.floor(Math.random()*LK.length)]:'jewels',ph:Math.random()*6})}
@@ -2988,8 +2990,8 @@ function avoidIslands(b,tgtH,wfP,TT){const need=draftOf(b)+1.2,L=TT.len*.5;
   if(clear(tgtH))return tgtH;for(let k=1;k<=11;k++)for(const s2 of[1,-1]){const h=tgtH+s2*k*15*D;if(Math.abs(wrap(wfP-h))<(TT.up-4)*D)continue;if(clear(h))return h}
   // boxed in: claw off the way she came rather than drive on to the shoal
   const back=b.h+Math.PI;for(let k=0;k<=6;k++)for(const s2 of[1,-1]){const h=back+s2*k*20*D;if(Math.abs(wrap(wfP-h))<(TT.up-4)*D)continue;if(clear(h))return h}return tgtH}
-function pirAI(b,rd){if(b.fleet)return fleetAI(b,rd);if(b.heldBy){b.sheet=Math.max(0,b.sheet-rd*.5);return{rudder:0}}if(b.tutT){b.sheet=Math.min(1,(b.sheet||0)+rd*.2);return{rudder:0}}const TT=TYPES[b.type],sk=b.skill,wfP=b.wf,upA=(TT.up+4)*D;if(b.sunk||!S)return{rudder:0};if(b.struck){b.sheet=Math.min(1,b.sheet+rd*.3);return{rudder:0}}if(PI&&PI.board&&PI.board.t===b)return{rudder:0};
-  let T0=S,dP=S.sunk||S.safe?1e9:dist(b,S);for(const f of boats)if((f.fleet||f.rival)&&!f.sunk&&!f.safe){const d=dist(b,f);if(d<dP){dP=d;T0=f}}let wp;
+function pirAI(b,rd){if(b.fleet)return fleetAI(b,rd);if(b.merchant)return merchAI(b,rd);if(b.heldBy){b.sheet=Math.max(0,b.sheet-rd*.5);return{rudder:0}}if(b.tutT){b.sheet=Math.min(1,(b.sheet||0)+rd*.2);return{rudder:0}}const TT=TYPES[b.type],sk=b.skill,wfP=b.wf,upA=(TT.up+4)*D;if(b.sunk||!S)return{rudder:0};if(b.struck){b.sheet=Math.min(1,b.sheet+rd*.3);return{rudder:0}}if(PI&&PI.board&&PI.board.t===b)return{rudder:0};
+  let T0=S,dP=S.sunk||S.safe?1e9:dist(b,S);for(const f of boats)if((f.fleet||f.rival||f.ally)&&!f.sunk&&!f.safe){const d=dist(b,f);if(d<dP){dP=d;T0=f}}let wp;
   // a warship picks a course and holds it: close the range, then lie beam-on and trade broadsides. It re-plans only every half-minute or
   // so, or when the target has slipped well off the beam, so it doesn't jink about and you can get alongside to board.
   if(dP<320){const bt=Math.atan2(T0.x-b.x,-(T0.y-b.y)),off=Math.abs(Math.abs(wrap(bt-b.h))-Math.PI/2),ok=h=>Math.abs(wrap(wfP-h))>upA;
@@ -3018,7 +3020,7 @@ function pirAI(b,rd){if(b.fleet)return fleetAI(b,rd);if(b.heldBy){b.sheet=Math.m
     if(lat>10&&Math.abs(al)<lat*.45+12){b[k]=Wd.t+42+(1-sk)*20;fireSide(b,sd)}}
   if(dP<270&&(b.cdC||0)<Wd.t&&!b.tutT){const fx=Math.sin(b.h),fy=-Math.cos(b.h),dx=T0.x-b.x,dy=T0.y-b.y,al=dx*fx+dy*fy,lat=Math.abs(dx*Math.cos(b.h)+dy*Math.sin(b.h));if(al>25&&lat<al*.3+8){b.cdC=Wd.t+15+(1-sk)*10;npcChase(b,T0)}}
   return{rudder:clamp(err/(14*D),-1,1)*(.45+.3*sk)}}
-function pirateTick(rd,dt){if(!PI||PI.over)return;portTick(rd,dt);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);seaTick(rd);raidTick(rd);raidPanel();if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
+function pirateTick(rd,dt){if(!PI||PI.over)return;portTick(rd,dt);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);seaTick(rd);raidTick(rd);raidPanel();merchTick(rd);digTick(rd);if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
   {const bt=PI.board?null:boardTarget();if(bt&&bt!==PI.hintT){PI.hintT=bt;toast('Alongside '+bt.name+': press B (or Board) to send your boarders over')}if(!bt&&PI.hintT&&dist(PI.hintT,S)>BOARD_R+20)PI.hintT=null}
   for(const q of fxq)q.t-=rd;const due=fxq.filter(q=>q.t<=0);fxq=fxq.filter(q=>q.t>0);due.forEach(q=>q.f());
   // running aground
@@ -3027,12 +3029,13 @@ function pirateTick(rd,dt){if(!PI||PI.over)return;portTick(rd,dt);groundTick(rd)
       if(pen>0){b.x+=nx*(pen+.3);b.y+=ny*(pen+.3);b.u*=.5;if(b===S&&Wd.t>(S.agCd||0)){S.agCd=Wd.t+12;S.hull=Math.max(0,S.hull-6);toast('Aground! Hull at '+Math.round(S.hull)+'%');shake=.4;if(S.hull<=0&&!S.sunk){S.sunk=true;S.sinkT=0;lootLoss(S);fxq.push({t:4,f:()=>pirateOver(false)})}}}}}
   // treasure pickup
   for(const t of PI.tre){if(t.got)continue;const fx=Math.sin(S.h),fy=-Math.cos(S.h),al=clamp((t.x-S.x)*fx+(t.y-S.y)*fy,-18,18),d=Math.hypot(S.x+fx*al-t.x,S.y+fy*al-t.y);
+    if(d<9&&!S.sunk&&t.t==='map'){t.got=true;mpGot(t);mapPiece('A message in a bottle');continue}
     if(d<9&&!S.sunk){t.got=true;mpGot(t);SND.coin();PI.gold+=t.v||LOOT[t.t].v;if(t.t==='rum'){S.hull=Math.min(100,S.hull+15);S.leak=(S.leak||0)*.5}toast('+'+(t.v||LOOT[t.t].v)+' · '+LOOT[t.t].n+' hauled aboard'+(t.t==='rum'?' (the crew patch the hull: '+Math.round(S.hull)+'%)':''));}}
   // forts fire at you when you sail within range
   for(const f of PI.forts){if(f.dead||PI.tut)continue;if(f.friend){portBattery(f,dt);continue}let tg=S,d=S.sunk||S.safe?1e9:dist(f,S);for(const b of boats)if(b.fleet&&!b.sunk&&!b.safe){const e=dist(f,b);if(e<d){d=e;tg=b}}f.cd-=dt;if(d<230&&f.cd<=0){f.cd=22+Math.random()*8;
     const a=Math.atan2(tg.y-f.y,tg.x-f.x);for(let i=0;i<4;i++){shots.push({x:f.x,y:f.y,z:10,vx:Math.cos(a+(Math.random()-.5)*.1)*105,vy:Math.sin(a+(Math.random()-.5)*.1)*105,vz:4+Math.random()*3});gunSmoke.push({x:f.x,y:f.y,z:10,vx:0,vy:0,r:2,a:0,l:5})}flashes.push({x:f.x,y:f.y,z:10,a:0,l:.2});SND.guns(d,4);
     if(Math.random()<.9-d/300)fxq.push({t:d/105+.2,f:()=>shipHit(tg,f)})}}
-  const left=PI.tre.filter(t=>!t.got).length+PI.forts.filter(f=>!f.dead&&!f.friend).length+boats.filter(b=>b.navy&&!b.sunk).length;   // captured ships no longer count as navy
+  const left=PI.tre.filter(t=>!t.got).length+PI.forts.filter(f=>!f.dead&&!f.friend).length+boats.filter(b=>b.navy&&!b.merchant&&!b.escort&&!b.sunk).length;   // captured ships no longer count as navy
   if(!PI.voy&&!PI.tut&&!BATTLE&&!left&&!S.sunk)pirateOver(true)}
 function pirateOver(won){if(PI.over)return;if(BATTLE&&MP.on){if(!won)mpRespawn();return}$('retry').hidden=true;$('again').textContent='Sail again (new islands)';PI.over=true;started=false;R.state='done';PI.best=Math.max(PI.best,PI.gold+(PI.bank||0));
   if(VSAVE){Object.assign(C,VSAVE);VSAVE=null}$('finT').textContent=won?(PI.voy?'Master of the Spanish Main!':'The seas are yours!'):'Sunk with all hands';
@@ -3132,7 +3135,7 @@ function duelEnd(won){DU.on=false;$('duel').hidden=true;const B=PI&&PI.board;if(
 function melReplan(B){if(MEL.B!==B)return;const N=MEL.figs.length;for(const f of MEL.figs){const r=()=>B.p+.04+Math.random()*(.94-B.p);if(!f.nDead)f.dN=B.win?r():(f.i<1?r():9);if(!f.pDead)f.dP=B.win?(f.i===N-1?r():9):(f.i<N-1?r():9)}}
 addEventListener('keydown',e=>{if(DU.on){const m={ArrowUp:'hi',KeyW:'hi',ArrowDown:'lo',KeyS:'lo',ArrowRight:'lu',KeyD:'lu',Space:'lu',Enter:'lu'}[e.code];if(m||e.code==='ArrowLeft'||e.code==='KeyA'){e.preventDefault();e.stopImmediatePropagation();if(m&&!e.repeat)duelIn(m)}return}
   if(PI&&PI.prize){const m={Digit1:'join',Digit2:'rep',Digit3:'loot',Numpad1:'join',Numpad2:'rep',Numpad3:'loot'}[e.code];if(m){e.preventDefault();e.stopImmediatePropagation();if(m!=='join'||!$('przJoin').disabled)capture(PI.prize,m)}}},true);
-const prizeVal=t=>({cutter:150,sloop:300,ship:550,ghost:450}[t.type]||200)*(t.legend?3:1);
+const prizeVal=t=>t.merchant?({cutter:450,sloop:750,ship:2600}[t.type]||500):({cutter:150,sloop:300,ship:550,ghost:450}[t.type]||200)*(t.legend?3:1);
 function togglePump(){if(!S||!WAR[S.type]||mode!=='pirate'||!started)return;S.pump=!S.pump;toast(S.pump?'All hands to the pumps! They fight fires and the leaks, but the guns reload slower':'Pumps secured: the gun crews are back at their guns')}
 function damageTick(rd){if(!S)return;
   // the hold floods through shot holes; the pumps (P) gain on it and fight fires, at the cost of slower reloading
@@ -3192,14 +3195,14 @@ function spawnWave(n){const V=PI.voy,W=WAVES[n];V.wave=n;V.state='fight';V.sig=0
 function voyTick(rd){const V=PI.voy;if(!V)return;const h0=V.hour;V.hour=Math.min(23.5,V.hour+rd*(V.hour<6.2||V.hour>20.5?.06:.033));
   if(h0<12&&V.hour>=12&&V.state==='fight')toast('Noon: the sun is high');else if(h0<19.2&&V.hour>=19.2&&V.state==='fight')toast('The sun is going down. Finish them before dark, or fight on by lantern light');
   if(V.state==='calm'&&Wd.t>V.next){spawnWave(V.wave+1);return}
-  if(V.state!=='fight')return;const alive=boats.filter(b=>b.navy&&!b.sunk&&!b.struck);
+  if(V.state!=='fight')return;const alive=boats.filter(b=>b.navy&&!b.merchant&&!b.escort&&!b.sunk&&!b.struck);
   if(!V.sig&&alive.some(b=>dist(b,S)<380)){V.sig=1;toast('The commodore hoists his signal: engage the enemy!');SND.horn(.6,330)}
   if(!alive.length&&!PI.board&&!PI.prize&&!S.sunk){V.state='won';SND.fanfare();
     if(V.wave>=5){toast('The Leviathan is beaten! The Spanish Main is yours');fxq.push({t:3,f:()=>pirateOver(true)})}
     else{toast('Squadron '+V.wave+' beaten!'+(boats.some(b=>b.struck&&b.navy&&!b.sunk)?' Take your prizes, then':'')+' Make for a safe haven to repair and refit');fxq.push({t:boats.some(b=>b.struck&&b.navy&&!b.sunk)?25:5,f:portCall})}}}
 // struck colours and running away: a beaten navy ship gives up, or tries to
 function navyMorale(rd){PI.mcd=(PI.mcd||0)-rd;if(PI.mcd>0)return;PI.mcd=3;
-  for(const b of boats){if(!b.navy||b.net||b.sunk||b.struck||b.legend||b.tutT)continue;const cm=crewMax(b),c=crewOf(b);let ours=0;for(const f of[S,...fleetOf()])if(!f.sunk&&dist(f,b)<320)ours++;
+  for(const b of boats){if(!b.navy||b.merchant||b.net||b.sunk||b.struck||b.legend||b.tutT)continue;const cm=crewMax(b),c=crewOf(b);let ours=0;for(const f of[S,...fleetOf()])if(!f.sunk&&dist(f,b)<320)ours++;
     if((b.hp<=1&&(c<cm*.45||ours>=2)&&Math.random()<.5)||c<cm*.15){b.struck=true;b.sheet=1;toast(b.name+' strikes her colours! Come alongside and take her as a prize');SND.horn(.5,220)}
     else if(b.hp<=1&&!b.flee&&Math.random()<.5){b.flee=1;toast(b.name+' is badly hurt and running for it!')}}}
 function openRefit(){if(!PI||PI.over||!PI.voy)return;if(PI.board||PI.prize){fxq.push({t:4,f:openRefit});return}HOLD=true;AIM.sd=0;S.pump=false;$('refit').hidden=false;refitDraw()}
@@ -3361,7 +3364,7 @@ const fleetOf=()=>boats.filter(b=>b.fleet&&!b.sunk);
 const relKn=(a,b)=>Math.hypot(a.vx-b.vx,a.vy-b.vy)/KT;
 function nearestNavy(from){let best=null,bd=1e9;for(const b of boats){if(!b.navy||b.sunk||b.rival||b.heldBy)continue;const d=dist(b,from);if(d<bd){bd=d;best=b}}return best}
 function boardTarget(){if(mode!=='pirate'||!PI||!S||S.sunk||!WAR[S.type])return null;const n=nearestNavy(S);return n&&dist(n,S)<BOARD_R?n:null}
-function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;if(portTryDock())return;if(portTryRaid())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
+function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;if(portTryDock())return;if(portTryRaid())return;if(digTry())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
   if(Wd.t<PI.boardCd){toast('Your crew are regrouping… '+Math.ceil((PI.boardCd-Wd.t)/C.timeScale)+' s');return}
   const t=boardTarget();if(!t){const n=nearestNavy(S);toast(n?'Get alongside '+n.name+' to board her: within '+BOARD_R+' m (she is '+Math.round(dist(n,S))+' m off)':'No navy ships left to board');return}
   const rv=relKn(t,S);if(rv>6){toast('Match her speed to board: you are '+rv.toFixed(1)+' kn apart (need under 6)');return}
@@ -3412,7 +3415,7 @@ function capture(t,ch){if(!t)return;
     $('przJoin').disabled=fl>=FLEET_CAP;$('przJoinS').textContent=fl>=FLEET_CAP?'Your fleet is full ('+FLEET_CAP+' ships)':'A prize crew sails her under your flag (+100 gold)';
     $('przRepS').textContent='Strip her timber to patch your hull (+'+Math.max(0,Math.min(60,100-Math.round(S.hull)))+'%), pump dry, sign on '+Math.max(0,Math.min(surv,crewMax(S)-crewOf(S)))+' of her men, then scuttle her (+100 gold)';
     $('przLootS').textContent='Empty her hold for '+prizeVal(t)+' gold, then send her to the bottom';$('prize').hidden=false;SND.cheer();setTimeout(()=>{if(!$('przJoin').disabled)$('przJoin').focus()},60);return}
-  $('prize').hidden=true;HOLD=false;PI.prize=null;PI.captured++;SND.coin();melClear();mpPrize(t,ch);
+  $('prize').hidden=true;HOLD=false;PI.prize=null;if(t.merchant)PI.merch=(PI.merch||0)+1;else PI.captured++;SND.coin();if(Math.random()<(t.galleon?1:t.merchant?.5:.25))fxq.push({t:1.5,f:()=>mapPiece('In her captain\u2019s cabin')});melClear();mpPrize(t,ch);
   if(ch==='join'){t.navy=false;t.fleet=true;t.pirate=true;t.struck=false;t.hpMax=(TYPES[t.type].hp||2)+1+(t.legend?3:0);t.hp=t.hpMax;t.dmg=0;t.fire=0;t.rigK=Math.max(t.rigK||1,.85);t.color='#ffcf3a';t.name=t.name.replace(/^HMS /,'');t.wp=null;t.cdP=t.cdS=Wd.t+12;t.skill=Math.max(t.skill,.8);t.crew=Math.max(Math.round(crewMax(t)*.35),crewOf(t));
     PI.gold+=100;SND.horn(.9,262);toast(t.name+' hoists your flag and joins your fleet ('+fleetOf().length+' ship'+(fleetOf().length>1?'s':'')+')');if(T3)rebuild3(t);return}
   if(ch==='rep'){const n=Math.max(0,Math.min(crewOf(t),crewMax(S)-crewOf(S)));S.hull=Math.min(100,S.hull+60);S.flood=0;S.leak=0;S.fire=0;S.crew=crewOf(S)+n;PI.gold+=100;toast('Her timber patches your hull ('+Math.round(S.hull)+'%) and '+n+' of her men sign your articles. She is scuttled')}
@@ -3457,7 +3460,7 @@ function fleetAI(b,rd){const TT=TYPES[b.type],sk=Math.max(.75,b.skill),wfP=b.wf,
       wp={x:sx0+fx*30,y:sy0+fy*30};if(off<28)hold=S.h;
       if(ahead>6)sheetT=clamp(sheetT+.25+ahead/60,0,1);   // ahead of station: ease the sheets and fall back
     }}
-  for(const t of PI.tre){if(t.got)continue;if(dist(t,b)<11){t.got=true;mpGot(t);PI.gold+=t.v||LOOT[t.t].v;SND.coin();toast(b.name+' hauled in '+LOOT[t.t].n+': +'+(t.v||LOOT[t.t].v)+' gold');if(t.t==='rum')b.hp=Math.min(3,b.hp+1)}}
+  for(const t of PI.tre){if(t.got)continue;if(dist(t,b)<11&&t.t==='map'){t.got=true;mpGot(t);mapPiece(b.name+' fished a bottle out of the sea');continue}if(dist(t,b)<11){t.got=true;mpGot(t);PI.gold+=t.v||LOOT[t.t].v;SND.coin();toast(b.name+' hauled in '+LOOT[t.t].n+': +'+(t.v||LOOT[t.t].v)+' gold');if(t.t==='rum')b.hp=Math.min(3,b.hp+1)}}
   let tgtH=hold!==null&&Math.abs(wrap(wfP-hold))>(TT.up+6)*D?hold:avoidIslands(b,nav(b,harbourRoute(b,wp),wfP,upA,sk),wfP,TT);
   if(dist(b,S)<32&&!PI.board){const away=Math.atan2(b.x-S.x,-(b.y-S.y));tgtH=avoidIslands(b,away,wfP,TT)}   // never crowd the flagship
   b.sheet=clamp(b.sheet+clamp(sheetT-b.sheet,-.45*rd,.45*rd),0,1);
@@ -3504,7 +3507,7 @@ function drawPirate2D(sx,sy,rt){if(!PI)return;reefs2D(sx,sy,rt);
     if(I.r>60){path(.2,0);cx.fillStyle='#7b7468';cx.fill()}
     for(let i=0;i<I.palms;i++){const th=I.seed+i*2.4,rr=islR(I,th)*(.55+.2*Math.sin(i*1.7)),px=X+Math.cos(th)*rr*PX,py=Y+Math.sin(th)*rr*PX;cx.strokeStyle='#2f5a22';cx.lineWidth=Math.max(1.5,PX*.5);cx.beginPath();
       for(let j=0;j<5;j++){const a=j*1.26+i;cx.moveTo(px,py);cx.lineTo(px+Math.cos(a)*PX*3,py+Math.sin(a)*PX*3)}cx.stroke()}}
-  port2D(cx,sx,sy);seaLife2D(sx,sy,rt);
+  port2D(cx,sx,sy);seaLife2D(sx,sy,rt);treasure2D(sx,sy,rt);
   for(const f of PI.forts){const X=sx(f.x),Y=sy(f.y);cx.save();cx.translate(X,Y);cx.rotate(f.a);
     cx.fillStyle='#7a5a38';cx.fillRect(PX*4,-PX*2,PX*24,PX*4);cx.fillStyle=f.dead?'#3a3532':'#9a958c';cx.fillRect(-PX*7,-PX*7,PX*14,PX*14);cx.strokeStyle='#4a4640';cx.lineWidth=2;cx.strokeRect(-PX*7,-PX*7,PX*14,PX*14);
     if(!f.dead){cx.fillStyle='#222';for(let i=-1;i<=1;i++)cx.fillRect(PX*6,i*PX*4-PX*.6,PX*3,PX*1.2)}cx.restore();
@@ -3638,7 +3641,7 @@ const SND=(()=>{
   function tone(type,f,dur,vol,t0,f2){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=t0||T();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);o.connect(g);g.connect(bus);env(g,.01,vol,dur,t);o.start(t);o.stop(t+dur+.05)}
   function burst(type,f,dur,vol,t0,q){if(!ac)return;const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain(),t=t0||T();s.buffer=nb;fl.type=type;fl.frequency.value=f;fl.Q.value=q||.7;s.connect(fl);fl.connect(g);g.connect(bus);env(g,.005,vol,dur,t);s.start(t,Math.random()*1.5);s.stop(t+dur+.1)}
   const att=d=>1/(1+(d||0)/90);
-  // Shanties sung by the crew: "Drunken Sailor" (traditional) and two tunes of our own. [midi note, beats]
+  // Shanties sung by the crew: "Drunken Sailor" (traditional) and tunes of our own in the old styles. [midi note, beats]
   const NOTE=n=>440*Math.pow(2,(n-69)/12);
   const SONGS=[{n:'Drunken Sailor (traditional)',bpm:128,sc:[2,4,5,7,9,11,0],bass:[50,50,48,48,50,50,48,50],
       mel:[[69,.5],[69,.25],[69,.25],[69,.5],[69,.25],[69,.25],[69,.5],[62,.5],[65,.5],[69,.5],[67,.5],[67,.25],[67,.25],[67,.5],[67,.25],[67,.25],[67,.5],[60,.5],[64,.5],[67,.5],[69,.5],[69,.25],[69,.25],[69,.5],[69,.25],[69,.25],[69,.5],[71,.5],[72,.5],[74,.5],[72,.5],[69,.5],[67,.5],[64,.5],[62,1],[62,1],
@@ -3646,7 +3649,17 @@ const SND=(()=>{
     {n:'Haul Away for the Islands',bpm:112,sc:[7,9,11,0,2,4,6],bass:[43,43,50,50,43,48,50,43],
       mel:[[62,.5],[67,1],[67,.5],[69,1],[71,.5],[71,1],[69,.5],[67,1.5],[69,.5],[71,1],[72,.5],[74,1],[72,.5],[71,1],[69,.5],[69,1.5],[74,.5],[74,1],[71,.5],[72,1],[69,.5],[71,1],[67,.5],[69,1.5],[62,.5],[67,1],[69,.5],[71,1.5],[69,1.5],[67,3]]},
     {n:"The Wraith's Lament",bpm:84,sc:[9,11,0,2,4,5,8],bass:[45,45,40,40,45,41,40,45],
-      mel:[[69,1],[72,1],[76,1.5],[74,.5],[72,1],[71,1],[69,2],[67,1],[69,1],[71,1.5],[72,.5],[71,1],[67,1],[64,2],[69,1],[72,1],[76,1.5],[77,.5],[76,1],[74,1],[72,1],[71,1],[69,1],[71,.5],[72,.5],[71,1],[68,1],[69,3]]}];
+      mel:[[69,1],[72,1],[76,1.5],[74,.5],[72,1],[71,1],[69,2],[67,1],[69,1],[71,1.5],[72,.5],[71,1],[67,1],[64,2],[69,1],[72,1],[76,1.5],[77,.5],[76,1],[74,1],[72,1],[71,1],[69,1],[71,.5],[72,.5],[71,1],[68,1],[69,3]]},
+    {n:'Roll Down to Port Royal',bpm:120,sc:[7,9,11,0,2,4,6],bass:[43,43,50,50,43,43,50,43],
+      mel:[[67,.5],[71,.5],[74,1],[74,.5],[72,.5],[71,1],[69,.5],[71,.5],[72,1],[69,1],[74,1],[71,.5],[67,.5],[69,2],[67,.5],[71,.5],[74,1],[76,.5],[74,.5],[72,.5],[71,.5],[69,.5],[67,.5],[69,.5],[71,.5],[72,2],[74,1],[71,.5],[69,.5],[67,2]]},
+    {n:"The Kraken's Deep",bpm:96,sc:[2,4,5,7,9,11,0],bass:[50,50,48,48,50,50,45,50],
+      mel:[[62,1],[65,.5],[67,.5],[69,1],[69,.5],[67,.5],[65,1],[64,.5],[62,.5],[60,2],[62,1],[65,.5],[67,.5],[69,1],[72,1],[71,.5],[69,.5],[67,1],[69,2],[74,1],[72,.5],[69,.5],[72,1],[69,.5],[67,.5],[65,1],[67,.5],[65,.5],[64,2],[62,.5],[64,.5],[65,1],[64,.5],[62,.5],[60,1],[64,1],[62,3]]},
+    {n:'Galleon Gold',bpm:150,sc:[2,4,6,7,9,11,1],bass:[50,50,45,45,50,50,45,50],
+      mel:[[69,1],[74,.5],[74,1],[76,.5],[78,1],[76,.5],[74,1.5],[73,1],[71,.5],[69,1],[71,.5],[73,1],[71,.5],[69,1.5],[69,1],[74,.5],[74,1],[76,.5],[78,1],[79,.5],[78,1.5],[76,1],[74,.5],[73,1],[71,.5],[69,1],[73,.5],[74,1.5],[74,1.5]]},
+    {n:'Leave Her Lying',bpm:90,sc:[9,11,0,2,4,5,7],bass:[45,45,45,43,43,43,41,41,40,40,45,45],
+      mel:[[64,1],[69,2],[71,1],[72,2],[71,1],[69,2],[67,1],[64,3],[64,1],[69,2],[71,1],[72,2],[74,1],[76,3],[76,3],[77,1],[76,2],[74,1],[72,2],[71,1],[69,2],[67,1],[64,2],[67,1],[69,1],[71,1],[72,1],[71,2],[68,1],[69,3],[69,3]]},
+    {n:'Haul on the Bowline (traditional)',bpm:116,sc:[7,9,11,0,2,4,6],bass:[43,43,50,43,43,43,50,43],
+      mel:[[67,.5],[67,.5],[71,1],[71,.5],[69,.5],[67,1],[74,1],[74,.5],[72,.5],[71,1],[69,2],[67,.5],[67,.5],[71,1],[71,.5],[69,.5],[67,1],[62,1],[67,1.5],[69,.5],[67,2]]}];
   const VOW=[[730,1090],[500,850],[530,1840],[730,1090],[350,800]];
   function voice(f,dur,t,v,vol){const o1=ac.createOscillator(),o2=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),g=ac.createGain(),f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),g2=ac.createGain();
     o1.type=o2.type='sawtooth';o1.frequency.value=f;o2.frequency.value=f*1.007;l.frequency.value=4.6+Math.random()*1.2;lg.gain.value=f*.008;l.connect(lg);lg.connect(o1.frequency);lg.connect(o2.frequency);
@@ -3678,7 +3691,7 @@ const SND=(()=>{
       set(loops.rain.g.gain,(envP.rain||0)*.22*k);
       const fl=S.sunk?0:clamp(S.luff||0,0,1)*(WAR[S.type]?.9:1);set(loops.luff.f.frequency,WAR[S.type]?520:950);set(loops.luff.g.gain,fl*.15*k*(.4+.6*clamp(aws/14,0,1))*(.3+.7*Math.abs(Math.sin(performance.now()/1000*Math.PI*7))),.02);
       let sp=0;for(const s of Wd.spouts||[])sp=Math.max(sp,s.e*clamp(1-dist(s,S)/350,0,1));set(loops.spout.g.gain,sp*.55*k);
-      if(st.music&&mode==='pirate'&&started&&!paused&&!menuOpen()&&!HOLD){const bb=!!(PI&&(PI.board||boats.some(b=>b.navy&&!b.sunk&&!b.struck&&dist(b,S)<380)));if(bb!==battle){battle=bb;beat=0;nextT=T()+.1;if(!bb)musI=0}music()}
+      if(st.music&&mode==='pirate'&&started&&!paused&&!menuOpen()&&!HOLD){const bb=!!(PI&&(PI.board||boats.some(b=>b.navy&&!b.merchant&&!b.sunk&&!b.struck&&dist(b,S)<380)));if(bb!==battle){battle=bb;beat=0;nextT=T()+.1;if(!bb)musI=0}music()}
       if(mode==='pirate'&&started&&!paused&&WAR[S.type]&&!S.sunk){const good=S.trim==='Good trim';if(good&&!lastGood&&T()>stingT){stingT=T()+7;tone('sine',1047,.5,.05);tone('sine',1568,.7,.035,T()+.09)}lastGood=good;
         if(((S.flood||0)>.15||S.hull<45)&&T()>creakT){creakT=T()+2.5+Math.random()*4;this.creak()}}},
     nextSong(){song=(song+1)%SONGS.length;musI=0;beat=0;if(ac)nextT=T()+.3;return SONGS[song].n},setSong(i){song=i%SONGS.length;musI=0;beat=0},
@@ -4177,20 +4190,21 @@ function chartDraw(){if(!SEAC.open)return;const cv=$('scC'),r=cv.getBoundingClie
     c.fillStyle=hv?'#ffd770':'#fff';c.font='700 12px sans-serif';c.textAlign='center';c.fillText(hv?'\u2693':'\u2694',x,y+4.5);tag(x,y+12,p.name+(hv?' \u00b7 haven':p.naval?' \u00b7 navy harbour':' \u00b7 navy'),hv?'rgba(14,12,10,.85)':'rgba(150,28,24,.9)',hv?'#ffd770':'#fff');
     if(p.naval)for(const f of p.forts)if(!f.dead){c.fillStyle='#c0262c';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.rect(X(f.x)-5,Y(f.y)-5,10,10);c.fill();c.stroke()}}
   // ships: navy red, your fleet gold, you white; heading triangles
-  for(const b of boats){if(b.sunk)continue;const x=X(b.x),y=Y(b.y),me=b===S,col=me?'#ffffff':b.fleet?'#ffcf3a':b.struck?'#b9b2a4':b.rival?'#ff9a3a':'#ff5a4a',s2=me?9:b.type==='ship'||b.type==='ghost'?8:b.type==='sloop'?7:5.5;
+  for(const b of boats){if(b.sunk)continue;const x=X(b.x),y=Y(b.y),me=b===S,col=me?'#ffffff':b.fleet?'#ffcf3a':b.ally?'#5fe0d0':b.struck?'#b9b2a4':b.galleon?'#ffd24a':b.merchant?'#c8a070':b.rival?'#ff9a3a':'#ff5a4a',s2=me?9:b.type==='ship'||b.type==='ghost'?8:b.type==='sloop'?7:5.5;
     c.save();c.translate(x,y);c.rotate(b.h);c.fillStyle=col;c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1.2;c.beginPath();c.moveTo(0,-s2*1.4);c.lineTo(s2*.7,s2);c.lineTo(-s2*.7,s2);c.closePath();c.fill();c.stroke();c.restore();
     if(me){c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(x,y,15,0,7);c.stroke()}
-    if((b.navy&&!b.fleet)||b.rival){c.font='600 11px "Barlow Semi Condensed",sans-serif';c.textAlign='center';c.fillStyle='rgba(255,255,255,.9)';c.fillText(b.name.replace(/^HMS /,''),x,y-s2*1.6-3)}}
+    if((b.navy&&!b.fleet&&(!b.merchant||b.galleon))||b.rival||b.ally){c.font='600 11px "Barlow Semi Condensed",sans-serif';c.textAlign='center';c.fillStyle='rgba(255,255,255,.9)';c.fillText(b.name.replace(/^HMS /,''),x,y-s2*1.6-3)}}
   // title, wind, scale, legend
   c.fillStyle='rgba(20,12,6,.78)';c.fillRect(0,0,W2,30);c.fillStyle='#ffd770';c.font='400 20px "Pirata One",Georgia,serif';c.textAlign='left';c.fillText('Sea chart',12,22);
   c.font='600 12px "Barlow Semi Condensed",sans-serif';c.fillStyle='#f3e6c8';c.textAlign='right';c.fillText('Tap anywhere to close',W2-12,20);
   {const wx=W2-44,wy=74,a=Wd.mwf;c.strokeStyle='#7fd3ff';c.fillStyle='#7fd3ff';c.lineWidth=3;const ux=-Math.sin(a),uy=Math.cos(a);c.beginPath();c.moveTo(wx-ux*20,wy-uy*20);c.lineTo(wx+ux*14,wy+uy*14);c.stroke();
     c.beginPath();c.moveTo(wx+ux*20,wy+uy*20);c.lineTo(wx+ux*10-uy*7,wy+uy*10+ux*7);c.lineTo(wx+ux*10+uy*7,wy+uy*10-ux*7);c.closePath();c.fill();c.font='600 11px sans-serif';c.textAlign='center';c.fillText('wind',wx,wy+36);
     c.fillStyle='#fff';c.font='700 12px sans-serif';c.fillText('N',wx,44)}
-  {const m=200*sc,bx=14,by=H2-lh-10;c.strokeStyle='#f3e6c8';c.lineWidth=2;c.beginPath();c.moveTo(bx,by);c.lineTo(bx+m,by);c.moveTo(bx,by-5);c.lineTo(bx,by+3);c.moveTo(bx+m,by-5);c.lineTo(bx+m,by+3);c.stroke();c.fillStyle='#f3e6c8';c.font='600 11px sans-serif';c.textAlign='left';c.fillText('200 m',bx+m+6,by+4)}
-  {const L=[['#ffffff','You'],['#ffcf3a','Your fleet'],['#ff5a4a','Navy ships'],['#111','Haven'],['#c0262c','Navy fort'],['#ffcf3a','Treasure',1]],rows=nar?[L.slice(0,3),L.slice(3)]:[L];c.fillStyle='rgba(20,12,6,.7)';c.fillRect(0,H2-lh-2,W2,lh+2);
+  {const m=200*sc,bx=W2-m-60,by=H2-lh-10;c.strokeStyle='#f3e6c8';c.lineWidth=2;c.beginPath();c.moveTo(bx,by);c.lineTo(bx+m,by);c.moveTo(bx,by-5);c.lineTo(bx,by+3);c.moveTo(bx+m,by-5);c.lineTo(bx+m,by+3);c.stroke();c.fillStyle='#f3e6c8';c.font='600 11px sans-serif';c.textAlign='left';c.fillText('200 m',bx+m+6,by+4)}
+  {const L=[['#ffffff','You'],['#ffcf3a','Your fleet'],['#ff5a4a','Navy'],['#c8a070','Merchants'],['#111','Haven'],['#c0262c','Navy fort'],['#ffcf3a','Treasure',1]],rows=nar?[L.slice(0,4),L.slice(4)]:[L];c.fillStyle='rgba(20,12,6,.7)';c.fillRect(0,H2-lh-2,W2,lh+2);
     c.font='600 12px "Barlow Semi Condensed",sans-serif';c.textAlign='left';rows.forEach((row,ri)=>{const tw=row.reduce((a,[,t])=>a+c.measureText(t).width+30,0);let x=(W2-tw)/2;const y=H2-lh+14+ri*20;
-      for(const[col,t,dot]of row){c.fillStyle=col;c.strokeStyle='rgba(0,0,0,.6)';c.beginPath();dot?c.arc(x+5,y-4,4,0,7):c.rect(x,y-9,9,9);c.fill();c.stroke();c.fillStyle='#f3e6c8';c.fillText(t,x+15,y);x+=c.measureText(t).width+30}})}}
+      for(const[col,t,dot]of row){c.fillStyle=col;c.strokeStyle='rgba(0,0,0,.6)';c.beginPath();dot?c.arc(x+5,y-4,4,0,7):c.rect(x,y-9,9,9);c.fill();c.stroke();c.fillStyle='#f3e6c8';c.fillText(t,x+15,y);x+=c.measureText(t).width+30}})}
+  chartMap(c,W2,H2,X,Y,sc)}
 // a small map badge on the compass so players know it opens the chart
 function compassMapBadge(c){if(!BS||mode!=='pirate')return;c.save();c.translate(102,102);c.fillStyle='rgba(30,18,8,.9)';c.strokeStyle='#d9a441';c.lineWidth=2;c.beginPath();c.arc(0,0,17,0,7);c.fill();c.stroke();
   c.fillStyle='#f3e6c8';c.beginPath();c.moveTo(-10,-7);c.lineTo(-3,-9);c.lineTo(3,-7);c.lineTo(10,-9);c.lineTo(10,7);c.lineTo(3,9);c.lineTo(-3,7);c.lineTo(-10,9);c.closePath();c.fill();
@@ -4393,6 +4407,94 @@ function navyHarb(b,rd,dP){if(!b.navy||b.struck||b.legend||b.lead||PI.voy||BATTL
   if(h.ph==='in'){const dA=Math.hypot(b.x-A.x,b.y-A.y);if(inBasin(np,b.x,b.y)&&(dA<28||h.t>120&&!wallBlock(np,b.x,b.y,A.x,A.y,4))){h.ph='moor';h.t=0}else if(h.t>200){b.harb=null;b.harbCd=Wd.t+120;return null}else return A}
   if(h.ph==='moor'){const k=Math.min(1,rd*.5);b.x+=(A.x-b.x)*k;b.y+=(A.y-b.y)*k;b.h+=wrap(np.h+Math.PI*.5-b.h)*k*.5;b.u*=1-k;b.v=0;b.sheet=0;if(h.t>h.dur&&dP>260){h.ph='out';h.t=0}else return 'moor'}
   const M=harbourMarks(np),far={x:M[2].x+(M[2].x-M[1].x)*3,y:M[2].y+(M[2].y-M[1].y)*3};if(!inBasin(np,b.x,b.y)&&Math.hypot(b.x-M[2].x,b.y-M[2].y)<60||h.t>120){b.harb=null;b.harbCd=Wd.t+150;b.wp=null;return null}return far}
+/* ===== Merchant shipping: traders crossing the islands, escorted convoys, and the Spanish treasure galleon ===== */
+const MER={n:0,t:20,gT:300,g:null};
+const MERCH_NAMES=['Mary Rose','Good Hope','Prosperous','Bonaventure','Charming Sally','Endeavour','Fortune','Providence','Margaret','Dove','Blessing','Adventure','Speedwell','Increase','Hopewell','Sea Flower'];
+const GALLEON_NAMES=['Nuestra Se\u00f1ora de Atocha','San Jos\u00e9','Santa Margarita','Nuestra Se\u00f1ora de la Concepci\u00f3n','San Felipe','Santa Rosa'];
+LOOT.map={v:0,c:'#f1e6c8',n:'message in a bottle'};
+function merchOK(){return PI&&S&&!PI.tut&&!ROPES&&!PI.over&&(!MP.on||MP.host)}
+function edgePt(a){for(let k=0;k<40;k++){const aa=a+(k?(Math.random()-.5)*.7:0),d=900+Math.random()*80,x=Math.cos(aa)*d,y=Math.sin(aa)*d;if(!inIsland(x,y,70)&&seaDepth(x,y)>9)return{x,y}}return{x:Math.cos(a)*950,y:Math.sin(a)*950}}
+function mkSail(ty,x,y,h,nm,col,navy){const e=mkBoat(createBoat(x,y,h,3,ty),nm,col,true,navy?.6+Math.random()*.25:.6,200+(MER.n++));e.navy=true;e.sheet=.6;e.hp=e.hpMax=TYPES[ty].hp;
+  if(!navy){e.merchant=true;e.cdP=e.cdS=e.cdC=1e12;e.crew=Math.round(crewMax(e)*.45)}else{e.escort=true;e.cdP=e.cdS=Wd.t+12+Math.random()*10;e.crew=crewMax(e)}
+  if(MP.on){e.nid=MP.me+':'+(++MP.n);e.own=MP.me;MP.ids.set(e.nid,e)}boats.push(e);return e}
+// a trader (or a small convoy) sets out from one side of the islands for the other
+function spawnTraders(init,gal){const a=Math.random()*6.283,s0=edgePt(a),dst=edgePt(a+Math.PI+(Math.random()-.5)*1.1);let st=s0;
+  if(init){for(let k=0;k<20;k++){const f=.25+Math.random()*.45,x=s0.x+(dst.x-s0.x)*f,y=s0.y+(dst.y-s0.y)*f;if(!inIsland(x,y,60)&&seaDepth(x,y)>9&&dist({x,y},S)>300){st={x,y};break}}}
+  const h=Math.atan2(dst.x-st.x,-(dst.y-st.y)),fx=Math.sin(h),fy=-Math.cos(h),conv=gal||Math.random()<.35,n=gal?1:conv?2:1,out=[];let lead=null;
+  for(let i=0;i<n;i++){const used=new Set(boats.filter(o=>!o.sunk).map(o=>o.name)),pool=(gal?GALLEON_NAMES:MERCH_NAMES).filter(q=>!used.has(q)),nm=(pool.length?pool:gal?GALLEON_NAMES:MERCH_NAMES)[Math.floor(Math.random()*(pool.length||(gal?GALLEON_NAMES:MERCH_NAMES).length))];
+    const e=mkSail(gal?'ship':Math.random()<.45?'cutter':'sloop',st.x-fx*70*i,st.y-fy*70*i,h,nm,gal?'#b08a2a':'#7a5a32',false);e.route=dst;if(lead){e.lead=lead;e.slot=i}else lead=e;out.push(e);
+    if(gal){e.galleon=true;e.hp=e.hpMax=TYPES.ship.hp+4;e.crew=crewMax(e);e.cdP=e.cdS=Wd.t+10;e.skill=.8}}
+  if(conv){const k=gal?2:1;for(let i=0;i<k;i++){const ty=gal&&i?'ship':'sloop',e=mkSail(ty,st.x+fx*(90+40*i)+Math.cos(h)*(i?30:-30),st.y+fy*(90+40*i)+Math.sin(h)*(i?30:-30),h,'HMS '+['Sentinel','Guardian','Watchful','Escort','Valiant','Steadfast'][Math.floor(Math.random()*6)],'#2a3f6a',true);e.lead=lead;e.slot=i?2:-1;out.push(e)}}
+  return lead}
+function merchTick(rd){if(!merchOK())return;MER.t-=rd;
+  const tr=boats.filter(b=>b.merchant&&!b.galleon&&!b.sunk&&!b.struck);
+  if(!MER.init){MER.init=1;MER.gT=Wd.t+(MP.on?160:240)+Math.random()*120;spawnTraders(true);if(Math.random()<.6)spawnTraders(true)}
+  if(MER.t<=0){MER.t=35+Math.random()*40;if(tr.length<(MP.on?4:3))spawnTraders(false)}
+  // the treasure galleon: announced to every pirate on the sea
+  if(!MER.g&&Wd.t>MER.gT&&!PI.voy){const g=spawnTraders(false,true);MER.g=g;const msg='A Spanish treasure galleon, the '+g.name+', has been sighted to the '+compassDir(g)+' with an escort. She is crossing the islands: take her!';toast(msg);SND.horn(1.1,175);if(MP.on)mpEv({k:'news',msg})}
+  if(MER.g&&(MER.g.sunk||MER.g.struck||!boats.includes(MER.g))){if(!MER.g.sunk&&!MER.g.struck)toast('The treasure galleon has slipped away beyond the islands');MER.g=null;MER.gT=Wd.t+420+Math.random()*240}
+  // morale: traders strike quickly; the galleon fights until she is badly hurt
+  MER.mc=(MER.mc||0)-rd;if(MER.mc<=0){MER.mc=2;for(const b of boats){if(!b.merchant||b.sunk||b.struck||b.net)continue;let nd=1e9;for(const o of boats)if((o===S||o.fleet||o.rival||o.ally)&&!o.sunk)nd=Math.min(nd,dist(o,b));
+      const hurt=b.hp<(b.hpMax||2),ok=b.galleon?(b.hp<=2&&nd<260&&Math.random()<.5)||crewOf(b)<crewMax(b)*.3:(hurt&&nd<260&&Math.random()<.55)||(nd<55&&Math.random()<.25);
+      if(ok){b.struck=true;b.sheet=1;toast(b.name+(b.galleon?' strikes her colours! The treasure galleon is yours: board her':' heaves to and strikes her colours! Board her for her cargo'));SND.cheer&&SND.cheer()}}}
+  // traders that reach the far side sail out of the game; long-sunk wrecks are cleared
+  for(const b of [...boats]){if(!(b.merchant||b.escort)||b.net)continue;const lead=b.lead&&!b.lead.sunk?b.lead:b;
+    if(b.sunk&&(b.sinkT||0)>40){mpRemove(b);continue}
+    if(b.merchant&&!b.struck&&b.route&&dist(b,b.route)<90){mpRemove(b);continue}
+    if(b.escort&&(!b.lead||!boats.includes(b.lead))&&!b.sunk&&dist(b,S)>700&&!b.struck){mpRemove(b);continue}}}
+function merchAI(b,rd){const TT=TYPES[b.type],sk=b.skill||.6,wfP=b.wf,upA=(TT.up+4)*D;if(b.struck){b.sheet=Math.min(1,b.sheet+rd*.3);return{rudder:0}}
+  let thr=null,td=1e9;for(const o of boats)if((o===S||o.fleet||o.rival||o.ally)&&!o.sunk&&!o.safe){const d=dist(o,b);if(d<td){td=d;thr=o}}
+  const L0=b.lead&&b.lead!==b&&!b.lead.sunk&&!b.lead.struck?b.lead:null;
+  let wp=L0?{x:L0.x-Math.sin(L0.h)*70*b.slot,y:L0.y+Math.cos(L0.h)*70*b.slot}:b.route||{x:-b.x,y:-b.y};
+  if(thr&&td<(b.galleon?280:340)){const a=Math.atan2(b.x-thr.x,-(b.y-thr.y)),r=b.route||wp,ra=Math.atan2(r.x-b.x,-(r.y-b.y)),k=b.galleon?.4:.75,ax=Math.sin(a)*k+Math.sin(ra)*(1-k),ay=-Math.cos(a)*k-Math.cos(ra)*(1-k);wp={x:b.x+ax*300,y:b.y+ay*300};
+    if(!b.warned&&thr===S&&td<320){b.warned=1;toast(b.name+(b.galleon?' crowds on sail: the treasure galleon is running for it!':' sights your black flag and runs for it!'))}}
+  let tgtH=avoidIslands(b,nav(b,harbourRoute(b,wp),wfP,upA,sk),wfP,TT);
+  b.sheet=clamp(b.sheet+clamp(clamp((b.opt-5)/83,0,1)-b.sheet,-.45*rd,.45*rd),0,1);
+  let err=wrap(tgtH-b.h);const a0=wrap(b.h-wfP),a1=a0+err;if(Math.sign(a0)!==Math.sign(a1)&&Math.abs(a0)+Math.abs(a1)<Math.PI&&Math.abs(wrap(wfP-tgtH))>(TT.up+12)*D)err-=Math.sign(err)*2*Math.PI;
+  // the galleon carries guns, and uses them on anyone who comes alongside
+  if(b.galleon&&thr&&td<190)for(const sd of[-1,1]){const k=sd<0?'cdP':'cdS';if(b[k]>Wd.t)continue;const fx=Math.sin(b.h),fy=-Math.cos(b.h),rx=Math.cos(b.h)*sd,ry=Math.sin(b.h)*sd,dx=thr.x-b.x,dy=thr.y-b.y,lat=dx*rx+dy*ry,al=dx*fx+dy*fy;
+    if(lat>10&&Math.abs(al)<lat*.45+12){b[k]=Wd.t+38;fireSide(b,sd)}}
+  return{rudder:clamp(err/(14*D),-1,1)*(.45+.3*sk)}}
+/* ===== Treasure maps: three torn pieces show an island and an X; anchor off it, row ashore and dig ===== */
+function mapNew(){const forts=new Set(PI.forts.filter(f=>!f.friend).map(f=>f.isl)),C0=PI.isl.filter(I=>!I.port&&!forts.has(I)&&I.r>=20);const L=C0.length?C0:PI.isl;
+  for(let k=0;k<40;k++){const I=L[Math.floor(Math.random()*L.length)],a=Math.random()*6.283,R0=islR(I,a),ax=I.x+Math.cos(a)*(R0+28),ay=I.y+Math.sin(a)*(R0+28);
+    if(inIsland(ax,ay,6)||seaDepth(ax,ay)<3||Math.hypot(ax,ay)>1050)continue;return{isl:I,a,x:I.x+Math.cos(a)*(R0-7),y:I.y+Math.sin(a)*(R0-7),ax,ay,pieces:0,dug:false}}
+  const I=L[0];return{isl:I,a:0,x:I.x+islR(I,0)-7,y:I.y,ax:I.x+islR(I,0)+28,ay:I.y,pieces:0,dug:false}}
+function mapPiece(src){if(!PI)return;if(!PI.tmap||PI.tmap.dug)PI.tmap=mapNew();const m=PI.tmap;if(m.pieces>=3){PI.gold+=150;toast(src+': another copy of a map you already have. Sold to a collector: +150 gold');return}
+  m.pieces++;SND.chime&&SND.chime();toast(src+': a torn treasure map! Piece '+m.pieces+' of 3'+(m.pieces<3?'. Find the rest: tap the compass to look at it':'. X marks the spot! Tap the compass to see where, then anchor off the island and dig (B)'))}
+function mapLandmark(m){let best=null,bd=1e9;for(const p of PI.ports||[]){const d=Math.hypot(p.x-m.x,p.y-m.y);if(d<bd){bd=d;best=p}}if(!best)return'';const a=Math.atan2(m.x-best.x,-(m.y-best.y))/D,P=['north','north-east','east','south-east','south','south-west','west','north-west'];
+  return P[Math.round(((a%360)+360)%360/45)%8]+' of '+best.name+', about '+Math.round(bd/10)*10+' m'}
+function digNear(){const m=PI&&PI.tmap;if(!m||m.pieces<3||m.dug||!S||S.sunk)return null;return Math.hypot(S.x-m.x,S.y-m.y)<80?m:null}
+function digTry(){const m=digNear();if(!m)return false;if(PI.dig)return true;if(S.u>3.5){toast('Heave to first: slow under 3 knots so the boat can be lowered');return true}PI.dig={t:0,m};toast('A boat is lowered and your crew row ashore with picks and shovels…');return true}
+function digTick(rd){const D0=PI.dig;if(!D0)return;const m=D0.m;if(S.sunk||Math.hypot(S.x-m.x,S.y-m.y)>130){PI.dig=null;toast('You sailed off and left the diggers ashore! They row back empty-handed');return}
+  D0.t+=rd;if(Math.random()<rd*6)flashes.push({x:m.x+(Math.random()-.5)*3,y:m.y+(Math.random()-.5)*3,z:1.5,a:0,l:.05});
+  if(D0.t>=6){PI.dig=null;m.dug=true;PI.mapsDone=(PI.mapsDone||0)+1;const g=Math.round(900+Math.random()*900);PI.gold+=g+250;SND.coin();SND.cheer&&SND.cheer();shake=.3;
+    toast('Treasure! Six feet down the spades strike an iron-bound chest: '+g+' gold and a casket of jewels (+250)');if(MP.on&&MP.band)mpEv({k:'news',msg:(NET.me().name||'A pirate')+' dug up a buried treasure!'})}}
+function treasure2D(sx,sy,rt){const m=PI&&PI.tmap;if(!m||m.pieces<3||m.dug)return;const X=sx(m.x),Y=sy(m.y),r=Math.max(6,PX*2.2);cx.save();cx.strokeStyle='#d0202a';cx.lineWidth=Math.max(3,PX*.9);cx.lineCap='round';
+  cx.beginPath();cx.moveTo(X-r,Y-r);cx.lineTo(X+r,Y+r);cx.moveTo(X+r,Y-r);cx.lineTo(X-r,Y+r);cx.stroke();if(PI.dig){cx.fillStyle='#fff';cx.font='700 12px sans-serif';cx.textAlign='center';cx.fillText('Digging… '+Math.round(PI.dig.t/6*100)+'%',X,Y-r-6)}cx.restore()}
+function treasure3(rt){const t3=T3;if(!t3.pirG)return;const m=PI&&PI.tmap,on=!!m&&m.pieces>=3&&!m.dug;
+  if(!t3.xMark||t3.xMark.parent!==t3.pirG){const g=new THREE.Group(),post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,4.2,8),M('#6b4a2a',{roughness:.9}));post.position.y=2.1;g.add(post);
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.1),new THREE.MeshStandardMaterial({color:'#c0202a',side:THREE.DoubleSide,roughness:.8}));fl.position.set(.9,3.6,0);g.add(fl);g.userData.fl=fl;
+    for(const s of[-1,1]){const x=new THREE.Mesh(new THREE.BoxGeometry(3.2,.12,.5),M('#c0202a'));x.rotation.y=s*.785;x.position.y=.06;g.add(x)}t3.xMark=g;t3.pirG.add(g)}
+  t3.xMark.visible=on;if(on){t3.xMark.position.set(m.x,Math.max(.5,islH(m.isl,m.x,m.y)),m.y);t3.xMark.userData.fl.rotation.y=Math.sin(rt*2)*.3}}
+// the torn map, drawn into the sea chart
+function chartMap(c,W2,H2,X,Y,sc){const m=PI&&PI.tmap;if(!m||m.dug||!m.pieces)return;
+  if(m.pieces>=3){const x=X(m.x),y=Y(m.y);c.strokeStyle='#ff3030';c.lineWidth=3.5;c.lineCap='round';c.beginPath();c.moveTo(x-7,y-7);c.lineTo(x+7,y+7);c.moveTo(x+7,y-7);c.lineTo(x-7,y+7);c.stroke();c.lineCap='butt'}
+  const w=Math.min(190,W2*.42),h=w*.78,x0=12,y0=H2-h-(W2<600?60:40);c.save();c.fillStyle='#e9dcb8';c.strokeStyle='#6b4a2a';c.lineWidth=2;
+  // the paper: only the pieces you have, with torn edges where the rest are missing
+  const strip=w/3;c.beginPath();for(let i=0;i<m.pieces;i++){c.rect(x0+i*strip,y0,strip+.5,h)}c.save();c.clip();c.fillRect(x0,y0,w,h);
+  const I=m.isl,k=h*.36/(I.r*1.3);c.beginPath();for(let i=0;i<=48;i++){const a=i/48*6.283,r=islR(I,a)*k,px=x0+w/2+Math.cos(a)*r,py=y0+h*.52+Math.sin(a)*r;i?c.lineTo(px,py):c.moveTo(px,py)}c.closePath();c.fillStyle='#cdb27a';c.fill();c.strokeStyle='#5a3d1e';c.lineWidth=1.5;c.stroke();
+  c.fillStyle='#4a6a30';for(let i=0;i<3;i++){const a=I.seed+i*2.1,px=x0+w/2+Math.cos(a)*I.r*k*.45,py=y0+h*.52+Math.sin(a)*I.r*k*.45;c.beginPath();c.arc(px,py,3,0,7);c.fill()}
+  if(m.pieces>=3){const px=x0+w/2+(m.x-I.x)*k,py=y0+h*.52+(m.y-I.y)*k;c.strokeStyle='#b0101a';c.lineWidth=3;c.beginPath();c.moveTo(px-6,py-6);c.lineTo(px+6,py+6);c.moveTo(px+6,py-6);c.lineTo(px-6,py+6);c.stroke()}
+  c.restore();
+  for(let i=0;i<m.pieces;i++){c.strokeStyle='#6b4a2a';c.strokeRect(x0+i*strip,y0,strip,h)}
+  c.fillStyle='#ffd770';c.font='700 12px "Barlow Semi Condensed",sans-serif';c.textAlign='left';c.fillText('Treasure map · '+m.pieces+' of 3 pieces',x0,y0-20);c.fillStyle='#f3e6c8';c.font='600 11px "Barlow Semi Condensed",sans-serif';c.fillText(m.pieces>=2?'X lies '+mapLandmark(m):'Find more pieces to see where',x0,y0-6);c.restore()}
+// the tavern at a haven: map pieces and the gossip of the sea
+function tavernDraw(L,btn,k){const m=PI.tmap,need=!m||m.dug||m.pieces<3,c=Math.round(250*k);
+  L.insertAdjacentHTML('beforeend','<p>An old salt in the corner says he knows where a captain buried his gold. For a price.</p>');
+  btn(`<b>Buy a torn map piece · ${c} gold</b><span>${!need?'You already have the whole map: go and dig':m&&!m.dug?'You have '+m.pieces+' of 3 pieces':'The first piece of a new map'}</span>`,!need||purse()<c,()=>{if(!spend(c))return;mapPiece('From the old salt');portDraw()});
+  const tr=boats.filter(b=>b.merchant&&!b.sunk&&!b.struck),g=tr.find(b=>b.galleon);
+  L.insertAdjacentHTML('beforeend',`<h3>Gossip</h3><p class="note">${g?'They say the '+esc(g.name)+' is crossing the islands to the '+compassDir(g)+' right now, heavy with silver.':'No word of the treasure fleet yet. She sails when the season turns.'} ${tr.length?tr.length+' merchant'+(tr.length>1?'s are':' is')+' at sea.':''}</p>`)}
 /* ===== Safe havens: pirate ports where you dock, repair, bank your gold and manage your fleet (Broadside) ===== */
 // Each map has one or two havens: village islands flying the black flag, with a long quay, a battery that fires on the navy,
 // and stone harbour walls in the manner of Lyme Regis's Cobb: a long curved arm that wraps round from one side with a
@@ -4513,7 +4615,7 @@ function portAvoid(b,wp){for(const p of havens()){const dw=Math.hypot(wp.x-p.x,w
     if(db<p.R+110){const a=Math.atan2(b.x-p.x,-(b.y-p.y));return{x:p.x+Math.sin(a)*(p.R+320),y:p.y-Math.cos(a)*(p.R+320)}}
     if(dw<p.R+150){const a=Math.atan2(b.x-p.x,-(b.y-p.y));return{x:p.x+Math.sin(a)*(p.R+190),y:p.y-Math.cos(a)*(p.R+190)}}}return wp}
 // the haven's battery fires on any navy ship that comes too close (online, only the host's device sails the navy)
-function portBattery(f,dt){if(MP.on&&!MP.host)return;let tg=null,d=260;for(const b of boats)if(b.navy&&!b.rival&&!b.net&&!b.sunk&&!b.struck){const e=dist(f,b);if(e<d){d=e;tg=b}}
+function portBattery(f,dt){if(MP.on&&!MP.host)return;let tg=null,d=260;for(const b of boats)if(b.navy&&!b.merchant&&!b.rival&&!b.net&&!b.sunk&&!b.struck){const e=dist(f,b);if(e<d){d=e;tg=b}}
   f.cd-=dt;if(!tg||f.cd>0)return;f.cd=16+Math.random()*6;const a=Math.atan2(tg.y-f.y,tg.x-f.x);
   for(let i=0;i<4;i++){shots.push({x:f.x,y:f.y,z:10,vx:Math.cos(a+(Math.random()-.5)*.1)*105,vy:Math.sin(a+(Math.random()-.5)*.1)*105,vz:4+Math.random()*3});gunSmoke.push({x:f.x,y:f.y,z:10,vx:0,vy:0,r:2,a:0,l:5})}
   flashes.push({x:f.x,y:f.y,z:10,a:0,l:.2});SND.guns(dist(f,S),4);if(Math.random()<.85-d/320)fxq.push({t:d/105+.2,f:()=>shipHit(tg,f)});
@@ -4570,6 +4672,7 @@ function portDraw(){const p=S&&S.docked;if(!p)return;const k=portK(),tab=PORTUI.
       d.querySelector('[data-a=cmd]').onclick=()=>{portFlagship(f);portDraw()};
       d.querySelector('[data-a=ren]').onclick=()=>{const v=prompt('Rename '+f.name,f.name);if(v&&v.trim()){f.name=f.shipName=v.trim().slice(0,22);portDraw()}};
       L.appendChild(d)})}
+  else if(tab==='tav')tavernDraw(L,btn,k);
   else{L.insertAdjacentHTML('beforeend',`<p>Gold in the bank is safe. If your ship goes down you lose a quarter of the gold you are carrying, but nothing in the bank.${MP.on?' Banked gold still counts towards your score.':''}</p>`);
     btn(`<b>Bank all your gold · ${PI.gold}</b><span>Keep it safe ashore</span>`,PI.gold<=0,()=>{PI.bank=(PI.bank||0)+PI.gold;PI.gold=0;SND.coin();portDraw()});
     btn(`<b>Draw 100 gold</b><span>Take some aboard to spend at sea</span>`,(PI.bank||0)<100,()=>{PI.bank-=100;PI.gold+=100;SND.coin();portDraw()})}}
@@ -4695,7 +4798,7 @@ function mpOpen(){MP.me=NET.me().id;$('mpov').hidden=false;$('intro').hidden=tru
   mpHome()}
 function mpClose(){if(MP.lstop){MP.lstop();MP.lstop=null}if(!MP.on&&MP.stop){MP.stop();MP.stop=null}$('mpov').hidden=true}
 function mpHome(){const me=NET.me(),what=BS?'battle':'race';
-  mpCard(`<h2>Play online</h2><p>${BS?'Battle up to three friends for plunder, with navy ships to sink or capture.':'Race up to three friends round the course, with AI boats making up the fleet.'} Everyone needs this game open from the Games site.</p>
+  mpCard(`<h2>Play online</h2><p>${BS?'Battle up to three friends for plunder, or sail together as a Band of Pirates against the navy.':'Race up to three friends round the course, with AI boats making up the fleet.'} Everyone needs this game open from the Games site.</p>
     <label class="mpl">Your name<input id="mpName" maxlength="16" autocomplete="off" value="${esc(me.name)}" placeholder="Name"></label>
     <div class="row"><button class="solid" id="mpHost">Host a ${what}</button><button id="mpBack">Back</button></div>
     <h3>Open ${what}s</h3><div id="mpList"><p class="note">Looking for games…</p></div>`);
@@ -4705,22 +4808,22 @@ function mpHome(){const me=NET.me(),what=BS?'battle':'race';
   db.get('lobby').then(v=>{ok=true;clearTimeout(tmo);MP.lobby=v||{};mpList();MP.lstop=db.listen('lobby',v2=>{MP.lobby=v2||{};mpList()})}).catch(()=>{ok=true;clearTimeout(tmo);if($('mpList'))$('mpList').innerHTML='<p class="note">Can\'t reach the online server from here. Online play works from the Games site: edwarddbarrow.github.io/games</p>'})}
 function mpNameOK(){const v=($('mpName')||{}).value||'';if(!v.trim()){toast('Enter your name first');$('mpName').focus();return false}NET.setName(v);return true}
 function mpList(){const el=$('mpList');if(!el)return;const now=sNow(),L=Object.entries(MP.lobby||{}).filter(([k,g])=>g&&g.s==='open'&&now-(g.t||0)<10*60000).sort((a,b)=>b[1].t-a[1].t);
-  el.innerHTML=L.length?L.map(([k,g])=>`<button class="mp-game" data-g="${esc(k)}"><b>${esc(g.h)}'s ${BS?'battle':'race'}</b><span>${esc(g.d||'')} · ${g.n||1} of 4 aboard</span></button>`).join(''):'<p class="note">No open games right now. Host one and ask your friends to join.</p>';
+  el.innerHTML=L.length?L.map(([k,g])=>`<button class="mp-game" data-g="${esc(k)}"><b>${esc(g.h)}'s ${BS?(/^Band/.test(g.d||'')?'band of pirates':'battle'):'race'}</b><span>${esc(g.d||'')} · ${g.n||1} of 4 aboard</span></button>`).join(''):'<p class="note">No open games right now. Host one and ask your friends to join.</p>';
   for(const b of el.querySelectorAll('.mp-game'))b.onclick=()=>{if(mpNameOK())mpJoin(b.dataset.g)}}
 function mpHostOpts(){const tn=TYPES[O.boat].name;
   mpCard(`<h2>Host a ${BS?'battle':'race'}</h2>`+(BS?`<p>You sail ${esc(tn)}; each friend picks their own ship in the main menu before joining. Sink, plunder and capture: the most gold and glory when time runs out wins.</p>
-    <div class="mm2"><label>Battle length<select id="mpDur"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option></select></label>
+    <div class="mm2"><label>Mode<select id="mpMode"><option value="battle">Battle: every pirate for themselves</option><option value="band">Band of Pirates: sail together</option></select></label><label>Length<select id="mpDur"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option></select></label>
     <label>Navy ships<select id="mpNavy"><option value="3">3 (a few)</option><option value="5" selected>5</option><option value="7">7 (crowded seas)</option></select></label></div>`
     :`<p>Everyone races a ${esc(tn)} (change the boat in the main menu). Two laps, racing rules and penalties, in ${esc($('preset').value.toLowerCase())} conditions.</p>
     <div class="mm2"><label>AI boats<select id="mpAI">${[0,1,2,3,4,5,6].map(n=>`<option${n===3?' selected':''}>${n}</option>`).join('')}</select></label></div>`)+
     `<div class="row"><button class="solid" id="mpOpenG">Open the game</button><button id="mpBack">Back</button></div>`);
   $('mpBack').onclick=mpHome;$('mpOpenG').onclick=mpHostGo}
 async function mpHostGo(){const db=mpDB(),me=NET.me();MP.gid=NET.code(5);MP.host=true;MP.me=me.id;
-  const opt=BS?{dur:+$('mpDur').value,navy:+$('mpNavy').value}:{nAI:+$('mpAI').value};
+  const opt=BS?{dur:+$('mpDur').value,navy:+$('mpNavy').value,mode:$('mpMode').value}:{nAI:+$('mpAI').value};
   MP.meta={host:me.id,s:'open',game:mpRoot(),...opt};
   mpCard('<h2>Opening…</h2>');
   try{await db.put(mpP('meta'),MP.meta);await db.put(mpP('players/'+me.id),{nm:me.name,b:O.boat,t:{'.sv':'timestamp'}});
-    await db.put('lobby/'+MP.gid,{h:me.name,d:BS?opt.dur+' min · '+opt.navy+' navy':TYPES[O.boat].name+' · '+opt.nAI+' AI',n:1,s:'open',t:{'.sv':'timestamp'}})}
+    await db.put('lobby/'+MP.gid,{h:me.name,d:BS?(opt.mode==='band'?'Band of Pirates · ':'Battle · ')+opt.dur+' min · '+opt.navy+' navy':TYPES[O.boat].name+' · '+opt.nAI+' AI',n:1,s:'open',t:{'.sv':'timestamp'}})}
   catch(e){mpCard('<h2>Play online</h2><p>Couldn\'t open the game: the online server didn\'t answer. Online play works from the Games site.</p><div class="row"><button id="mpBack">Back</button></div>');$('mpBack').onclick=mpHome;return}
   mpListen();mpClock();clearInterval(MP.hb);MP.hb=setInterval(()=>{if(MP.host&&MP.meta&&MP.meta.s==='open')db.patch('lobby/'+MP.gid,{t:{'.sv':'timestamp'},n:Object.keys(MP.players||{}).length}).catch(()=>{})},20000)}
 async function mpJoin(gid){const db=mpDB(),me=NET.me();MP.gid=gid;MP.host=false;MP.me=me.id;mpCard('<h2>Joining…</h2>');
@@ -4731,7 +4834,7 @@ async function mpJoin(gid){const db=mpDB(),me=NET.me();MP.gid=gid;MP.host=false;
 function mpRoom(){if(MP.on||$('mpov').hidden)return;const m=MP.meta||{},pl=Object.entries(MP.players||{}).sort((a,b)=>(a[1].t||0)-(b[1].t||0)).slice(0,4);
   if(m.s==='closed'){mpCard('<h2>Game closed</h2><p>The host closed this game.</p><div class="row"><button id="mpBack">Back</button></div>');$('mpBack').onclick=()=>{mpStopGame();mpHome()};return}
   const hostNm=(MP.players&&MP.players[m.host]&&MP.players[m.host].nm)||'the host';
-  mpCard(`<h2>${MP.host?'Your':esc(hostNm)+'\'s'} ${BS?'battle':'race'}</h2><p class="note">${BS?(m.dur||10)+' minutes · '+(m.navy||5)+' navy ships':(m.nAI||0)+' AI boats'} · game code ${esc(MP.gid)}</p>
+  mpCard(`<h2>${MP.host?'Your':esc(hostNm)+'\'s'} ${BS?(m.mode==='band'?'band of pirates':'battle'):'race'}</h2><p class="note">${BS?(m.dur||10)+' minutes · '+(m.navy||5)+' navy ships':(m.nAI||0)+' AI boats'} · game code ${esc(MP.gid)}</p>
     <ul class="mp-pl">${pl.map(([pid,p],i)=>`<li><i style="background:${MP_COL[i%4]}"></i><b>${esc(p.nm)}</b>${pid===m.host?' <small>host</small>':''}${pid===MP.me?' <small>you</small>':''}${BS?'<span>'+esc((TYPES[p.b]||{}).name||'')+'</span>':''}</li>`).join('')}</ul>
     <p class="note" id="mpWait">${MP.host?(pl.length<2?'Waiting for friends to join. You can also start now and sail against the AI.':'Start when everyone is aboard.'):'Waiting for '+esc(hostNm)+' to start…'}</p>
     <div class="mpinv"><b>Invite friends</b><span>Send this link: it opens the game and takes them straight to this waiting room.</span>
@@ -4785,7 +4888,7 @@ function mpMeta(){const m=MP.meta;if(!m)return;if(m.s==='go'&&m.round!==MP.round
   else if(m.s==='go'&&m.seats&&!m.seats.includes(MP.me)&&!MP.on){mpCard('<h2>That game is full</h2><p>It started without you: four players were already aboard.</p><div class="row"><button id="mpBack">Back</button></div>');$('mpBack').onclick=()=>{mpStopGame();mpHome()}}}
 
 /* --- starting a game --- */
-function mpLaunch(m){MP.meta=m;MP.on=true;MP.battle=BS;MP.startAt=m.startAt;MP.endAt=BS?m.startAt+(m.dur||10)*60000:0;MP.ended=false;
+function mpLaunch(m){MP.meta=m;MP.on=true;MP.battle=BS;MP.band=BS&&m.mode==='band';MP.startAt=m.startAt;MP.endAt=BS?m.startAt+(m.dur||10)*60000:0;MP.ended=false;
   MP.pts=MP.sank=MP.deaths=0;MP.ids.clear();MP.rx={};MP.sent={};MP.scores={};MP.tc=0;MP.n=0;MP.navI=0;MP.gone={};MP.lastRx={};MP.held=null;MP.lag={};MP.rtt=0;MP.slowWarn=0;
   if(!MP.save)MP.save={C:Object.assign({},C),boat:O.boat,wb:windBase,ck:courseKind};
   Object.assign(C,m.C||{});windBase=m.wb;courseKind=m.course||courseKind;
@@ -4795,7 +4898,7 @@ function mpLaunch(m){MP.meta=m;MP.on=true;MP.battle=BS;MP.startAt=m.startAt;MP.e
   R.raceNo=(R.raceNo||0)+1;begin(BS?'battle':'fleet',m.seed);
   if(!BS)mpAssignRace();
   Wd.t=Math.min(0,(sNow()-MP.startAt)/1000*C.timeScale);
-  toast(BS?'Battle! '+(m.dur||10)+' minutes. Sink, plunder and capture: the richest pirate wins. Rival pirates fly ☠':'Online race: '+m.seats.length+' sailor'+(m.seats.length>1?'s':'')+(m.nAI?' and '+m.nAI+' AI boats':'')+'. Starting sequence begins…');
+  toast(MP.band?'Band of Pirates! '+(m.dur||10)+' minutes. Sail together against the navy: everything you plunder goes into the band\u2019s chest. Goal: '+mpGoal()+' gold':BS?'Battle! '+(m.dur||10)+' minutes. Sink, plunder and capture: the richest pirate wins. Rival pirates fly ☠':'Online race: '+m.seats.length+' sailor'+(m.seats.length>1?'s':'')+(m.nAI?' and '+m.nAI+' AI boats':'')+'. Starting sequence begins…');
   mpRosterSync(true);mpSend()}
 // Windward: every device builds the same fleet from the shared seed; seats 0..n-1 are the players, the rest AI (sailed by the host)
 function mpAssignRace(){const m=MP.meta,P=m.seats.length;MP.mySeat=m.seats.indexOf(MP.me);
@@ -4812,7 +4915,12 @@ function mpBattleSetup(){const m=MP.meta,P=m.seats.length,seat=Math.max(0,m.seat
   if(MP.host)for(let i=0;i<(m.navy||5);i++)mpSpawnNavy(true)}
 function mpClear(x,y,pad){return !inIsland(x,y,pad)&&seaDepth(x,y)>9}
 function mpSpawn(seat,P){const a=seat/Math.max(1,P)*6.283+.4;for(let k=0;k<60;k++){const aa=a+(k%2?1:-1)*Math.ceil(k/2)*.08,d=640,x=Math.cos(aa)*d,y=Math.sin(aa)*d;if(mpClear(x,y,90))return{x,y,h:Math.atan2(-x,y)}}return{x:Math.cos(a)*640,y:Math.sin(a)*640,h:0}}
-const mpPirate=b=>b===S||b.fleet||b.rival;
+const mpPirate=b=>b===S||b.fleet||b.rival||b.ally;
+const mpGoal=()=>2500*Math.max(1,(MP.meta&&MP.meta.seats||[1]).length),mpBand=()=>mpRows().reduce((a,r)=>a+(r.g||0),0);
+function mpBandOver(rows){const tot=mpBand(),goal=mpGoal(),ok=tot>=goal;
+  $('finT').textContent=ok?'The band is rich!':'Time\u2019s up';
+  $('finD').innerHTML=`<p>Your band plundered <b>${tot}</b> gold of the ${goal} you were after${ok?'. Every pirate takes an equal share: '+Math.round(tot/Math.max(1,rows.length))+' gold each!':'. Not enough to retire on: try again!'}</p><table class="res"><thead><tr><th>Pirate</th><th>Gold</th><th>Sunk</th><th>Taken</th></tr></thead><tbody>${rows.sort((a,b)=>b.g-a.g).map(r=>`<tr${r.me?' class="me"':''}><td><i style="background:${r.c}"></i>${esc(r.nm)}${r.gone?' (left)':''}</td><td>${r.g}</td><td>${r.k}</td><td>${r.cp}</td></tr>`).join('')}<tr class="me"><td><b>The band</b></td><td><b>${tot}</b></td><td></td><td></td></tr></tbody></table>`;
+  mpFinishBtns();$('finish').hidden=false;SND.fanfare&&SND.fanfare()}
 function mpSpawnNavy(init){const r=Math.random(),ty=r<.35?'cutter':r<.75?'sloop':'ship';let x=0,y=0;
   for(let n=0;n<80;n++){const a=Math.random()*6.283,d=init?220+Math.random()*560:350+Math.random()*700;x=Math.cos(a)*d;y=Math.sin(a)*d;if(mpClear(x,y,70)&&!boats.some(b=>mpPirate(b)&&!b.sunk&&Math.hypot(b.x-x,b.y-y)<320))break}
   const k=MP.navI++,nm=MP_NAVY[k%MP_NAVY.length]+(k>=MP_NAVY.length?' '+['II','III','IV','V','VI'][Math.min(4,Math.floor(k/MP_NAVY.length)-1)]:'');
@@ -4826,7 +4934,7 @@ function mpRespawn(){if(!S)return;const P=MP.meta.seats.length;let sp=null;
   WH.a=0;MP.deaths++;if(T3)rebuild3(S);cam={x:S.x,y:S.y};shake=.3;SND.horn(.8,262);toast('A new ship and a fresh crew: back into the fight!')}
 // Windward/Broadside game end
 function mpBattleOver(){if(MP.ended)return;MP.ended=true;started=false;R.state='done';if(PI)PI.over=true;HOLD=false;$('prize').hidden=true;$('melee').hidden=true;mpSend();
-  const rows=mpRows(),w=rows[0];
+  const rows=mpRows(),w=rows[0];if(MP.band){mpBandOver(rows);return}
   $('finT').textContent=w?(w.me?'You win the battle!':esc(w.nm)+' wins the battle!'):'Battle over';
   $('finD').innerHTML=`<p>The guns fall silent. Score is gold plus glory: 100 for each navy ship sunk, 150 for a pirate's escort and 250 for a pirate flagship.</p><table class="res"><thead><tr><th>#</th><th>Pirate</th><th>Gold</th><th>Sunk</th><th>Taken</th><th>Score</th></tr></thead><tbody>${rows.map((r,i)=>`<tr${r.me?' class="me"':''}><td>${i+1}</td><td><i style="background:${r.c}"></i>${esc(r.nm)}${r.gone?' (left)':''}</td><td>${r.g}</td><td>${r.k}</td><td>${r.cp}</td><td>${r.sc}</td></tr>`).join('')}</tbody></table>`;
   mpFinishBtns();$('finish').hidden=false;SND.fanfare&&SND.fanfare()}
@@ -4842,7 +4950,7 @@ function mpRows(){const m=MP.meta,rows=[];if(!m||!m.seats)return rows;
   return rows.sort((a,b)=>b.sc-a.sc)}
 function mpScore(){return PI?{g:PI.gold+(PI.bank||0),k:MP.sank,c:PI.captured,d:MP.deaths,p:MP.pts,sc:PI.gold+(PI.bank||0)+MP.pts,fl:fleetOf().length}:{}}
 function mpBoard(){const left=Math.max(0,MP.endAt-sNow()),mm=Math.floor(left/60000),ss=Math.floor(left/1000)%60,pre=sNow()<MP.startAt;
-  return`<b>Battle · ${pre?'starting':mm+':'+String(ss).padStart(2,'0')+' left'}</b>`+mpRows().map((r,i)=>`<div class="lb${r.me?' me':''}"><span>${i+1}</span><i style="background:${r.c}"></i><span>${esc(r.nm)}${r.gone?' (left)':!r.me&&(MP.lag[r.pid]||0)>1500?' (slow)':''}</span><em>${r.sc}</em></div>`).join('')+
+  return`<b>${MP.band?'Band of Pirates':'Battle'} · ${pre?'starting':mm+':'+String(ss).padStart(2,'0')+' left'}</b>`+mpRows().map((r,i)=>`<div class="lb${r.me?' me':''}"><span>${i+1}</span><i style="background:${r.c}"></i><span>${esc(r.nm)}${r.gone?' (left)':!r.me&&(MP.lag[r.pid]||0)>1500?' (slow)':''}</span><em>${MP.band?r.g:r.sc}</em></div>`).join('')+(MP.band?`<div class="lb"><span></span><i style="background:#ffd770"></i><span>Band\u2019s chest</span><em>${mpBand()} / ${mpGoal()}</em></div>`:'')+
     `<div class="lb hl"><span></span><i style="background:${S.hull>50?'#6dfc9c':S.hull>25?'#ffd23f':'#ff5b45'}"></i><span>Hull</span><em>${Math.round(S.hull)}%</em></div><div class="lb"><span></span><i style="background:#ffcf3a"></i><span>Your fleet</span><em>${fleetOf().length}</em></div>`}
 
 /* --- every frame: keep to the shared clock, send our boats, look after the navy --- */
@@ -4874,14 +4982,14 @@ function mpWx(w){if(!Wd||Math.abs((w.t||0)-Wd.t)>60)return;const warned=new Set(
 // what everyone else needs to know about each of our boats: owner, kind, type, name, colour
 function mpRosterSync(force){if(!MP.on)return;const me=NET.me().name||'A pirate',add={},seen=new Set();
   for(const b of boats){if(b.own!==MP.me||!b.nid||b.net)continue;seen.add(b.nid);
-    const k=b===S?'p':b.fleet?'f':b.navy?'n':course?(b.ai?'a':'p'):'n',e={o:MP.me,k,ty:b.type,c:b.color,hm:b===S?5:(b.hpMax||TYPES[b.type].hp||3),
+    const k=b===S?'p':b.fleet?'f':b.merchant?(b.galleon?'g':'m'):b.navy?'n':course?(b.ai?'a':'p'):'n',e={o:MP.me,k,ty:b.type,c:b.color,hm:b===S?5:(b.hpMax||TYPES[b.type].hp||3),
       nm:course?b.name:k==='p'?me:k==='f'?me+'\u2019s '+b.name:b.name};
     if(course&&b===S)e.nm=me;
     const j=JSON.stringify(e);if(force||MP.sent[b.nid]!==j){MP.sent[b.nid]=j;add[b.nid]=e}}
   for(const k in MP.sent)if(!seen.has(k)){delete MP.sent[k];add[k]=null}
   if(Object.keys(add).length)MP.db.patch(mpP('roster'),add).catch(()=>{})}
 function mpFlags(b,e){const pir=e.k==='p'||e.k==='f';if(course){b.ai=e.k==='a';return}
-  b.navy=true;b.rival=pir;b.pirate=pir;b.fleet=false;b.ai=true;b.hpMax=e.hm||b.hpMax||3;if(b.name!==e.nm)b.name=e.nm;
+  const band=pir&&!!MP.band;b.navy=!band;b.rival=pir&&!band;b.ally=band;b.pirate=pir;b.merchant=e.k==='m'||e.k==='g';b.galleon=e.k==='g';b.fleet=false;b.ai=true;b.hpMax=e.hm||b.hpMax||3;if(b.name!==e.nm)b.name=e.nm;
   if(b.color!==e.c||b.type!==e.ty){b.color=e.c;b.type=e.ty;if(T3)rebuild3(b)}}
 function mpRoster(R0){if(!MP.on)return;MP.roster=R0;
   for(const nid in R0){const e=R0[nid];if(!e||e.o===MP.me)continue;const b=MP.ids.get(nid);
@@ -4922,7 +5030,7 @@ function mpStale(){const now=performance.now();if(!MP.meta)return;for(const pid 
     if(t&&now-t>15000){MP.gone[pid]=1;toast(mpName(pid)+(pid===MP.meta.host?' (the host) lost connection: the '+(BS?'navy':'AI boats')+' stop':' lost connection'))}}}
 function mpGone(pid){MP.gone[pid]=2;toast(mpName(pid)+' left the game');if(!course)for(const b of [...boats])if(b.net&&b.own===pid)mpRemove(b)}
 // host: keep the navy topped up, and clear away long-sunk wrecks
-function mpNavyUpkeep(){const nv=boats.filter(b=>b.navy&&!b.rival&&!b.net&&!b.fleet);for(const b of nv)if(b.sunk&&(b.sinkT||0)>40)mpRemove(b);
+function mpNavyUpkeep(){const nv=boats.filter(b=>b.navy&&!b.merchant&&!b.escort&&!b.rival&&!b.net&&!b.fleet);for(const b of nv)if(b.sunk&&(b.sinkT||0)>40)mpRemove(b);
   for(const b of nv)if(b.heldBy&&Wd.t-(b.heldT||0)>90*C.timeScale)b.heldBy=null;
   if(nv.filter(b=>!b.sunk).length<(MP.meta.navy||5))mpSpawnNavy(false)}
 
@@ -4961,6 +5069,7 @@ function mpOnEv(e){if(!e||e.f===MP.me)return;const b=e.id?MP.ids.get(e.id):null;
     case 'free':if(e.to===MP.me&&b&&b.heldBy===e.f)b.heldBy=null;break;
     case 'take':if(e.to===MP.me&&b&&!b.net){toast(mpName(e.f)+' took '+b.name+' as a prize');mpRemove(b)}break;
     case 'scuttle':if(e.to===MP.me&&b&&!b.net&&!b.sunk){b.heldBy=null;b.navy=false;b.prize=true;b.mpSunk=true;b.sunk=true;b.sinkT=0}break;
+    case 'news':if(e.msg)toast(e.msg);break;
     case 'bye':mpGone(e.f);break}}
 function mpChaseFx(b){const fx=Math.sin(b.h),fy=-Math.cos(b.h),L=TYPES[b.type].len;for(const sd of[-1,1]){const px=b.x+fx*L*.47+Math.cos(b.h)*sd,py=b.y+fy*L*.47+Math.sin(b.h)*sd;
     shots.push({x:px,y:py,z:3,vx:fx*100+b.vx,vy:fy*100+b.vy,vz:4});flashes.push({x:px+fx*1.6,y:py+fy*1.6,z:3,a:0,l:.16});gunSmoke.push({x:px,y:py,z:3,vx:fx*6,vy:fy*6,r:1.1,a:0,l:4})}SND.guns(dist(b,S),2)}
