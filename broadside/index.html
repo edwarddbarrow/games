@@ -1349,7 +1349,7 @@ function drawCompass(){
   const tw=S.wf,aw=S.h+S.awa;
   arrow(c,m+Math.sin(tw)*r,m-Math.cos(tw)*r,-Math.sin(tw)*r*.75,Math.cos(tw)*r*.75,'#7fd3ff',3);
   arrow(c,m+Math.sin(aw)*(r-6),m-Math.cos(aw)*(r-6),-Math.sin(aw)*r*.55,Math.cos(aw)*r*.55,'#ffd23f',3);
-  c.save();c.translate(m,m);c.rotate(S.h);c.fillStyle='#fff';c.beginPath();c.moveTo(0,-13);c.lineTo(6,8);c.lineTo(-6,8);c.closePath();c.fill();c.restore();
+  c.save();c.translate(m,m);c.rotate(S.h);c.fillStyle='#fff';c.beginPath();c.moveTo(0,-13);c.lineTo(6,8);c.lineTo(-6,8);c.closePath();c.fill();c.restore();compassMapBadge(c);
 }
 function drawPolar(){
   const TT=TYPES[S.type],c=pcx,w=150,h=130,ox=w/2,oy=h/2+4,top=polarTop(S),sc=56/Math.max(1,top);c.clearRect(0,0,w,h);
@@ -1384,9 +1384,9 @@ function hud(){lessonHud();
    $('stunBtn').style.display=$('tStun').style.display=$('chaseBtn').style.display=$('tChase').style.display=pp?'':'none';if(pp){const rc=(S.cdC||0)-Wd.t;$('chaseBtn').textContent=rc>0?'Bow chasers reloading… '+Math.ceil(rc/C.timeScale)+' s':'Fire bow chasers (R)';$('tChase').innerHTML=rc>0?'Bow<br>'+Math.ceil(rc/C.timeScale)+' s':'Bow<br>guns';$('chaseBtn').classList.toggle('on',rc<=0);$('tChase').classList.toggle('on',rc<=0)}}
   {const pb=mode==='pirate'&&WAR[S.type]&&!!PI,bb=$('boardBtn'),tb=$('tBoard'),fb=$('fleetBtn'),tf=$('tFleet'),nf=pb?fleetOf().length:0;bb.style.display=tb.style.display=pb?'':'none';fb.style.display=tf.style.display=nf?'':'none';{const cb=$('cmdBtn'),tc=$('tCmd'),nx=nf?nextCmd():null;cb.style.display=tc.style.display=nx?'':'none';if(nx)cb.textContent='Take command of '+nx.name+' (N)'}
    if(pb){const B=PI.board,t=B?null:boardTarget(),ok=!!t&&relKn(t,S)<=5,cd=PI.boardCd-Wd.t;bb.classList.toggle('on',!!B||ok);tb.classList.toggle('on',!!B||ok);
-     const dk=!B&&PORTUI.near;if(dk){const ok=S.u<3.2;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
-     bb.textContent=B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
-     tb.innerHTML=B?'Melee':dk?'Dock':'Board';
+     const dk=!B&&PORTUI.near,rk=!B&&!dk&&PORTUI.raid;if(dk||rk){const ok=S.u<6.5;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
+     bb.textContent=B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
+     tb.innerHTML=B?'Melee':dk?'Dock':rk?'Raid':'Board';
      if(nf){fb.textContent='Fleet of '+nf+': '+(PI.order==='attack'?'engage at will':'follow me')+' (F)';tf.innerHTML='Fleet<br>'+(PI.order==='attack'?'attack':'follow')}}}
   if(WAR[S.type]){const rp=(S.cdP||0)-Wd.t,rs=(S.cdS||0)-Wd.t,sec=r=>Math.ceil(r/C.timeScale)+' s';
     kb.classList.toggle('on',rp<=0);tk.classList.toggle('on',rp<=0);sb.classList.toggle('on',rs<=0);ts.classList.toggle('on',rs<=0);
@@ -3348,7 +3348,7 @@ const fleetOf=()=>boats.filter(b=>b.fleet&&!b.sunk);
 const relKn=(a,b)=>Math.hypot(a.vx-b.vx,a.vy-b.vy)/KT;
 function nearestNavy(from){let best=null,bd=1e9;for(const b of boats){if(!b.navy||b.sunk||b.rival||b.heldBy)continue;const d=dist(b,from);if(d<bd){bd=d;best=b}}return best}
 function boardTarget(){if(mode!=='pirate'||!PI||!S||S.sunk||!WAR[S.type])return null;const n=nearestNavy(S);return n&&dist(n,S)<BOARD_R?n:null}
-function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;if(portTryDock())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
+function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;if(portTryDock())return;if(portTryRaid())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
   if(Wd.t<PI.boardCd){toast('Your crew are regrouping… '+Math.ceil((PI.boardCd-Wd.t)/C.timeScale)+' s');return}
   const t=boardTarget();if(!t){const n=nearestNavy(S);toast(n?'Get alongside '+n.name+' to board her: within '+BOARD_R+' m (she is '+Math.round(dist(n,S))+' m off)':'No navy ships left to board');return}
   const rv=relKn(t,S);if(rv>6){toast('Match her speed to board: you are '+rv.toFixed(1)+' kn apart (need under 6)');return}
@@ -4135,6 +4135,58 @@ body.peek #tcard .tcs,body.peek #tcard .tcpic,body.peek #tcard .tcd,body.peek #t
   const sb0=setBoat;setBoat=function(t,silent){sb0(t,silent);if(SPEC[t])fill()};
   const cm0=closeMenu;closeMenu=function(){unpeek();cm0()};
   window.__boatPeek=peek;fill()})();
+/* ===== Sea chart (Broadside): the whole map - islands, havens, navy harbours and forts, treasure, every ship. Tap the compass to open ===== */
+const SEAC={open:false,paused:false};
+function chartOpen(){if(!BS||mode!=='pirate'||!PI||!S||SEAC.open)return;SEAC.open=true;$('seachart').hidden=false;SEAC.paused=false;if(!MP.on&&started&&!paused){togglePause();SEAC.paused=true;$('pausedTag').style.display='none'}chartDraw()}
+function chartClose(){if(!SEAC.open)return;SEAC.open=false;$('seachart').hidden=true;if(SEAC.paused&&paused)togglePause();SEAC.paused=false}
+function chartDraw(){if(!SEAC.open)return;const cv=$('scC'),r=cv.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp);
+  const c=cv.getContext('2d'),W2=r.width,H2=r.height;c.setTransform(dp,0,0,dp,0,0);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const I of PI.isl){x0=Math.min(x0,I.x-I.r*1.4);x1=Math.max(x1,I.x+I.r*1.4);y0=Math.min(y0,I.y-I.r*1.4);y1=Math.max(y1,I.y+I.r*1.4)}
+  for(const b of boats)if(!b.sunk&&Math.hypot(b.x,b.y)<1300){x0=Math.min(x0,b.x-40);x1=Math.max(x1,b.x+40);y0=Math.min(y0,b.y-40);y1=Math.max(y1,b.y+40)}
+  const nar=W2<600,lh=nar?44:24,pad=20,sc=Math.min((W2-pad*2)/(x1-x0),(H2-pad*2-30-lh)/(y1-y0)),ox=W2/2-(x0+x1)/2*sc,oy=(H2+30-lh)/2-(y0+y1)/2*sc,X=x=>ox+x*sc,Y=y=>oy+y*sc;
+  // sea and grid
+  const g=c.createRadialGradient(W2/2,H2/2,10,W2/2,H2/2,Math.max(W2,H2)*.7);g.addColorStop(0,'#2f6f86');g.addColorStop(1,'#163a4c');c.fillStyle=g;c.fillRect(0,0,W2,H2);
+  c.strokeStyle='rgba(255,255,255,.06)';c.lineWidth=1;for(let v=-2000;v<=2000;v+=200){c.beginPath();c.moveTo(X(v),0);c.lineTo(X(v),H2);c.stroke();c.beginPath();c.moveTo(0,Y(v));c.lineTo(W2,Y(v));c.stroke()}
+  // islands: shoals, then the land in its true shape
+  const shape=(I,k)=>{c.beginPath();for(let i=0;i<=48;i++){const a=i/48*6.2832,rr=islR(I,a)*k+(k>1?14:0);const x=X(I.x+Math.cos(a)*rr),y=Y(I.y+Math.sin(a)*rr);i?c.lineTo(x,y):c.moveTo(x,y)}c.closePath()};
+  for(const I of PI.isl){shape(I,1.25);c.fillStyle='rgba(120,210,210,.28)';c.fill()}
+  if(PI.reefs)for(const rf of PI.reefs){c.save();c.translate(X(rf.x),Y(rf.y));c.rotate(rf.ang);c.fillStyle=rf.type==='reef'?'rgba(255,120,90,.85)':'rgba(240,226,170,.8)';c.beginPath();c.ellipse(0,0,Math.max(2,rf.a*sc),Math.max(1.2,rf.b*sc),0,0,7);c.fill();c.restore()}
+  for(const I of PI.isl){shape(I,1);c.fillStyle='#d8c08a';c.fill();c.strokeStyle='#8a6a3a';c.lineWidth=1.2;c.stroke();shape(I,.62);c.fillStyle='rgba(90,130,60,.55)';c.fill()}
+  // harbour walls
+  c.lineCap='round';for(const p of PI.ports||[]){c.strokeStyle='#efe6cf';c.lineWidth=Math.max(2,sc*7);for(const w of p.walls){c.beginPath();w.forEach((q,i)=>i?c.lineTo(X(q.x),Y(q.y)):c.moveTo(X(q.x),Y(q.y)));c.stroke()}}c.lineCap='butt';
+  // treasure
+  for(const t of PI.tre)if(!t.got){c.fillStyle=(LOOT[t.t]||LOOT.gold).c;c.beginPath();c.arc(X(t.x),Y(t.y),3.2,0,7);c.fill();c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=1;c.stroke()}
+  const tag=(x,y,txt,bg,fg)=>{c.font='700 12px "Barlow Semi Condensed",sans-serif';const w=c.measureText(txt).width+12;x=clamp(x,w/2+6,W2-w/2-6);c.fillStyle=bg;c.beginPath();c.roundRect(x-w/2,y,w,17,8);c.fill();c.fillStyle=fg;c.textAlign='center';c.fillText(txt,x,y+12.5)};
+  // forts and harbours
+  for(const f of PI.forts){if(f.dead||f.port)continue;const x=X(f.x),y=Y(f.y);c.fillStyle=f.friend?'#111':'#c0262c';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.rect(x-5,y-5,10,10);c.fill();c.stroke()}
+  for(const p of PI.ports||[]){const hv=p.state==='haven',x=X(p.x),y=Y(p.y);c.fillStyle=hv?'#111':'#b8202a';c.strokeStyle=hv?'#ffd770':'#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.stroke();
+    c.fillStyle=hv?'#ffd770':'#fff';c.font='700 12px sans-serif';c.textAlign='center';c.fillText(hv?'\u2693':'\u2694',x,y+4.5);tag(x,y+12,p.name+(hv?' \u00b7 haven':p.naval?' \u00b7 navy harbour':' \u00b7 navy'),hv?'rgba(14,12,10,.85)':'rgba(150,28,24,.9)',hv?'#ffd770':'#fff');
+    if(p.naval)for(const f of p.forts)if(!f.dead){c.fillStyle='#c0262c';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.rect(X(f.x)-5,Y(f.y)-5,10,10);c.fill();c.stroke()}}
+  // ships: navy red, your fleet gold, you white; heading triangles
+  for(const b of boats){if(b.sunk)continue;const x=X(b.x),y=Y(b.y),me=b===S,col=me?'#ffffff':b.fleet?'#ffcf3a':b.struck?'#b9b2a4':b.rival?'#ff9a3a':'#ff5a4a',s2=me?9:b.type==='ship'||b.type==='ghost'?8:b.type==='sloop'?7:5.5;
+    c.save();c.translate(x,y);c.rotate(b.h);c.fillStyle=col;c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1.2;c.beginPath();c.moveTo(0,-s2*1.4);c.lineTo(s2*.7,s2);c.lineTo(-s2*.7,s2);c.closePath();c.fill();c.stroke();c.restore();
+    if(me){c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(x,y,15,0,7);c.stroke()}
+    if((b.navy&&!b.fleet)||b.rival){c.font='600 11px "Barlow Semi Condensed",sans-serif';c.textAlign='center';c.fillStyle='rgba(255,255,255,.9)';c.fillText(b.name.replace(/^HMS /,''),x,y-s2*1.6-3)}}
+  // title, wind, scale, legend
+  c.fillStyle='rgba(20,12,6,.78)';c.fillRect(0,0,W2,30);c.fillStyle='#ffd770';c.font='400 20px "Pirata One",Georgia,serif';c.textAlign='left';c.fillText('Sea chart',12,22);
+  c.font='600 12px "Barlow Semi Condensed",sans-serif';c.fillStyle='#f3e6c8';c.textAlign='right';c.fillText('Tap anywhere to close',W2-12,20);
+  {const wx=W2-44,wy=74,a=Wd.mwf;c.strokeStyle='#7fd3ff';c.fillStyle='#7fd3ff';c.lineWidth=3;const ux=-Math.sin(a),uy=Math.cos(a);c.beginPath();c.moveTo(wx-ux*20,wy-uy*20);c.lineTo(wx+ux*14,wy+uy*14);c.stroke();
+    c.beginPath();c.moveTo(wx+ux*20,wy+uy*20);c.lineTo(wx+ux*10-uy*7,wy+uy*10+ux*7);c.lineTo(wx+ux*10+uy*7,wy+uy*10-ux*7);c.closePath();c.fill();c.font='600 11px sans-serif';c.textAlign='center';c.fillText('wind',wx,wy+36);
+    c.fillStyle='#fff';c.font='700 12px sans-serif';c.fillText('N',wx,44)}
+  {const m=200*sc,bx=14,by=H2-lh-10;c.strokeStyle='#f3e6c8';c.lineWidth=2;c.beginPath();c.moveTo(bx,by);c.lineTo(bx+m,by);c.moveTo(bx,by-5);c.lineTo(bx,by+3);c.moveTo(bx+m,by-5);c.lineTo(bx+m,by+3);c.stroke();c.fillStyle='#f3e6c8';c.font='600 11px sans-serif';c.textAlign='left';c.fillText('200 m',bx+m+6,by+4)}
+  {const L=[['#ffffff','You'],['#ffcf3a','Your fleet'],['#ff5a4a','Navy ships'],['#111','Haven'],['#c0262c','Navy fort'],['#ffcf3a','Treasure',1]],rows=nar?[L.slice(0,3),L.slice(3)]:[L];c.fillStyle='rgba(20,12,6,.7)';c.fillRect(0,H2-lh-2,W2,lh+2);
+    c.font='600 12px "Barlow Semi Condensed",sans-serif';c.textAlign='left';rows.forEach((row,ri)=>{const tw=row.reduce((a,[,t])=>a+c.measureText(t).width+30,0);let x=(W2-tw)/2;const y=H2-lh+14+ri*20;
+      for(const[col,t,dot]of row){c.fillStyle=col;c.strokeStyle='rgba(0,0,0,.6)';c.beginPath();dot?c.arc(x+5,y-4,4,0,7):c.rect(x,y-9,9,9);c.fill();c.stroke();c.fillStyle='#f3e6c8';c.fillText(t,x+15,y);x+=c.measureText(t).width+30}})}}
+// a small map badge on the compass so players know it opens the chart
+function compassMapBadge(c){if(!BS||mode!=='pirate')return;c.save();c.translate(102,102);c.fillStyle='rgba(30,18,8,.9)';c.strokeStyle='#d9a441';c.lineWidth=2;c.beginPath();c.arc(0,0,17,0,7);c.fill();c.stroke();
+  c.fillStyle='#f3e6c8';c.beginPath();c.moveTo(-10,-7);c.lineTo(-3,-9);c.lineTo(3,-7);c.lineTo(10,-9);c.lineTo(10,7);c.lineTo(3,9);c.lineTo(-3,7);c.lineTo(-10,9);c.closePath();c.fill();
+  c.strokeStyle='#7a5a2a';c.lineWidth=1.2;c.beginPath();c.moveTo(-3,-9);c.lineTo(-3,7);c.moveTo(3,-7);c.lineTo(3,9);c.stroke();c.fillStyle='#c0262c';c.beginPath();c.arc(6,-1,1.8,0,7);c.fill();c.restore()}
+(function(){const d=document.createElement('div');d.id='seachart';d.hidden=true;d.setAttribute('role','dialog');d.setAttribute('aria-label','Sea chart');d.innerHTML='<canvas id="scC"></canvas>';document.querySelector('main').appendChild(d);
+  const st=document.createElement('style');st.textContent='#seachart{position:absolute;inset:calc(8px + var(--st)) calc(8px + var(--sr)) calc(8px + var(--sb)) calc(8px + var(--sl));z-index:40;border-radius:14px;overflow:hidden;border:3px solid #d9a441;box-shadow:0 10px 30px rgba(0,0,0,.6);background:#163a4c}#seachart[hidden]{display:none}#seachart canvas{width:100%;height:100%;display:block}:root[data-game=broadside] #compass{cursor:pointer}';document.head.appendChild(st);
+  d.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();chartClose()});
+  $('compass').addEventListener('click',e=>{if(BS&&mode==='pirate'){e.stopPropagation();chartOpen()}});
+  addEventListener('keydown',e=>{if(SEAC.open&&(e.key==='Escape'||e.key==='m'||e.key==='M'||e.key==='Tab')){e.preventDefault();e.stopPropagation();chartClose()}else if(BS&&mode==='pirate'&&started&&(e.key==='Tab')){e.preventDefault();chartOpen()}},true);
+  addEventListener('resize',()=>{if(SEAC.open)chartDraw()});setInterval(()=>{if(SEAC.open&&MP.on)chartDraw()},500)})();
 /* ===== Safe havens: pirate ports where you dock, repair, bank your gold and manage your fleet (Broadside) ===== */
 // Each map has one or two havens: village islands flying the black flag, with a long quay, a battery that fires on the navy,
 // and stone harbour walls in the manner of Lyme Regis's Cobb: a long curved arm that wraps round from one side with a
@@ -4170,7 +4222,38 @@ function genPorts(isl,forts,rnd){const fi=new Set(forts.map(f=>f.isl)),ports=[];
     // the haven's battery, on the shore by the harbour mouth, flies the black flag and fires on the navy
     const fa=best-Math.min(.9,60/I.r),Rf=islR(I,fa);
     const f={x:I.x+Math.cos(fa)*(Rf-8),y:I.y+Math.sin(fa)*(Rf-8),a:fa,isl:I,hp:3,cd:6,dx:I.x+Math.cos(fa)*(Rf+22),dy:I.y+Math.sin(fa)*(Rf+22),dead:false,friend:true,port:p};forts.push(f);p.fort=f}
+  if(!BATTLE&&!ROPES)navalPort(isl,forts,ports,rnd,hit,fi);
   return ports}
+const NAVAL_NAMES=['Fort Royal','Admiralty Harbour','King\u2019s Anchorage','Port Victory'];
+function navalPort(isl,forts,ports,rnd,hit,fi){const cand=isl.filter(I=>!fi.has(I)&&!I.port&&I.r>=30&&!ports.some(p=>Math.hypot(p.isl.x-I.x,p.isl.y-I.y)<450)).sort((a,b)=>b.r-a.r);
+  for(const I of cand){let best=null,bs=-1;
+    for(let k=0;k<24;k++){const a=k/24*6.283;let ok=true,cl=1e9;const R0=islR(I,a);
+      for(let s2=R0+20;s2<=R0+300&&ok;s2+=20)for(const l of[-90,0,90]){const x=I.x+Math.cos(a)*s2-Math.sin(a)*l,y=I.y+Math.sin(a)*s2+Math.cos(a)*l;if(Math.hypot(x,y)>1080||hit(I,x,y,60)){ok=false;break}for(const J of isl)if(J!==I)cl=Math.min(cl,Math.hypot(x-J.x,y-J.y)-J.r)}
+      if(ok&&cl>bs){bs=cl;best=a}}
+    if(best===null)continue;const p=mkPort(I,best,NAVAL_NAMES[Math.floor(rnd()*NAVAL_NAMES.length)]);p.state='naval';p.naval=1;p.garrison=140;p.cutters=2;I.port=p;p.i=ports.length;ports.push(p);
+    // two heavy batteries: one on the shore by the mouth, one on the end of the short pier
+    const fa=best-Math.min(.9,60/I.r),Rf=islR(I,fa),pe=p.walls[1][p.walls[1].length-1],bt=[];
+    bt.push({x:I.x+Math.cos(fa)*(Rf-8),y:I.y+Math.sin(fa)*(Rf-8),a:fa});bt.push({x:pe.x,y:pe.y,a:Math.atan2(pe.y-I.y,pe.x-I.x)});
+    p.forts=bt.map(q=>{const f={x:q.x,y:q.y,a:q.a,isl:I,hp:5,cd:10+rnd()*8,dx:p.qx1+(q.x-p.qx1)*.3,dy:p.qy1+(q.y-p.qy1)*.3,dead:false,big:true,port:p};forts.push(f);return f});p.fort=p.forts[0];return}}
+function inBasin(p,x,y){const dx=x-p.isl.x,dy=y-p.isl.y,s2=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;return s2>p.R0-14&&s2<p.R0+240&&l>-108&&l<200}
+// raid a navy harbour: your crew against the garrison, thinned by every battery you've silenced
+function portTryRaid(){const p=PORTUI.raid;if(!p||!PI||!S||S.sunk)return false;
+  if(PI.board){toast('Not while your crew are fighting');return true}
+  if(S.u>6.5){toast('Too fast to land a raiding party: slow to under 6 knots');return true}
+  if(Wd.t<(p.raidCd||0)){toast('Your men are still regrouping after the last assault');return true}
+  const dead=p.forts.filter(f=>f.dead).length,gar=Math.round(p.garrison*(1-.35*dead)),men=crewOf(S),odds=clamp(men/(men+gar)*(1+.25*dead),.05,.95),win=Math.random()<odds;
+  SND.cheer&&SND.cheer();shake=.5;
+  if(win){const lost=Math.round(gar*(.2+Math.random()*.2));S.crew=Math.max(10,men-lost);const gold=Math.round(1400+Math.random()*900+300*dead);PI.gold+=gold;SND.coin&&SND.coin();
+    let took=0,sold=0;for(let i=0;i<p.cutters;i++){if(fleetOf().length<FLEET_CAP){navalCutter(p,i);took++}else{PI.gold+=180;sold++}}
+    for(const f of p.forts){if(!f.dead){f.dead=true;PI.fortsDown++}}for(let i=0;i<5;i++)PI.tre.push({x:p.qx1+(Math.random()-.5)*30,y:p.qy1+(Math.random()-.5)*30,t:i%2?'gold':'jewels',got:false});
+    portFreed(p);toast('The raid on '+p.name+' succeeds! '+gold+' gold from the treasury'+(took?', '+took+' cutter'+(took>1?'s':'')+' commandeered':'')+(sold?', '+sold+' sold for 180 gold':'')+'. Her harbour is yours now.')}
+  else{const lost=Math.round(men*(.25+Math.random()*.15));S.crew=Math.max(8,men-lost);p.raidCd=Wd.t+45;p.garrison=Math.round(p.garrison*.85);
+    toast('Repulsed! The garrison of '+p.name+' ('+gar+' men) throws your raiders back: '+lost+' lost. Silence her batteries first')}
+  return true}
+function navalCutter(p,i){const a=p.anc[i%p.anc.length],t=mkBoat(createBoat(a.x,a.y,p.h,1,'cutter'),['Swallow','Sparrowhawk','Kite','Merlin'][(p.i+i)%4],'#ffcf3a',true,.85,140+i+p.i*4);
+  t.navy=false;t.fleet=true;t.pirate=true;t.hpMax=(TYPES.cutter.hp||2)+1;t.hp=t.hpMax;t.dmg=0;t.cdP=t.cdS=Wd.t+12;t.crew=Math.round(crewMax(t)*.6);t.sheet=.4;boats=boats.concat([t]);
+  if(p.cut3&&p.cut3[i])p.cut3[i].visible=false}
+function portFreed(p){p.state='haven';p.naval=0;for(const f of p.forts||[]){f.friend=true;f.port=p;const u=f.o3&&f.o3.userData;if(u&&u.fl)u.fl.material=new THREE.MeshStandardMaterial({map:portFlagTex('pirate'),side:THREE.DoubleSide,roughness:.8})}const fl=p.flag3;if(fl)fl.material=new THREE.MeshStandardMaterial({map:portFlagTex('pirate'),side:THREE.DoubleSide,roughness:.8});SND.horn&&SND.horn(.9,262)}
 // keep reefs and sandbars out of each harbour and its approach
 function portReefs(){if(!PI||!PI.ports)return;
   for(const p of PI.ports){const I=p.isl;PI.reefs=PI.reefs.filter(r=>{const dx=r.x-I.x,dy=r.y-I.y,s=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;return !(s>p.R0-40&&s<p.R0+420&&l>-200&&l<260)})}}
@@ -4208,6 +4291,7 @@ function portTick(rd,dt){if(!PI||!PI.ports)return;
   if(p&&!S.docked){const B=portBerth(p,S),d=Math.hypot(S.x-B.x,S.y-B.y),inn=d<140||portBasin(S.x,S.y);if(inn)PORTUI.near=p;   // inside the walls: the harbourmaster's boats warp her in
     if(inn&&PORTUI.hint!==p){PORTUI.hint=p;toast(p.name+': inside the harbour. Slow down and press Dock (B): the harbourmaster\u2019s boats will warp you alongside')}}
   if(!p)PORTUI.hint=null;
+  PORTUI.raid=null;for(const q of PI.ports)if(q.naval&&!S.docked&&inBasin(q,S.x,S.y)){PORTUI.raid=q;if(PORTUI.rHint!==q){PORTUI.rHint=q;toast(q.name+': a navy harbour, '+q.garrison+' men in garrison. Slow down and press Raid (B) to storm the quay. Silence her batteries first to thin them out')}}
   PORTUI.lblT=(PORTUI.lblT||0)-rd;if(PORTUI.lblT<=0){PORTUI.lblT=.25;
     // a voyage's port call: point the way
     if(PI.voy&&PI.voy.state==='port'){const h=nearestHaven(S),el=$('portCall');if(h&&el){el.hidden=false;const d=Math.round(Math.hypot(h.x-S.x,h.y-S.y)/10)*10;
@@ -4324,8 +4408,8 @@ function portScenery(g){if(!PI.ports)return;
     // lanterns along the quay
     p.glows=[];for(let s=6;s<p.jl;s+=12){const[x,z]=at(p.j0+s,-1.3),gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffcf80,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.position.set(x,3.2,z);gl.scale.set(4,4,1);g.add(gl);p.glows.push(gl)}
     // two merchantmen lying at anchor in the lee of the wall, sails furled
-    [[p.R0+30,-80],[p.R0+110,-88]].forEach(([s,l],i)=>{const[x,z]=at(s,l);try{const mb={type:'cutter',color:'#ffffff',id:80+i+p.i*2,x,y:z,h:p.h+.3+i*.4,u:0,v:0,bs:1,heel:0,boom:5,sheet:0,spin:0,eff:0,luff:0,rud:0,attract:true,merchant:true},o=makeBoat3(mb);
-      for(const m of[o.main,o.main2,o.jib,o.jib2,o.kite,o.spk,o.optLine])if(m)m.visible=false;o.crewG.visible=true;o.grp.position.set(x,.1,z);o.grp.rotation.y=-mb.h;g.add(o.grp)}catch(e){}})
+    p.cut3=[];[[p.R0+30,-80],[p.R0+110,-88]].forEach(([s,l],i)=>{const[x,z]=at(s,l);try{const mb={type:'cutter',color:p.naval?'#2a3f6a':'#ffffff',id:80+i+p.i*2,x,y:z,h:p.h+.3+i*.4,u:0,v:0,bs:1,heel:0,boom:5,sheet:0,spin:0,eff:0,luff:0,rud:0,attract:true,merchant:!p.naval,navy:!!p.naval},o=makeBoat3(mb);
+      for(const m of[o.main,o.main2,o.jib,o.jib2,o.kite,o.spk,o.optLine])if(m)m.visible=false;o.crewG.visible=true;o.grp.position.set(x,.1,z);o.grp.rotation.y=-mb.h;g.add(o.grp);p.cut3.push(o.grp)}catch(e){}})
     if(parts.length)g.add(new THREE.Mesh(mergeParts(parts),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85})))}}
 function portAnim3(rt){if(!PI||!PI.ports)return;const td=todNow(),nk=clamp((.16-(td&&td.dir?td.dir.y:.5))*5,0,1);
   for(const p of PI.ports){if(p.flag3){const P=p.flag3.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,Math.sin(rt*4.5-x*1.4+p.a)*.22*x/6.4)}P.needsUpdate=true;
@@ -4334,7 +4418,7 @@ function portAnim3(rt){if(!PI||!PI.ports)return;const td=todNow(),nk=clamp((.16-
     if(p.glows)for(const gl of p.glows)gl.material.opacity=.08+.9*nk}}
 function portLabels(cx,P){if(!PI||!PI.ports||!S)return;cx.font='700 12px "Barlow Semi Condensed",sans-serif';cx.textAlign='center';
   for(const p of PI.ports){const d=Math.hypot(p.fx-S.x,p.fy-S.y);if(d>900||(S.docked===p))continue;const q=P(p.fx,p.fy,19);if(!q||!q.on)continue;
-    const hv=p.state==='haven',tx=(hv?'\u2693 ':'\u2694 ')+p.name+(hv?' \u00b7 safe haven':' \u00b7 navy'),w=cx.measureText(tx).width+26;
+    const hv=p.state==='haven',tx=(hv?'\u2693 ':'\u2694 ')+p.name+(hv?' \u00b7 safe haven':p.naval?' \u00b7 navy harbour':' \u00b7 navy'),w=cx.measureText(tx).width+26;
     cx.fillStyle=hv?'rgba(14,12,10,.88)':'rgba(150,28,24,.92)';cx.beginPath();cx.roundRect(q.x-w/2,q.y-9,w,17,8);cx.fill();
     cx.fillStyle=hv?'#111':'#b8202a';cx.fillRect(q.x-w/2+5,q.y-5,10,7);if(hv){cx.fillStyle='#f2efe6';cx.beginPath();cx.arc(q.x-w/2+10,q.y-2,1.6,0,7);cx.fill()}else{cx.fillStyle='#f1c232';cx.fillRect(q.x-w/2+5,q.y-3,10,3)}
     cx.fillStyle=hv?'#ffd770':'#fff';cx.fillText(tx,q.x+7,q.y+4)}
