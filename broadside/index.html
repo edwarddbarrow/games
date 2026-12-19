@@ -59,6 +59,12 @@ header .btns{display:flex;gap:8px;align-items:center}
 #mini{display:none}
 .zoomer{display:inline-flex;gap:0}.zoomer button{min-width:40px;padding-left:0;padding-right:0;font-size:20px;line-height:1}.zoomer button:first-child{border-radius:10px 0 0 10px}.zoomer button:last-child{border-radius:0 10px 10px 0;margin-left:-1px}
 #fabZ{display:none;position:absolute;top:calc(162px + var(--st));left:calc(6px + var(--sl));flex-direction:column;z-index:3;border-radius:12px;overflow:hidden;background:var(--hud)}#fabZ button{width:46px;height:42px;padding:0;background:none;color:#fff;border:0;font-size:24px;line-height:1}#fabZ button+button{border-top:1px solid rgba(255,255,255,.18)}
+.arw{width:26px;height:26px;fill:currentColor;display:block;margin:auto;pointer-events:none}#helmDrag .trk .arw{width:22px;height:22px}
+:root[data-game=broadside] .arw{fill:#e8c77a;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
+:root[data-game=broadside] #fabZ{background:linear-gradient(#7b4f27,#55331a);border:2px solid #2e1b0c;box-shadow:inset 0 1px 0 rgba(255,220,150,.3),0 0 0 1.5px rgba(217,164,65,.55)}
+:root[data-game=broadside] #fabZ button{color:#f3e6c8;font-family:'Pirata One',Georgia,serif;font-size:26px}:root[data-game=broadside] #fabZ button+button{border-top:1px solid rgba(217,164,65,.45)}
+:root[data-game=broadside] .zoomer button{font-family:'Pirata One',Georgia,serif;font-size:22px}
+:root[data-phone][data-game=broadside] #fabZ{top:calc(62px + var(--st));left:auto;right:calc(13px + var(--sr));border-radius:10px}:root[data-phone][data-game=broadside] #fabZ button{width:36px;height:34px;font-size:22px}
 #fab3{display:none;position:absolute;top:calc(110px + var(--st));left:calc(6px + var(--sl));width:46px;height:46px;padding:0;place-items:center;background:var(--hud);color:#fff;border:0;border-radius:12px;z-index:3}
 #fab2{display:none;position:absolute;top:calc(58px + var(--st));left:calc(6px + var(--sl));width:46px;height:46px;padding:0;place-items:center;font-size:22px;background:var(--hud);color:#fff;border:0;border-radius:12px;z-index:3}
 #stats dl{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin:6px 0 0}
@@ -87,7 +93,9 @@ header .btns{display:flex;gap:8px;align-items:center}
 #pen{position:absolute;bottom:62px;left:50%;transform:translateX(-50%);background:#b33a2b;color:#fff;font-weight:700;padding:8px 14px;border-radius:8px;display:none;pointer-events:none;white-space:nowrap;font-size:15px}
 #rule{position:absolute;top:140px;left:50%;transform:translateX(-50%);color:#fff;font-weight:700;padding:7px 14px;border-radius:8px;display:none;pointer-events:none;font-size:15px;max-width:min(92%,520px);text-align:center;z-index:3}
 #rule.bad{background:rgba(212,70,40,.92)}#rule.ok{background:rgba(31,107,69,.92)}
-#pausedTag{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:42px;font-weight:800;color:#fff;opacity:.85;display:none;pointer-events:none}
+#pausedTag{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:42px;font-weight:800;color:#fff;opacity:.95;display:none;pointer-events:none;text-align:center;z-index:5;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+#resumeBig{pointer-events:auto;display:block;margin:14px auto 0;min-width:180px;min-height:56px;font-size:22px;font-weight:700;border-radius:16px;padding:10px 28px;text-shadow:none}
+:root[data-game=broadside] #resumeBig{background:radial-gradient(circle at 35% 30%,#8f5d2e,#4e2f15 70%);border:3px solid #d9a441;color:#f3e6c8;font:400 26px "Pirata One",Georgia,serif}
 #touch{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl));pointer-events:none;z-index:2}
 .tc{display:flex;gap:10px;pointer-events:auto;align-items:flex-end}
 #touch button{width:66px;height:66px;padding:0;border-radius:50%;background:rgba(4,24,33,.55);color:#fff;border:1.5px solid rgba(255,255,255,.35);font-size:14px;line-height:1.1;-webkit-touch-callout:none}
@@ -163,7 +171,7 @@ header .btns{display:flex;gap:8px;align-items:center}
   </div>
   <div class="hud" id="board" hidden></div>
   <div class="hud" id="pbar" role="button" aria-label="Ship status: tap for details"><b id="pbSpd">0.0</b><small>kn</small><span id="pbHull"></span><span id="pbGold"></span><span id="pbNext"></span></div>
-  <div id="helmDrag" aria-label="Helm: drag left or right to steer" role="slider"><div class="trk"><span>◀</span><i id="hdLbl">Amidships</i><span>▶</span></div><div class="knob"></div></div>
+  <div id="helmDrag" aria-label="Helm: drag left or right to steer" role="slider"><div class="trk"><span><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 6 12l10 8z"/></svg></span><i id="hdLbl">Amidships</i><span><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l10 8-10 8z"/></svg></span></div><div class="knob"></div></div>
   <div id="wheel" aria-label="Ship's wheel: drag to steer" role="slider"><svg viewBox="-100 -100 200 200" aria-hidden="true">
     <defs><radialGradient id="whW" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#9a6433"/><stop offset=".6" stop-color="#6b4020"/><stop offset="1" stop-color="#3e230f"/></radialGradient>
       <radialGradient id="whB" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#d9a441"/><stop offset="1" stop-color="#7a5517"/></radialGradient></defs>
@@ -179,12 +187,12 @@ header .btns{display:flex;gap:8px;align-items:center}
   <div id="count"></div>
   <div id="pen"></div>
   <div id="rule"></div>
-  <div id="pausedTag">Paused</div>
+  <div id="pausedTag">Paused<button id="resumeBig" class="solid" type="button">Resume</button></div>
   <div id="ump"></div>
   <div id="lesson" hidden></div>
   <div id="rwTag">⟲ Rewinding</div>
   <div id="touch">
-    <div class="tc" id="tl"><button data-k="left" aria-label="Steer to port">◀</button><button data-k="right" aria-label="Steer to starboard">▶</button></div>
+    <div class="tc" id="tl"><button data-k="left" aria-label="Steer to port"><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 6 12l10 8z"/></svg></button><button data-k="right" aria-label="Steer to starboard"><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l10 8-10 8z"/></svg></button></div>
     <div class="tc" id="tr"><button id="tKite">Kite</button><button id="tStbd" style="display:none">Stbd</button><button data-k="up">Sheet<br>in</button><button data-k="down">Sheet<br>out</button></div>
     <button id="tRw" aria-label="Hold to rewind">⟲</button><button id="tAmmo" style="display:none" aria-label="Change ammunition">Round</button><button id="tPump" style="display:none" aria-label="Man the pumps">Pumps</button><button id="tStun" style="display:none" aria-label="Set studding sails for a burst of speed">Stun'sls</button><button id="tChase" style="display:none" aria-label="Fire the bow chasers">Bow<br>guns</button><button id="tBoard" style="display:none" aria-label="Board the ship alongside">Board</button><button id="tFleet" style="display:none" aria-label="Fleet orders">Fleet</button><button id="tCmd" style="display:none" aria-label="Take command of another ship">Swap<br>ship</button>
   </div>
@@ -839,6 +847,7 @@ $('stats').addEventListener('click',e=>{if(SMALL.matches&&e.target.id!=='kiteBtn
 $('board').onclick=()=>$('board').classList.toggle('exp');
 $('touch').addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!paused)togglePause()});
+$('resumeBig').onclick=e=>{e.stopPropagation();if(paused)togglePause()};
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');toastT=3.2}
 function kite(){if(!S||!started)return;if(WAR[S.type]){firePlayer(1);return}{const T=TYPES[S.type];if(T.foil){if(T.foilFix){toast('The '+T.name+' always sails on her foils');return}S.foilDown=!(S.foilDown??!!T.foilDef);toast(S.foilDown?'Foils lowered':'Foils raised');return}if(!T.kite){toast('The '+T.name+' races without a spinnaker');return}}S.spinOn=!S.spinOn;toast(S.spinOn?'Hoisting spinnaker':'Dropping spinnaker')}
 function splash(x,y,n){for(let i=0;i<n*2;i++)sprayAdd(x+(Math.random()-.5)*2,y+(Math.random()-.5)*2,.2,(Math.random()-.5)*3,(Math.random()-.5)*3,4+Math.random()*7,1.5,0);for(let i=0;i<n;i++)foam.push({x:x+(Math.random()-.5)*3,y:y+(Math.random()-.5)*3,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,a:0,l:3+Math.random()*3,r:.8+Math.random()*1.2})}
@@ -3589,8 +3598,8 @@ const code36=s=>(s>>>0).toString(36).toUpperCase();
 
 /* ===== Saved options ===== */
 const OPT_KEYS=['auto','streaks','lay','polar','vec','opt','puff','rewind','ghost','fade'];
-Object.assign(O,{rewind:true,ghost:true,fade:true,penStyle:'turns',tod:'day'},LS.get('ww_opts',{}));
-function saveOpts(){const o={};for(const k of [...OPT_KEYS,'penStyle','tod'])o[k]=O[k];LS.set('ww_opts',o)}
+Object.assign(O,{rewind:true,ghost:true,fade:true,penStyle:'turns',tod:'day',auto:BS},LS.get(BS?'bs_opts':'ww_opts',{}));
+function saveOpts(){const o={};for(const k of [...OPT_KEYS,'penStyle','tod'])o[k]=O[k];LS.set(BS?'bs_opts':'ww_opts',o)}
 function syncOpts(){for(const k of OPT_KEYS){const el=$('o_'+k);if(el)el.checked=!!O[k]}$('o_penStyle').value=O.penStyle;$('o_tod').value=O.tod;$('mmTod').value=O.tod;pc.style.display=O.polar?'':'none'}
 for(const k of OPT_KEYS){const el=$('o_'+k);if(el)el.addEventListener('change',e=>{O[k]=e.target.checked;saveOpts()})}
 $('o_penStyle').onchange=e=>{O.penStyle=e.target.value;saveOpts();toast(O.penStyle==='slow'?'Penalties: a timed slowdown, from the next foul':'Penalties: 360° turns')};
