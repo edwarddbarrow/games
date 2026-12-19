@@ -862,7 +862,9 @@ function broadside(){if(S.sunk)return;if(Wd.t<gunCd){toast('Reloading… '+Math.
     if(Math.abs(al)<L*.5+6&&Math.abs(lat)>5&&Math.abs(lat)<170){o.sinkIn=Math.abs(lat)/105+.3;hits.push(o.name)}}
   toast(hits.length?'Broadside! '+hits.join(', ')+(hits.length>1?' are':' is')+' hit':mode==='fleet'?'Broadside! Nothing in range: get them abeam within 170 m':'Broadside! (sinking only counts in a fleet race)')}
 $('kiteBtn').onclick=$('tKite').onclick=()=>{if(!(S&&WAR[S.type]))kite()};
-for(const[id,sd] of [['kiteBtn',-1],['tKite',-1],['stbdBtn',1],['tStbd',1]]){const el=$(id);el.addEventListener('pointerdown',e=>{if(S&&WAR[S.type]){e.preventDefault();aimStart(sd)}});for(const ev of['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>{if(AIM.sd===sd)aimEnd(sd)})}
+for(const[id,sd] of [['kiteBtn',-1],['tKite',-1],['stbdBtn',1],['tStbd',1]]){const el=$(id);el.addEventListener('pointerdown',e=>{if(S&&WAR[S.type]){e.preventDefault();aimStart(sd);if(AIM.sd===sd){AIM.y0=e.clientY;AIM.e0=S.elev??.5;try{el.setPointerCapture(e.pointerId)}catch(x){}}}});
+  el.addEventListener('pointermove',e=>{if(AIM.sd!==sd||AIM.y0==null)return;const dy=AIM.y0-e.clientY;if(Math.abs(dy)>6){S.elev=clamp(AIM.e0+dy/140,0,1);AIM.man=true}});   // hold and drag up or down to raise or lower the guns
+  for(const ev of['pointerup','pointercancel'])el.addEventListener(ev,()=>{AIM.y0=null;if(AIM.sd===sd)aimEnd(sd)})}
 
 /* ----- input ----- */
 const map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
@@ -1372,7 +1374,7 @@ function hud(){lessonHud();
   $('heelV').textContent=Math.round(S.heel)+'°'+(S.capT>0?' CAPSIZED':S.broach>0?' BROACH':S.heel>TYPES[S.type].heelMax?' (too much)':'');
   $('heelBar').style.width=clamp(S.heel/45*100,0,100)+'%';
   const tr=$('trim');tr.textContent=S.trim+(S.spin>.5&&at<92?' · kite collapsing':'');tr.className=S.trim==='Good trim'&&!(S.spin>.5&&at<92)?'':S.trim==='In irons'?'bad':'warn';
-  if(AIM.sd&&mode==='pirate'){tr.textContent='Aiming '+(AIM.sd<0?'port':'starboard')+' · shot falls at '+aimRange()+' m · ↑↓ elevate · let go to fire';tr.className=''}
+  if(AIM.sd&&mode==='pirate'){tr.textContent='Aiming '+(AIM.sd<0?'port':'starboard')+' · shot falls at '+aimRange()+' m · '+(matchMedia('(hover:none)').matches?'drag up/down to elevate':'↑↓ elevate')+' · let go to fire';tr.className=''}
   else if(WAR[S.type]&&started&&!S.sunk){const r=Math.abs(deckRoll(S,1));tr.textContent+=r<.03?' · deck steady: fire':' · deck rolling: time your shot';if(r>=.03&&tr.className==='')tr.className='warn'}
   const kb=$('kiteBtn'),tk=$('tKite'),TTy=TYPES[S.type];kb.style.display=tk.style.display=TTy.kite||WAR[S.type]||(TTy.foil&&!TTy.foilFix)?'':'none';
   const hintT=WAR[S.type]?'←→ steer · ↑↓ trim sails · Q port guns · E starboard guns · V view · drag to look around'+(mode==='pirate'?' · R bow chasers · B board · T stun\'sls · F fleet · N swap ship':''):TYPES[S.type].foil&&!TYPES[S.type].foilFix?'←→ steer · ↑↓ sheet · E foils down/up · V view · drag to look around · marks to port':TYPES[S.type].kite?'←→ steer · ↑↓ sheet · E spinnaker · V view · drag to look around · marks to port':'←→ steer · ↑↓ sheet · V view · drag to look around · marks to port';const hintX=hintT+(O.rewind&&mode!=='pirate'?' · hold R to rewind':'')+(WAR[S.type]?' · C ammo':'')+' · M mute';if($('hint').textContent!==hintX)$('hint').textContent=hintX;
@@ -4203,8 +4205,8 @@ function portTick(rd,dt){if(!PI||!PI.ports)return;
     const J=PORTUI.job;if(J){J.t-=rd;if(J.t<=0){PORTUI.job=null;J.f();SND.coin();toast(J.n+': done');if(!$('port').hidden)portDraw()}else if(!$('port').hidden&&Math.random()<rd*4)portJobBar()}}
   // the dock prompt and the Board/Dock button
   const p=havenAt(S,60);PORTUI.near=null;
-  if(p&&!S.docked){const B=portBerth(p,S),d=Math.hypot(S.x-B.x,S.y-B.y);if(d<140)PORTUI.near=p;
-    if(d<140&&PORTUI.hint!==p){PORTUI.hint=p;toast(p.name+': a safe haven. Come alongside the quay under 3 knots, then press B (or Dock) to tie up')}}
+  if(p&&!S.docked){const B=portBerth(p,S),d=Math.hypot(S.x-B.x,S.y-B.y),inn=d<140||portBasin(S.x,S.y);if(inn)PORTUI.near=p;   // inside the walls: the harbourmaster's boats warp her in
+    if(inn&&PORTUI.hint!==p){PORTUI.hint=p;toast(p.name+': inside the harbour. Slow down and press Dock (B): the harbourmaster\u2019s boats will warp you alongside')}}
   if(!p)PORTUI.hint=null;
   PORTUI.lblT=(PORTUI.lblT||0)-rd;if(PORTUI.lblT<=0){PORTUI.lblT=.25;
     // a voyage's port call: point the way
@@ -4230,7 +4232,7 @@ function portBattery(f,dt){if(MP.on&&!MP.host)return;let tg=null,d=260;for(const
 /* --- docking, the port panel, casting off --- */
 function portTryDock(){if(!PI||!S||S.sunk||S.docked)return false;const p=PORTUI.near;if(!p)return false;
   if(PI.board){toast('Not while your crew are fighting');return true}
-  if(S.u>3.2){toast('Too fast to come alongside: slow to under 3 knots (ease the sheets)');return true}
+  if(S.u>6.5){toast('Too fast to take a tow: slow to under 6 knots (ease the sheets)');return true}
   if(MP.on){const en=boats.find(b=>b.navy&&!b.struck&&!b.sunk&&!b.safe&&dist(b,S)<200);if(en){toast('Enemies too close: you can\u2019t tie up with '+en.name+' within 200 m');return true}}
   portDock(p);return true}
 function portDock(p){S.berth=portBerth(p,S);S.docked=p;S.pump=false;S.stun=0;S.fire=0;AIM.sd=0;let k=0;
@@ -4322,9 +4324,8 @@ function portScenery(g){if(!PI.ports)return;
     // lanterns along the quay
     p.glows=[];for(let s=6;s<p.jl;s+=12){const[x,z]=at(p.j0+s,-1.3),gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffcf80,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.position.set(x,3.2,z);gl.scale.set(4,4,1);g.add(gl);p.glows.push(gl)}
     // two merchantmen lying at anchor in the lee of the wall, sails furled
-    for(const[s,l,col]of[[p.R0+30,-80,'#5a3a22'],[p.R0+110,-88,'#3f3a34']]){const[x,z]=at(s,l),r2=ry+.3;
-      parts.push([boxU(3.4,2.2,13,2),MX(x,.5,z,r2),col],[boxU(3.1,.25,12.6,1),MX(x,1.65,z,r2),'#9a7a52'],
-        [new THREE.CylinderGeometry(.14,.2,13,6),MX(x,8,z),'#3a2c1e'],[new THREE.CylinderGeometry(.35,.35,6.2,8),MX(x,11.5,z,r2+Math.PI/2,1,1,1,Math.PI/2),'#e9e2cf'],[new THREE.CylinderGeometry(.28,.28,4.6,8),MX(x,7,z,r2+Math.PI/2,1,1,1,Math.PI/2),'#e9e2cf'])}
+    [[p.R0+30,-80],[p.R0+110,-88]].forEach(([s,l],i)=>{const[x,z]=at(s,l);try{const mb={type:'cutter',color:'#ffffff',id:80+i+p.i*2,x,y:z,h:p.h+.3+i*.4,u:0,v:0,bs:1,heel:0,boom:5,sheet:0,spin:0,eff:0,luff:0,rud:0,attract:true,merchant:true},o=makeBoat3(mb);
+      for(const m of[o.main,o.main2,o.jib,o.jib2,o.kite,o.spk,o.optLine])if(m)m.visible=false;o.crewG.visible=true;o.grp.position.set(x,.1,z);o.grp.rotation.y=-mb.h;g.add(o.grp)}catch(e){}})
     if(parts.length)g.add(new THREE.Mesh(mergeParts(parts),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85})))}}
 function portAnim3(rt){if(!PI||!PI.ports)return;const td=todNow(),nk=clamp((.16-(td&&td.dir?td.dir.y:.5))*5,0,1);
   for(const p of PI.ports){if(p.flag3){const P=p.flag3.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,Math.sin(rt*4.5-x*1.4+p.a)*.22*x/6.4)}P.needsUpdate=true;
