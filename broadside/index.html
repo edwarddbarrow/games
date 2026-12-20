@@ -589,6 +589,8 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 :root[data-tab][data-game=broadside] #touch #tRepair{right:calc(10px + var(--sr));bottom:calc(306px + var(--sb));width:56px;height:56px;font-size:12px}
 :root[data-phone][data-game=broadside] #touch #tRepair{right:calc(6px + var(--sr));bottom:calc(258px + var(--sb));width:48px;height:48px;font-size:11px}
 :root[data-repair] #touch #tKite,:root[data-repair] #touch #tStbd,:root[data-repair] #touch #tChase{opacity:.45}
+
+#ptTabs{gap:5px}#ptTabs button{padding-left:1px;padding-right:1px;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:clamp(12px,3.25vw,17px);letter-spacing:-.01em}
 </style>
 
 <div class="ov" id="intro">
@@ -4589,7 +4591,7 @@ function exploreTick(rd){PI.expT=(PI.expT||0)-rd;if(PI.exp&&PI.expT>0)return;PI.
 const fogOn=()=>!!(PI&&PI.exp&&!PI.tut&&!ROPES);
 function seenAt(x,y){if(!fogOn())return true;const i=Math.floor((x-EXO)/EXC),j=Math.floor((y-EXO)/EXC);if(i<0||j<0||i>=EXN||j>=EXN)return false;return PI.exp[j*EXN+i]>0}
 const islSeen=I=>!fogOn()||!!I.seen;
-function sighted(b){return !fogOn()||b===S||b.fleet||b.ally||[S,...fleetOf()].some(o=>!o.sunk&&Math.hypot(o.x-b.x,o.y-b.y)<650)}
+function sighted(b){const I=PI&&PI.intel;if(I&&((b.galleon&&I.gal>Wd.t)||(b.navy&&!b.merchant&&I.navy>Wd.t)))return true;return !fogOn()||b===S||b.fleet||b.ally||[S,...fleetOf()].some(o=>!o.sunk&&Math.hypot(o.x-b.x,o.y-b.y)<650)}
 function treasure2D(sx,sy,rt){if(!PI||!PI.bury)return;for(const m of PI.bury){if(!m.found||m.dug)continue;const X=sx(m.x),Y=sy(m.y),r=Math.max(6,PX*2.2);cx.save();cx.strokeStyle='#d0202a';cx.lineWidth=Math.max(3,PX*.9);cx.lineCap='round';
   cx.beginPath();cx.moveTo(X-r,Y-r);cx.lineTo(X+r,Y+r);cx.moveTo(X+r,Y-r);cx.lineTo(X-r,Y+r);cx.stroke();if(PI.dig&&PI.dig.m===m){cx.fillStyle='#fff';cx.font='700 12px sans-serif';cx.textAlign='center';cx.fillText('Digging… '+Math.round(PI.dig.t/6*100)+'%',X,Y-r-6)}cx.restore()}}
 function treasure3(rt){const t3=T3;if(!t3.pirG||!PI||!PI.bury)return;
@@ -4606,12 +4608,30 @@ function chartMap(c,W2,H2,X,Y,sc){if(!PI||!PI.bury)return;const t=performance.no
   c.restore()}
 function buryMini(c,ox,oy,sc){if(!PI||!PI.bury)return;c.strokeStyle='#ff3030';c.lineWidth=1.8;for(const m of PI.bury){if(!m.found||m.dug)continue;const x=ox+m.x*sc,y=oy+m.y*sc;c.beginPath();c.moveTo(x-3,y-3);c.lineTo(x+3,y+3);c.moveTo(x+3,y-3);c.lineTo(x-3,y+3);c.stroke()}}
 // the tavern at a haven: rumours of buried gold and the gossip of the sea
-function tavernDraw(L,btn,k){const c=Math.round(200*k),open=(PI.bury||[]).filter(b=>b.found&&!b.dug).length;
-  L.insertAdjacentHTML('beforeend','<p>An old salt in the corner says he knows an island where a captain buried his gold. For a price, he will tell you which.</p>');
-  btn(`<b>Buy his rumour · ${c} gold</b><span>${open?'You already know of '+open+' buried chest'+(open>1?'s':'')+': go and dig':'He marks the island on your chart'}</span>`,open>0||purse()<c,()=>{if(!spend(c))return;if(!PI.bury)PI.bury=[];let b=PI.bury.find(q=>!q.found&&!q.dug)||buryPick(true);if(!b){toast('The old salt shrugs: every chest here has been found');return}
-    if(!PI.bury.includes(b))PI.bury.push(b);b.found=true;b.isl.seen=true;if(PI.exp)exploreAt(b.isl.x,b.isl.y,b.isl.r+60);toast('The old salt sketches the island and marks an X: it is on your chart');portDraw()});
-  const tr=boats.filter(b=>b.merchant&&!b.sunk&&!b.struck),g=tr.find(b=>b.galleon);
-  L.insertAdjacentHTML('beforeend',`<h3>Gossip</h3><p class="note">${g?'They say the '+esc(g.name)+' is crossing the islands to the '+compassDir(g)+' right now, heavy with silver.':'No word of the treasure fleet yet. She sails when the season turns.'} ${tr.length?tr.length+' merchant'+(tr.length>1?'s are':' is')+' at sea.':''}</p>`)}
+function tavernDraw(L,btn,k){const P=v=>Math.round(v*k),I=PI.intel=PI.intel||{},now=Wd.t,mins=t=>Math.max(1,Math.round((t-now)/(C.timeScale||1)/60))+' min';
+  const tr=boats.filter(b=>b.merchant&&!b.sunk&&!b.struck),g=tr.find(b=>b.galleon),navy=boats.filter(b=>b.navy&&!b.merchant&&!b.sunk&&!b.struck&&!b.fleet),
+    nh=PI.ports.filter(p=>p.naval&&p.state!=='haven'),lairs=SEA.ref===PI?SEA.kr.filter(q=>q.hp>0):[],open=(PI.bury||[]).filter(b=>b.found&&!b.dug).length;
+  L.insertAdjacentHTML('beforeend','<p>The tavern is thick with smoke and loose talk. Every tongue here has a price.</p>');
+  // the treasure fleet's course: she shows on your chart for a while
+  {const c=P(150),on=I.gal>now;btn(`<b>The galleon's course · ${c} gold</b><span>${!g?'No word of the treasure fleet yet: she sails when the season turns':on?'Her course is on your chart for '+mins(I.gal)+' more':'A purser from Havana marks where the '+esc(g.name)+' is bound'}</span>`,!g||on||purse()<c,()=>{if(!spend(c))return;
+    I.gal=now+240*C.timeScale;toast('The '+g.name+' is '+Math.round(dist(g,S))+' m to the '+compassDir(g)+', heavy with silver. She is on your chart for a while');portDraw()})}
+  // navy patrols: every navy ship on the chart for a while
+  {const c=P(120),on=I.navy>now,sl=navy.filter(b=>b.type==='ship').length;btn(`<b>Navy patrols · ${c} gold</b><span>${on?'The patrols are on your chart for '+mins(I.navy)+' more':navy.length?'A deserter tells you where all '+navy.length+' navy ships are cruising':'Not a navy sail at sea'}</span>`,!navy.length||on||purse()<c,()=>{if(!spend(c))return;
+    I.navy=now+240*C.timeScale;const nr=navy.reduce((a,b)=>dist(b,S)<dist(a,S)?b:a);toast(navy.length+' navy ship'+(navy.length>1?'s':'')+(sl?' ('+sl+' of the line)':'')+' on your chart. Nearest: '+nr.name+', '+Math.round(dist(nr,S))+' m '+compassDir(nr));portDraw()})}
+  // the weakest navy harbour: where a raid has the best odds
+  {const c=P(100),w=nh.length?nh.map(p=>({p,m:Math.round(p.garrison*(1-.25*p.forts.filter(f=>f.dead).length))})).sort((a,b)=>a.m-b.m)[0]:null;
+    btn(`<b>The weakest harbour · ${c} gold</b><span>${w?'A drunk marine will say which navy harbour is easiest to raid':'Every navy harbour has fallen to you'}</span>`,!w||purse()<c,()=>{if(!spend(c))return;const p=w.p;if(PI.exp)exploreAt(p.x,p.y,(p.R||150)+120);
+      toast(p.name+', '+Math.round(dist(p,S))+' m '+compassDir(p)+': about '+w.m+' men'+(p.forts.length?', '+p.forts.filter(f=>!f.dead).length+' batteries manned':'')+'. Bombard her walls first and storm the quay');portDraw()})}
+  // kraken waters
+  {const c=P(60),un=lairs.filter(q=>!q.seen);btn(`<b>Kraken waters · ${c} gold</b><span>${!lairs.length?'No one has seen a kraken in these waters':un.length?'An old whaler marks where the beasts lurk (and their hoards)':'You already know every lair'}</span>`,!un.length||purse()<c,()=>{if(!spend(c))return;
+    for(const q of un)q.seen=true;toast(un.length+' kraken lair'+(un.length>1?'s':'')+' marked on your chart. Steer clear, or go in ready for a fight');portDraw()})}
+  // buried treasure
+  {const c=P(200);btn(`<b>Buy his rumour · ${c} gold</b><span>${open?'You already know of '+open+' buried chest'+(open>1?'s':'')+': go and dig':'An old salt marks an island where a captain buried his gold'}</span>`,open>0||purse()<c,()=>{if(!spend(c))return;if(!PI.bury)PI.bury=[];let b=PI.bury.find(q=>!q.found&&!q.dug)||buryPick(true);if(!b){toast('The old salt shrugs: every chest here has been found');return}
+    if(!PI.bury.includes(b))PI.bury.push(b);b.found=true;b.isl.seen=true;if(PI.exp)exploreAt(b.isl.x,b.isl.y,b.isl.r+60);toast('The old salt sketches the island and marks an X: it is on your chart');portDraw()})}
+  // free gossip, a different line each visit
+  const gos=[g?'They say the '+esc(g.name)+' is somewhere to the '+compassDir(g)+', heavy with silver.':'No word of the treasure fleet yet.',tr.length?tr.length+' merchant'+(tr.length>1?'s are':' is')+' at sea.':'',
+    nh.length?nh.length+' navy harbour'+(nh.length>1?'s still fly':' still flies')+' the King\u2019s colours.':'',navy.length?'The navy has '+navy.length+' sail cruising these islands.':''].filter(Boolean);
+  L.insertAdjacentHTML('beforeend',`<h3>Gossip</h3><p class="note">${gos.join(' ')}</p>`)}
 /* ===== Difficulty: Easy, Normal and Hard scale the damage your own ship takes from every source ===== */
 let DIFF='normal';try{const v=localStorage.getItem('bs_diff');if(v&&['easy','normal','hard'].includes(v))DIFF=v}catch(e){}
 const DIFFK={easy:.5,normal:.75,hard:1};
