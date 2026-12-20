@@ -87,7 +87,6 @@ header .btns{display:flex;gap:8px;align-items:center}
 .lb.me{color:var(--gold);font-weight:700}
 #toast{position:absolute;top:14px;left:50%;transform:translate(-50%,-10px);background:var(--coral);color:#fff;font-weight:700;padding:8px 14px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;max-width:min(92%,560px);text-align:center;z-index:4}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-#count{position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:56px;font-weight:800;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5);pointer-events:none;display:none}
 #pausedTag{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:42px;font-weight:800;color:#fff;opacity:.95;display:none;pointer-events:none;text-align:center;z-index:5;text-shadow:0 2px 10px rgba(0,0,0,.5)}
 #resumeBig{pointer-events:auto;display:block;margin:14px auto 0;min-width:180px;min-height:56px;font-size:22px;font-weight:700;border-radius:16px;padding:10px 28px;text-shadow:none}
 #touch{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl));pointer-events:none;z-index:2}
@@ -101,14 +100,14 @@ header .btns{display:flex;gap:8px;align-items:center}
 </style>
 <style>
 #helmDrag .trk .arw{width:22px;height:22px}
-.arw{fill:#e8c77a;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
-#fabZ{background:linear-gradient(#7b4f27,#55331a);border:2px solid #2e1b0c;box-shadow:inset 0 1px 0 rgba(255,220,150,.3),0 0 0 1.5px rgba(217,164,65,.55)}
-#fabZ button{color:#f3e6c8;font-family:'Pirata One',Georgia,serif;font-size:26px}
-#fabZ button+button{border-top:1px solid rgba(217,164,65,.45)}
-.zoomer button{font-family:'Pirata One',Georgia,serif;font-size:22px}
+:root[data-game=broadside] .arw{fill:#e8c77a;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
+:root[data-game=broadside] #fabZ{background:linear-gradient(#7b4f27,#55331a);border:2px solid #2e1b0c;box-shadow:inset 0 1px 0 rgba(255,220,150,.3),0 0 0 1.5px rgba(217,164,65,.55)}
+:root[data-game=broadside] #fabZ button{color:#f3e6c8;font-family:'Pirata One',Georgia,serif;font-size:26px}
+:root[data-game=broadside] #fabZ button+button{border-top:1px solid rgba(217,164,65,.45)}
+:root[data-game=broadside] .zoomer button{font-family:'Pirata One',Georgia,serif;font-size:22px}
 :root[data-phone][data-game=broadside] #fabZ{top:calc(62px + var(--st));left:auto;right:calc(13px + var(--sr));border-radius:10px}
 :root[data-phone][data-game=broadside] #fabZ button{width:36px;height:34px;font-size:22px}
-#resumeBig{background:radial-gradient(circle at 35% 30%,#8f5d2e,#4e2f15 70%);border:3px solid #d9a441;color:#f3e6c8;font:400 26px "Pirata One",Georgia,serif}
+:root[data-game=broadside] #resumeBig{background:radial-gradient(circle at 35% 30%,#8f5d2e,#4e2f15 70%);border:3px solid #d9a441;color:#f3e6c8;font:400 26px "Pirata One",Georgia,serif}
 </style>
 <style>
 /* Windward HUD: boat instruments (#stats), compass and polar (#inst), rule and penalty banners, phone layout. */
@@ -132,16 +131,14 @@ header .btns{display:flex;gap:8px;align-items:center}
 #inst .key{display:flex;gap:10px}
 #inst .key span::before{content:"";display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle;background:var(--c)}
 #hint{bottom:12px;left:12px;font-size:13px;padding:6px 10px;max-width:calc(100% - 270px)}
-#pen{position:absolute;bottom:62px;left:50%;transform:translateX(-50%);background:#b33a2b;color:#fff;font-weight:700;padding:8px 14px;border-radius:8px;display:none;pointer-events:none;white-space:nowrap;font-size:15px}
-#rule{position:absolute;top:140px;left:50%;transform:translateX(-50%);color:#fff;font-weight:700;padding:7px 14px;border-radius:8px;display:none;pointer-events:none;font-size:15px;max-width:min(92%,520px);text-align:center;z-index:3}
-#rule.bad{background:rgba(212,70,40,.92)}
-#rule.ok{background:rgba(31,107,69,.92)}
 #tKite{grid-column:1;grid-row:2}
 #tStbd{grid-column:1;grid-row:1}
 #tr [data-k=up]{grid-column:2;grid-row:1}
 #tr [data-k=down]{grid-column:2;grid-row:2}
-@media (hover:none),(max-width:700px),(max-height:500px){#touch{display:flex}#hint{display:none}#pen{bottom:calc(170px + var(--sb))}#board{top:auto;right:auto;left:12px;bottom:calc(104px + var(--sb))}}
 /* phones: slim top strip, small compass, collapsible leaderboard */
+</style>
+<style>
+@media (hover:none),(max-width:700px),(max-height:500px){#touch{display:flex}#hint{display:none}#board{top:auto;right:auto;left:12px;bottom:calc(104px + var(--sb))}}
 @media (max-width:700px),(max-height:500px){
   #fab,#fab2,#fab3{display:grid}#fabZ{display:flex}.zoomer{display:none}
   #stats{top:calc(6px + var(--st));left:calc(58px + var(--sl));right:calc(6px + var(--sr));width:auto;padding:5px 10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"big mini timer" "big trim timer" "lbl lbl lbl";gap:0 10px;align-items:center;font-size:13px;cursor:pointer}
@@ -160,12 +157,9 @@ header .btns{display:flex;gap:8px;align-items:center}
   #board{top:calc(156px + var(--st));right:calc(6px + var(--sr));left:auto;bottom:auto;width:150px;font-size:13px;padding:6px 8px}
   #board:not(.exp) .lb:not(.me){display:none}
   #toast{top:calc(80px + var(--st));font-size:14px;padding:6px 10px}
-  #count{top:calc(110px + var(--st));font-size:44px}
   #pausedTag{font-size:32px}
-  #rule{top:auto;bottom:calc(178px + var(--sb));font-size:13px}
-  #pen{bottom:calc(232px + var(--sb))}
 }
-@media (max-height:500px){#stats{right:auto;width:min(480px,58vw)}#inst{top:calc(6px + var(--st))}#board{top:calc(6px + var(--st));right:calc(92px + var(--sr))}#pen{bottom:calc(12px + var(--sb))}#touch button{width:58px;height:58px}#tl button{width:64px;height:64px}}
+@media (max-height:500px){#stats{right:auto;width:min(480px,58vw)}#inst{top:calc(6px + var(--st))}#board{top:calc(6px + var(--st));right:calc(92px + var(--sr))}#touch button{width:58px;height:58px}#tl button{width:64px;height:64px}}
 </style>
 
 <div id="wrap">
@@ -347,7 +341,9 @@ summary{font-weight:700;font-size:16px;min-height:44px;display:flex;align-items:
 .res i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;border:1px solid var(--line)}
 .res tr.me{font-weight:700;color:var(--coral)}
 @media (max-width:700px){.card{padding:16px}.card h2{font-size:28px}}
-body.inmenu .hud,body.inmenu #touch,body.inmenu #fab,body.inmenu #fab2,body.inmenu #fab3,body.inmenu #toast,body.inmenu #count,body.inmenu #pausedTag{display:none!important}
+</style>
+<style>
+body.inmenu .hud,body.inmenu #touch,body.inmenu #fab,body.inmenu #fab2,body.inmenu #fab3,body.inmenu #toast,body.inmenu #pausedTag{display:none!important}
 </style>
 <style>
 /* Windward main menu: #intro placement over the attract scene, pause row, help list, hidden HUD while in menus. */
@@ -359,38 +355,15 @@ body.inmenu .hud,body.inmenu #touch,body.inmenu #fab,body.inmenu #fab2,body.inme
 #mmPause button{min-height:48px}
 #mmHow ul{padding-left:18px;margin:12px 0 0;font-size:14px}
 #mmHow li{margin:4px 0}
-body.inmenu header,body.inmenu .hud,body.inmenu #touch,body.inmenu #fab,body.inmenu #fab2,body.inmenu #fab3,body.inmenu #toast,body.inmenu #count,body.inmenu #rule,body.inmenu #pen,body.inmenu #pausedTag{display:none!important}
 /* v2: umpire card, start-sequence panel, rewind tag, extra touch buttons, menu info line */
 #ump{position:absolute;top:100px;left:50%;transform:translate(-50%,-8px);background:#b33a2b;color:#fff;border-radius:12px;padding:10px 18px;text-align:center;opacity:0;transition:.2s;pointer-events:none;z-index:5;max-width:min(92%,480px);box-shadow:0 6px 24px rgba(0,0,0,.35)}
 #ump.show{opacity:1;transform:translate(-50%,0)}
 #ump b{display:block;font-size:22px;letter-spacing:.08em}
 #ump span{display:block;font-weight:700}
 #ump small{display:block;opacity:.92;font-size:14px}
-#count.seq{font-size:15px;font-weight:600;background:rgba(4,24,33,.74);padding:8px 16px;border-radius:12px;text-align:center;text-shadow:none;line-height:1.3;width:max-content;max-width:min(92vw,440px)}
-#count.seq .fl{display:flex;align-items:center;justify-content:center;gap:12px}
-#count.seq b{font-size:44px;line-height:1.05}
-#count.seq small{display:block;font-size:14px;opacity:.95}
-#count.seq .bad{color:#ff8a7a;font-weight:700}
-.fP{display:inline-block;width:30px;height:20px;background:#1d4fb8;border:2px solid #fff;border-radius:2px;position:relative}
-.fP::after{content:'';position:absolute;left:8px;right:8px;top:5px;bottom:5px;background:#fff}
-#rwTag{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:34px;font-weight:800;color:#fff;background:rgba(4,24,33,.5);padding:6px 18px;border-radius:14px;display:none;pointer-events:none;z-index:4}
-#touch #tRw{position:absolute;left:calc(166px + var(--sl));bottom:calc(16px + var(--sb));width:52px;height:52px;font-size:22px;pointer-events:auto}
 /* phones: above the steering buttons, clear of thumbs */
-.mlb{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:8px;font-size:14px;margin:3px 0}
-.mlb em{height:10px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden;display:block}
-.mlb em i{display:block;height:100%;transition:width .3s}
-.mlcd{height:3px;background:rgba(255,255,255,.1);margin-bottom:6px}
-.mlcd i{display:block;height:100%;background:#ffd27a;width:0}
-.mlbtn{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.mlbtn button{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;font-weight:700;padding:4px}
-.mlbtn button small{font-size:11px;font-weight:400;opacity:.8}
-.mlbtn button.hint{box-shadow:0 0 0 3px #6dfc9c;background:#1f6b45;color:#fff}
-.mlbtn button:disabled{opacity:.4}
-body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 @media (min-width:561px){.mm2{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #mmInfo[hidden]{display:none}
-@media (min-width:701px) and (min-height:501px){body.prestart #rule{top:200px}}
-@media (max-width:700px),(max-height:500px){#ump{top:calc(120px + var(--st))}#count.seq{font-size:13px}#count.seq b{font-size:34px}}
 @keyframes leadF{from{box-shadow:0 0 0 0 rgba(255,80,60,.0)}to{box-shadow:0 0 0 6px rgba(255,80,60,.55)}}
 /* desktop/iPad: the phone-only pieces stay hidden */
 /* ---- phone mode: an iPhone or any small touch screen ---- */
@@ -416,17 +389,15 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 #mpC .chips+.row{margin-top:14px}
 #mpC .mp-pl span{margin-left:auto;font-size:13px;opacity:.8}
 /* safe havens: the port panel and the port-call banner */
-#kfT{color:#ffb3d0}
-#kfight[hidden]{display:none}
-#rfight[hidden]{display:none}
 </style>
 <style>
+body.inmenu header,body.inmenu .hud,body.inmenu #touch,body.inmenu #fab,body.inmenu #fab2,body.inmenu #fab3,body.inmenu #toast,body.inmenu #pausedTag{display:none!important}
 #touch #tAmmo{position:absolute;right:calc(10px + var(--sr));bottom:calc(162px + var(--sb));width:56px;height:56px;pointer-events:auto;font-size:13px}
 #ammoBtn,#pumpBtn,#stunBtn,#chaseBtn{margin-top:6px}
 #pumpBtn,#stunBtn,#chaseBtn{width:100%}
 #chaseBtn.on,#touch #tChase.on{background:#7d1e12;border-color:#7d1e12;color:#fff}
 #touch #tChase{position:absolute;right:calc(10px + var(--sr));bottom:calc(226px + var(--sb));width:56px;height:56px;pointer-events:auto;font-size:11px;line-height:1.1}
-#touch #tChase{right:calc(190px + var(--sr));bottom:calc(240px + var(--sb))}
+:root[data-game=broadside] #touch #tChase{right:calc(190px + var(--sr));bottom:calc(240px + var(--sb))}
 #stunBtn.on,#touch #tStun.on{background:#1f6b45;border-color:#1f6b45;color:#fff}
 #touch #tStun{position:absolute;right:calc(130px + var(--sr));bottom:calc(162px + var(--sb));width:56px;height:56px;pointer-events:auto;font-size:11px;line-height:1.1}
 #pumpBtn.on,#touch #tPump.on{background:#2a5d8a;border-color:#2a5d8a;color:#fff}
@@ -439,16 +410,26 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 .rpb i{display:block;height:100%;background:#6dfc9c;width:0;transition:width .25s}
 #ropes .row{justify-content:flex-end}
 #ropes .row button{min-height:30px;font-size:13px}
-#ropes{background:var(--parch,#f1e1b8);color:#3b2410;border:3px solid #5b3719;box-shadow:0 0 0 2px #d9a441,0 12px 30px rgba(0,0,0,.5);font-family:'IM Fell English',Georgia,serif}
-#rpT{font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:26px;color:#7d1e12}
-.rpb{background:rgba(60,30,10,.2)}
-.rpb i{background:#1f6b45}
+:root[data-game=broadside] #ropes{background:var(--parch,#f1e1b8);color:#3b2410;border:3px solid #5b3719;box-shadow:0 0 0 2px #d9a441,0 12px 30px rgba(0,0,0,.5);font-family:'IM Fell English',Georgia,serif}
+:root[data-game=broadside] #rpT{font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:26px;color:#7d1e12}
+:root[data-game=broadside] .rpb{background:rgba(60,30,10,.2)}
+:root[data-game=broadside] .rpb i{background:#1f6b45}
 body.inmenu #ropes{display:none}
 @media (max-width:900px){#ropes{width:calc(100% - 24px);top:calc(60px + var(--st,0px))}#rpD{font-size:13px}}
 #melee,#rfight,#kfight{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));width:min(560px,calc(100% - 24px));z-index:6;background:rgba(4,24,33,.86);color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #mlT,#rfT,#kfT{font-weight:800;font-size:17px;text-align:center;margin-bottom:4px}
+.mlb{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:8px;font-size:14px;margin:3px 0}
+.mlb em{height:10px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden;display:block}
+.mlb em i{display:block;height:100%;transition:width .3s}
 #mlSt,#rfSt,#kfSt{text-align:center;font-size:18px;font-weight:700;color:#ffd27a;margin:6px 0 4px}
-#melee,#rfight,#kfight{background:linear-gradient(#5b3719,#3f240f);border:3px solid #2e1b0c;box-shadow:0 0 0 2px #d9a441,0 12px 30px rgba(0,0,0,.5);font-family:'IM Fell English',Georgia,serif}
+.mlcd{height:3px;background:rgba(255,255,255,.1);margin-bottom:6px}
+.mlcd i{display:block;height:100%;background:#ffd27a;width:0}
+.mlbtn{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mlbtn button{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;font-weight:700;padding:4px}
+.mlbtn button small{font-size:11px;font-weight:400;opacity:.8}
+.mlbtn button.hint{box-shadow:0 0 0 3px #6dfc9c;background:#1f6b45;color:#fff}
+.mlbtn button:disabled{opacity:.4}
+:root[data-game=broadside] #melee,:root[data-game=broadside] #rfight,:root[data-game=broadside] #kfight{background:linear-gradient(#5b3719,#3f240f);border:3px solid #2e1b0c;box-shadow:0 0 0 2px #d9a441,0 12px 30px rgba(0,0,0,.5);font-family:'IM Fell English',Georgia,serif}
 @media (max-width:700px){#melee,#rfight,#kfight{bottom:calc(150px + var(--sb))}.mlb{grid-template-columns:110px 1fr}}
 #duel .card{max-width:520px;text-align:center}
 #duel .duH{display:flex;justify-content:space-between;font-size:20px;margin:10px 0}
@@ -466,81 +447,82 @@ body.inmenu #ropes{display:none}
 #touch #tFleet{position:absolute;right:calc(10px + var(--sr));bottom:calc(300px + var(--sb));width:56px;height:56px;pointer-events:auto;font-size:12px;line-height:1.1}
 #touch #tCmd{position:absolute;right:calc(70px + var(--sr));bottom:calc(300px + var(--sb));width:56px;height:56px;pointer-events:auto;font-size:11px;line-height:1.1}
 @media (max-width:700px),(max-height:500px){#boardBtn,#fleetBtn,#cmdBtn{display:none!important}}
+body.inmenu #ump,body.inmenu #lesson{display:none!important}
 #wheel{display:none;position:absolute;left:calc(12px + var(--sl));bottom:calc(10px + var(--sb));width:178px;height:178px;z-index:3;touch-action:none;cursor:grab;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
 #wheel.grab{cursor:grabbing}
 #wheel svg{width:100%;height:100%;display:block}
 #whLbl{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);font:700 13px/1 'Pirata One',Georgia,serif;letter-spacing:.04em;color:#f3e6c8;background:#3e230f;border:1.5px solid #d9a441;border-radius:10px;padding:3px 8px;white-space:nowrap;pointer-events:none}
-:root{--coral:#a3271b;--gold:#d9a441;--wood:linear-gradient(180deg,rgba(255,235,200,.07),rgba(0,0,0,.2)),repeating-linear-gradient(91deg,transparent 0 10px,rgba(0,0,0,.13) 10px 12px,rgba(255,230,190,.04) 12px 23px),linear-gradient(90deg,#5b3719,#70461f 28%,#56321a 55%,#6b4220 80%,#5a3519);
+:root[data-game=broadside]{--coral:#a3271b;--gold:#d9a441;--wood:linear-gradient(180deg,rgba(255,235,200,.07),rgba(0,0,0,.2)),repeating-linear-gradient(91deg,transparent 0 10px,rgba(0,0,0,.13) 10px 12px,rgba(255,230,190,.04) 12px 23px),linear-gradient(90deg,#5b3719,#70461f 28%,#56321a 55%,#6b4220 80%,#5a3519);
   --rivets:radial-gradient(circle at 9px 9px,#f2d27a 0 2.5px,#6b4c14 3.5px,transparent 4.5px),radial-gradient(circle at calc(100% - 9px) 9px,#f2d27a 0 2.5px,#6b4c14 3.5px,transparent 4.5px),radial-gradient(circle at 9px calc(100% - 9px),#f2d27a 0 2.5px,#6b4c14 3.5px,transparent 4.5px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#f2d27a 0 2.5px,#6b4c14 3.5px,transparent 4.5px);
   --parch:radial-gradient(ellipse at 50% 40%,rgba(255,250,230,.55),transparent 70%),radial-gradient(ellipse at 100% 100%,rgba(120,70,20,.35),transparent 55%),radial-gradient(ellipse at 0 0,rgba(120,70,20,.3),transparent 50%),linear-gradient(180deg,#efdcae,#e0c48a)}
-body{font-family:'IM Fell English',Georgia,'Times New Roman',serif;background:#2a1708}
-#wheel{display:block}
-#tl{display:none!important}
-body.inmenu #wheel{display:none}
-header{background:var(--wood);color:#f3e6c8;border-bottom:4px solid #2e1b0c;box-shadow:inset 0 -2px 0 rgba(217,164,65,.45)}
-header h1{font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:36px;color:#f2d27a;text-shadow:0 2px 0 #2e1b0c,0 0 12px rgba(0,0,0,.4);letter-spacing:.02em}
-header p{font-style:italic;opacity:.85}
-header button,#modeTag{background:linear-gradient(#7b4f27,#55331a);border:2px solid #2e1b0c;box-shadow:inset 0 1px 0 rgba(255,220,150,.3),0 0 0 1px rgba(217,164,65,.5);color:#f3e6c8;font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:17px;letter-spacing:.03em}
-.hud{background:var(--rivets),var(--wood);border:3px solid #2e1b0c;box-shadow:inset 0 0 0 2px rgba(217,164,65,.4),inset 0 0 22px rgba(0,0,0,.55),0 8px 20px rgba(0,0,0,.45);color:#f3e6c8;border-radius:10px;backdrop-filter:none;-webkit-backdrop-filter:none}
-#stats .big,#race b{font-family:'Pirata One',Georgia,serif;font-weight:400;color:#f2d27a;text-shadow:0 2px 0 #2e1b0c}
-#stats dt{opacity:.75;font-style:italic}
-#stats dd{font-weight:700}
-.hud button,#touch button,#fab,#fab2,#fab3{background:linear-gradient(#7b4f27,#55331a);border:2px solid #2e1b0c;box-shadow:inset 0 1px 0 rgba(255,220,150,.3),0 0 0 1.5px rgba(217,164,65,.55);color:#f3e6c8;font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:16px;letter-spacing:.03em}
-#kiteBtn.on,#stbdBtn.on,#tKite.on,#tStbd.on,#chaseBtn.on,#touch #tChase.on{background:linear-gradient(#c23a24,#7d1e12);border-color:#2e1b0c;box-shadow:inset 0 1px 0 rgba(255,200,160,.35),0 0 0 2px #d9a441;color:#fff3d6}
-#boardBtn.on,#touch #tBoard.on{background:linear-gradient(#e0b24a,#9b6c18);border-color:#2e1b0c;color:#2a1708;box-shadow:0 0 0 2px #fff0b8,0 0 14px rgba(255,210,90,.7)}
-#touch button{border-radius:50%;background:radial-gradient(circle at 35% 30%,#8f5d2e,#4e2f15 70%);border:3px solid #d9a441}
-#trim{border:1.5px solid #d9a441;border-radius:4px;font-family:'Pirata One',Georgia,serif;font-weight:400;letter-spacing:.03em;background:#2f5a2c}
-#trim.bad{background:#8a2416}
-#trim.warn{background:#8a5e14}
-.heel{background:rgba(0,0,0,.35)}
-.heel i{background:#d9a441}
-#board{background:var(--parch);color:#3b2410;border:3px solid #5a3519;box-shadow:inset 0 0 26px rgba(110,60,10,.45),0 8px 20px rgba(0,0,0,.45)}
-#board b{font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:19px;color:#6b1a10}
-#toast{background:var(--parch);color:#3b2410;border:2px solid #5a3519;font-family:'IM Fell English',Georgia,serif;font-size:17px;box-shadow:inset 0 0 14px rgba(110,60,10,.4),0 6px 16px rgba(0,0,0,.4)}
-#hint{font-style:italic;left:calc(452px + var(--sl));right:calc(262px + var(--sr));max-width:none;text-align:center}
-#tr{margin-left:auto}
-#touch #tBoard{right:calc(156px + var(--sr));bottom:calc(84px + var(--sb));width:76px;height:76px;font-size:17px}
-#touch #tCmd{right:calc(232px + var(--sr));bottom:calc(170px + var(--sb));width:66px;height:66px;font-size:13px}
-#touch #tFleet{right:calc(160px + var(--sr));bottom:calc(170px + var(--sb));width:66px;height:66px;font-size:14px}
-@media (hover:hover) and (min-width:701px) and (min-height:501px){#wheel{left:calc(262px + var(--sl))}}
-@media (hover:none),(max-width:700px),(max-height:500px){#board{top:calc(300px + var(--st));right:12px;left:auto;bottom:auto}}
-.ov{background:radial-gradient(ellipse at 30% 40%,rgba(20,10,4,.2),rgba(20,10,4,.65))}
-.card{background:var(--parch);color:#3b2410;border:12px solid transparent;border-image:repeating-linear-gradient(91deg,#5b3719 0 12px,#3f240f 12px 14px,#6b4220 14px 26px) 12;box-shadow:inset 0 0 40px rgba(110,60,10,.45),0 24px 60px rgba(0,0,0,.6);border-radius:0}
-.card.mm{background:var(--parch);backdrop-filter:none;-webkit-backdrop-filter:none}
-.card h2,.mmh h2{font-family:'Pirata One',Georgia,serif;font-weight:400;color:#6b1a10;font-size:54px;letter-spacing:.02em;text-shadow:0 1px 0 rgba(255,240,200,.6)}
-.card.mm h3{font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:20px;opacity:1;color:#5a3519}
-.mmodes button,.chips button,.card .row button,.card select{background:var(--wood);border:2px solid #2e1b0c;color:#f3e6c8;box-shadow:inset 0 1px 0 rgba(255,220,150,.25);border-radius:6px}
-.mmodes b,.chips button,.card .row button{font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:19px;letter-spacing:.03em}
-.mmodes button.on,.chips button.on{box-shadow:0 0 0 3px #d9a441,inset 0 0 0 2px rgba(255,240,200,.25);border-color:#2e1b0c}
-.card button.solid,#mmGo{background:linear-gradient(#c23a24,#7d1e12);border:2px solid #2e1b0c;box-shadow:0 0 0 2px #d9a441;color:#fff3d6;font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:24px}
-.card .note,.card label{color:#3b2410;opacity:1}
-.res th,.res td{border-color:rgba(90,53,25,.35)}
-.res tr.me{color:#8a1f12}
-#panel{background:var(--parch);color:#3b2410;border-left:6px solid #3f240f}
-#panel h2,#panel h3{font-family:'Pirata One',Georgia,serif;font-weight:400;color:#6b1a10}
-#panel button,#panel select{background:var(--wood);border:2px solid #2e1b0c;color:#f3e6c8}
-#panel .seg button.on{background:linear-gradient(#c23a24,#7d1e12);box-shadow:0 0 0 2px #d9a441}
-@media (max-width:700px),(max-height:500px){#wheel{width:136px;height:136px;left:calc(8px + var(--sl));bottom:calc(8px + var(--sb))}.card h2,.mmh h2{font-size:40px}}
+:root[data-game=broadside] body{font-family:'IM Fell English',Georgia,'Times New Roman',serif;background:#2a1708}
+:root[data-game=broadside] #wheel{display:block}
+:root[data-game=broadside] #tl{display:none!important}
+:root[data-game=broadside] body.inmenu #wheel{display:none}
+:root[data-game=broadside] header{background:var(--wood);color:#f3e6c8;border-bottom:4px solid #2e1b0c;box-shadow:inset 0 -2px 0 rgba(217,164,65,.45)}
+:root[data-game=broadside] header h1{font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:36px;color:#f2d27a;text-shadow:0 2px 0 #2e1b0c,0 0 12px rgba(0,0,0,.4);letter-spacing:.02em}
+:root[data-game=broadside] header p{font-style:italic;opacity:.85}
+:root[data-game=broadside] header button,:root[data-game=broadside] #modeTag{background:linear-gradient(#7b4f27,#55331a);border:2px solid #2e1b0c;box-shadow:inset 0 1px 0 rgba(255,220,150,.3),0 0 0 1px rgba(217,164,65,.5);color:#f3e6c8;font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:17px;letter-spacing:.03em}
+:root[data-game=broadside] .hud{background:var(--rivets),var(--wood);border:3px solid #2e1b0c;box-shadow:inset 0 0 0 2px rgba(217,164,65,.4),inset 0 0 22px rgba(0,0,0,.55),0 8px 20px rgba(0,0,0,.45);color:#f3e6c8;border-radius:10px;backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-game=broadside] #stats .big,:root[data-game=broadside] #race b{font-family:'Pirata One',Georgia,serif;font-weight:400;color:#f2d27a;text-shadow:0 2px 0 #2e1b0c}
+:root[data-game=broadside] #stats dt{opacity:.75;font-style:italic}
+:root[data-game=broadside] #stats dd{font-weight:700}
+:root[data-game=broadside] .hud button,:root[data-game=broadside] #touch button,:root[data-game=broadside] #fab,:root[data-game=broadside] #fab2,:root[data-game=broadside] #fab3{background:linear-gradient(#7b4f27,#55331a);border:2px solid #2e1b0c;box-shadow:inset 0 1px 0 rgba(255,220,150,.3),0 0 0 1.5px rgba(217,164,65,.55);color:#f3e6c8;font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:16px;letter-spacing:.03em}
+:root[data-game=broadside] #kiteBtn.on,:root[data-game=broadside] #stbdBtn.on,:root[data-game=broadside] #tKite.on,:root[data-game=broadside] #tStbd.on,:root[data-game=broadside] #chaseBtn.on,:root[data-game=broadside] #touch #tChase.on{background:linear-gradient(#c23a24,#7d1e12);border-color:#2e1b0c;box-shadow:inset 0 1px 0 rgba(255,200,160,.35),0 0 0 2px #d9a441;color:#fff3d6}
+:root[data-game=broadside] #boardBtn.on,:root[data-game=broadside] #touch #tBoard.on{background:linear-gradient(#e0b24a,#9b6c18);border-color:#2e1b0c;color:#2a1708;box-shadow:0 0 0 2px #fff0b8,0 0 14px rgba(255,210,90,.7)}
+:root[data-game=broadside] #touch button{border-radius:50%;background:radial-gradient(circle at 35% 30%,#8f5d2e,#4e2f15 70%);border:3px solid #d9a441}
+:root[data-game=broadside] #trim{border:1.5px solid #d9a441;border-radius:4px;font-family:'Pirata One',Georgia,serif;font-weight:400;letter-spacing:.03em;background:#2f5a2c}
+:root[data-game=broadside] #trim.bad{background:#8a2416}
+:root[data-game=broadside] #trim.warn{background:#8a5e14}
+:root[data-game=broadside] .heel{background:rgba(0,0,0,.35)}
+:root[data-game=broadside] .heel i{background:#d9a441}
+:root[data-game=broadside] #board{background:var(--parch);color:#3b2410;border:3px solid #5a3519;box-shadow:inset 0 0 26px rgba(110,60,10,.45),0 8px 20px rgba(0,0,0,.45)}
+:root[data-game=broadside] #board b{font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:19px;color:#6b1a10}
+:root[data-game=broadside] #toast{background:var(--parch);color:#3b2410;border:2px solid #5a3519;font-family:'IM Fell English',Georgia,serif;font-size:17px;box-shadow:inset 0 0 14px rgba(110,60,10,.4),0 6px 16px rgba(0,0,0,.4)}
+:root[data-game=broadside] #hint{font-style:italic;left:calc(452px + var(--sl));right:calc(262px + var(--sr));max-width:none;text-align:center}
+:root[data-game=broadside] #tr{margin-left:auto}
+:root[data-game=broadside] #touch #tBoard{right:calc(156px + var(--sr));bottom:calc(84px + var(--sb));width:76px;height:76px;font-size:17px}
+:root[data-game=broadside] #touch #tCmd{right:calc(232px + var(--sr));bottom:calc(170px + var(--sb));width:66px;height:66px;font-size:13px}
+:root[data-game=broadside] #touch #tFleet{right:calc(160px + var(--sr));bottom:calc(170px + var(--sb));width:66px;height:66px;font-size:14px}
+@media (hover:hover) and (min-width:701px) and (min-height:501px){:root[data-game=broadside] #wheel{left:calc(262px + var(--sl))}}
+@media (hover:none),(max-width:700px),(max-height:500px){:root[data-game=broadside] #board{top:calc(300px + var(--st));right:12px;left:auto;bottom:auto}}
+:root[data-game=broadside] .ov{background:radial-gradient(ellipse at 30% 40%,rgba(20,10,4,.2),rgba(20,10,4,.65))}
+:root[data-game=broadside] .card{background:var(--parch);color:#3b2410;border:12px solid transparent;border-image:repeating-linear-gradient(91deg,#5b3719 0 12px,#3f240f 12px 14px,#6b4220 14px 26px) 12;box-shadow:inset 0 0 40px rgba(110,60,10,.45),0 24px 60px rgba(0,0,0,.6);border-radius:0}
+:root[data-game=broadside] .card.mm{background:var(--parch);backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-game=broadside] .card h2,:root[data-game=broadside] .mmh h2{font-family:'Pirata One',Georgia,serif;font-weight:400;color:#6b1a10;font-size:54px;letter-spacing:.02em;text-shadow:0 1px 0 rgba(255,240,200,.6)}
+:root[data-game=broadside] .card.mm h3{font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:20px;opacity:1;color:#5a3519}
+:root[data-game=broadside] .mmodes button,:root[data-game=broadside] .chips button,:root[data-game=broadside] .card .row button,:root[data-game=broadside] .card select{background:var(--wood);border:2px solid #2e1b0c;color:#f3e6c8;box-shadow:inset 0 1px 0 rgba(255,220,150,.25);border-radius:6px}
+:root[data-game=broadside] .mmodes b,:root[data-game=broadside] .chips button,:root[data-game=broadside] .card .row button{font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:19px;letter-spacing:.03em}
+:root[data-game=broadside] .mmodes button.on,:root[data-game=broadside] .chips button.on{box-shadow:0 0 0 3px #d9a441,inset 0 0 0 2px rgba(255,240,200,.25);border-color:#2e1b0c}
+:root[data-game=broadside] .card button.solid,:root[data-game=broadside] #mmGo{background:linear-gradient(#c23a24,#7d1e12);border:2px solid #2e1b0c;box-shadow:0 0 0 2px #d9a441;color:#fff3d6;font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:24px}
+:root[data-game=broadside] .card .note,:root[data-game=broadside] .card label{color:#3b2410;opacity:1}
+:root[data-game=broadside] .res th,:root[data-game=broadside] .res td{border-color:rgba(90,53,25,.35)}
+:root[data-game=broadside] .res tr.me{color:#8a1f12}
+:root[data-game=broadside] #panel{background:var(--parch);color:#3b2410;border-left:6px solid #3f240f}
+:root[data-game=broadside] #panel h2,:root[data-game=broadside] #panel h3{font-family:'Pirata One',Georgia,serif;font-weight:400;color:#6b1a10}
+:root[data-game=broadside] #panel button,:root[data-game=broadside] #panel select{background:var(--wood);border:2px solid #2e1b0c;color:#f3e6c8}
+:root[data-game=broadside] #panel .seg button.on{background:linear-gradient(#c23a24,#7d1e12);box-shadow:0 0 0 2px #d9a441}
+@media (max-width:700px),(max-height:500px){#wheel{width:136px;height:136px;left:calc(8px + var(--sl));bottom:calc(8px + var(--sb))}:root[data-game=broadside] .card h2,:root[data-game=broadside] .mmh h2{font-size:40px}}
+@media (max-width:700px),(max-height:500px){#ump{top:calc(120px + var(--st))}}
 #lead{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));z-index:5;background:rgba(4,24,33,.82);color:#fff;border-radius:12px;padding:6px 14px;font-size:15px;text-align:center;pointer-events:none;max-width:calc(100% - 24px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #lead span{opacity:.8;font-size:13px;margin-left:6px}
 #lead em{display:block;font-style:normal;font-weight:800}
-#lead{font-family:'IM Fell English',Georgia,serif;border:2px solid #2e1b0c;box-shadow:0 0 0 2px #d9a441,0 6px 18px rgba(0,0,0,.4)}
-#lead.l0,#lead.l1{background:linear-gradient(#5b3719,#3f240f)}
+:root[data-game=broadside] #lead{font-family:'IM Fell English',Georgia,serif;border:2px solid #2e1b0c;box-shadow:0 0 0 2px #d9a441,0 6px 18px rgba(0,0,0,.4)}
 body.inmenu #lead{display:none}
 @media (max-width:700px){#lead{bottom:calc(150px + var(--sb));font-size:13px}}
 #pbar,#helmDrag{display:none}
-:root [data-helm=drag] #wheel{display:none}
-:root [data-helm=drag] #helmDrag{display:block;position:absolute;left:calc(12px + var(--sl));bottom:calc(10px + var(--sb));width:230px;height:120px;z-index:3;touch-action:none}
-body.inmenu #helmDrag{display:none}
+:root[data-game=broadside][data-helm=drag] #wheel{display:none}
+:root[data-game=broadside][data-helm=drag] #helmDrag{display:block;position:absolute;left:calc(12px + var(--sl));bottom:calc(10px + var(--sb));width:230px;height:120px;z-index:3;touch-action:none}
+:root[data-game=broadside] body.inmenu #helmDrag{display:none}
 #helmDrag .trk{position:absolute;left:0;right:0;bottom:0;height:60px;border-radius:30px;background:linear-gradient(#6b4420,#3f240f);border:3px solid #2e1b0c;box-shadow:0 0 0 2px #d9a441,0 8px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#f3dfb0;font:600 18px Georgia,serif}
 #helmDrag .trk i{font:700 11px Georgia,serif;font-style:normal;letter-spacing:.04em;color:#e8c77a;opacity:.85}
 #helmDrag .knob{position:absolute;left:50%;bottom:4px;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#d9a441 45%,#8a5a1a);box-shadow:0 3px 8px rgba(0,0,0,.5);pointer-events:none}
 #helmDrag.on .knob{box-shadow:0 0 0 4px rgba(255,220,140,.45),0 3px 8px rgba(0,0,0,.5)}
 #helmDrag.on .trk{box-shadow:0 0 0 2px #ffe08a,0 8px 18px rgba(0,0,0,.45)}
 @media (hover:none) and (min-width:701px) and (min-height:501px){
-:root :not([data-phone]) #stats #kiteBtn,:root :not([data-phone]) #stats #stbdBtn,:root :not([data-phone]) #stats #ammoBtn,:root :not([data-phone]) #stats #pumpBtn,:root :not([data-phone]) #stats #stunBtn,:root :not([data-phone]) #stats #chaseBtn,:root :not([data-phone]) #stats #boardBtn,:root :not([data-phone]) #stats #fleetBtn{display:none!important}
-:root :not([data-phone]) #board{top:calc(12px + var(--st))!important;right:calc(212px + var(--sr))!important;left:auto!important;bottom:auto!important;width:220px;font-size:13px}
-:root :not([data-phone]) #stats{max-height:calc(100% - 300px);overflow:hidden}}
+:root[data-game=broadside]:not([data-phone]) #stats #kiteBtn,:root[data-game=broadside]:not([data-phone]) #stats #stbdBtn,:root[data-game=broadside]:not([data-phone]) #stats #ammoBtn,:root[data-game=broadside]:not([data-phone]) #stats #pumpBtn,:root[data-game=broadside]:not([data-phone]) #stats #stunBtn,:root[data-game=broadside]:not([data-phone]) #stats #chaseBtn,:root[data-game=broadside]:not([data-phone]) #stats #boardBtn,:root[data-game=broadside]:not([data-phone]) #stats #fleetBtn{display:none!important}
+:root[data-game=broadside]:not([data-phone]) #board{top:calc(12px + var(--st))!important;right:calc(212px + var(--sr))!important;left:auto!important;bottom:auto!important;width:220px;font-size:13px}
+:root[data-game=broadside]:not([data-phone]) #stats{max-height:calc(100% - 300px);overflow:hidden}}
 :root[data-phone][data-game=broadside] #stats,:root[data-phone][data-game=broadside] #board,:root[data-phone][data-game=broadside] #fab2{display:none!important}
 :root[data-phone][data-game=broadside][data-hudx] #stats{display:grid!important;top:calc(48px + var(--st));left:calc(6px + var(--sl));right:calc(6px + var(--sr));width:auto;padding:6px 10px;font-size:12px}
 :root[data-phone][data-game=broadside][data-hudx] #board{display:block!important;top:auto;bottom:calc(330px + var(--sb));left:calc(6px + var(--sl));right:auto;max-width:220px;font-size:12px;padding:6px 10px}
@@ -591,7 +573,6 @@ body.inmenu #helmDrag{display:none}
 :root[data-phone][data-game=broadside] #touch #tPump{right:calc(180px + var(--sr));bottom:calc(134px + var(--sb));width:48px;height:48px;font-size:12px}
 :root[data-phone][data-game=broadside] #touch #tFleet{left:calc(8px + var(--sl));right:auto;bottom:calc(134px + var(--sb));width:46px;height:46px;font-size:11px}
 :root[data-phone][data-game=broadside] #touch #tCmd{left:calc(60px + var(--sl));right:auto;bottom:calc(134px + var(--sb));width:46px;height:46px;font-size:11px}
-:root[data-phone][data-game=broadside] #touch #tRw{display:none}
 @media (orientation:landscape){
  :root[data-phone][data-game=broadside] #pbar{right:auto;width:min(440px,calc(100% - 210px))}
  :root[data-phone][data-game=broadside] #fab3{right:calc(58px + var(--sr))}
@@ -619,14 +600,30 @@ body.inmenu #helmDrag{display:none}
 #portCall[hidden]{display:none}
 #portCall button{flex:none;min-height:36px}
 :root[data-phone] #portCall{top:calc(48px + var(--st));left:calc(8px + var(--sl));right:calc(8px + var(--sr));transform:none;max-width:none;font-size:12px;padding:5px 6px 5px 10px}
+#kfT{color:#ffb3d0}
+#kfight[hidden]{display:none}
+#rfight[hidden]{display:none}
+
+/* the stepped main menu (menusteps.js) */
+#mmWaters{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:4px 0 6px}
+#mmWaters button{display:grid;gap:2px;text-align:left;padding:10px 12px;min-height:64px;border-radius:10px;border:2px solid #2e1b0c;color:#f3e6c8;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.18)),repeating-linear-gradient(90deg,#6b4526 0 14px,#5e3b20 14px 28px);box-shadow:inset 0 0 0 1px rgba(255,230,180,.15)}
+#mmWaters button b{font:400 21px/1.05 'Pirata One',Georgia,serif;letter-spacing:.02em}
+#mmWaters button span{font:400 13.5px/1.25 'IM Fell English',Georgia,serif;opacity:.92}
+#mmWaters button.on{box-shadow:0 0 0 3px #d9a441,inset 0 0 0 2px rgba(255,240,200,.3);background:linear-gradient(180deg,rgba(255,220,140,.18),rgba(0,0,0,.12)),repeating-linear-gradient(90deg,#7a5230 0 14px,#6b4526 14px 28px)}
+.msteps{display:none}
+.card.mm.stepped .msteps{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;position:sticky;bottom:-1px;padding:10px 0 4px;background:var(--parch)}
+.card.mm.stepped .msteps button{min-width:96px;min-height:44px}
+.msdots{display:flex;gap:8px}.msdots i{width:9px;height:9px;border-radius:50%;background:rgba(46,27,12,.3)}.msdots i.on{background:#7d2418}
+.card.mm.stepped[data-step="1"] [data-s]:not([data-s="1"]),.card.mm.stepped[data-step="2"] [data-s]:not([data-s="2"]),.card.mm.stepped[data-step="3"] [data-s]:not([data-s="3"]){display:none!important}
+.card.mm.stepped[data-step="2"] .mmh{display:none}
+#intro[data-step="2"]{background:none;place-items:end center;justify-items:center;padding:0}
+#intro[data-step="2"] .card.mm{width:min(660px,100%);margin:0;max-height:44vh;overflow:auto;border-radius:16px 16px 0 0;padding-bottom:calc(8px + var(--sb))}
 </style>
 <style>
 /* Engine tutorial card (#lesson, see Engine.tutorial): title row, text, progress bar (.lb2), buttons;
    moves to the top on phones and collapses with .min. */
 #lesson{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 24px));background:rgba(4,24,33,.84);color:#fff;border-radius:14px;padding:12px 14px;z-index:4;font-size:14px}
 #lesson[hidden]{display:none}
-#lesson .lh{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#lesson .lh b{font-size:16px}
 #lesson p{margin:6px 0 8px;line-height:1.35}
 #lesson .row{margin-top:8px}
 #lesson button{min-height:36px;padding:0 12px;font-size:14px}
@@ -643,6 +640,8 @@ body.inmenu #helmDrag{display:none}
 @keyframes mmPulse{50%{transform:scale(1.06);box-shadow:0 0 0 4px #f2d27a}}
 </style>
 <style>
+#lesson .lh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#lesson .lh b{font-size:16px}
 :root[data-tab][data-game=broadside] #stats,:root[data-tab][data-game=broadside] #board,:root[data-tab][data-game=broadside] #fab2{display:none!important}
 :root[data-tab][data-game=broadside][data-hudx] #stats{display:grid!important;top:calc(48px + var(--st));left:calc(6px + var(--sl));right:calc(6px + var(--sr));width:auto;padding:6px 10px;font-size:12px}
 :root[data-tab][data-game=broadside][data-hudx] #board{display:block!important;top:auto;bottom:calc(330px + var(--sb));left:calc(6px + var(--sl));right:auto;max-width:220px;font-size:12px;padding:6px 10px}
@@ -688,16 +687,16 @@ body.inmenu #helmDrag{display:none}
 :root[data-phone][data-game=broadside] #touch [data-k=up]{right:calc(122px + var(--sr));bottom:calc(150px + var(--sb));width:48px;height:48px;font-size:12px}
 :root[data-phone][data-game=broadside] #touch #tBoard{right:calc(174px + var(--sr));bottom:calc(100px + var(--sb));width:62px;height:62px;font-size:14px}
 :root[data-phone][data-game=broadside][data-autotrim] #touch #tBoard{right:calc(124px + var(--sr))}
-:root [data-autotrim] #touch [data-k]{display:none!important}
-:root :not([data-ui]) body{visibility:hidden}
+:root[data-game=broadside][data-autotrim] #touch [data-k]{display:none!important}
+:root[data-game=broadside]:not([data-ui]) body{visibility:hidden}
 :root[data-phone][data-game=broadside] #fleetChip,:root[data-tab][data-game=broadside] #fleetChip{display:none!important}
-#touch #tFleet.on{background:linear-gradient(#c23a24,#7d1e12);color:#fff}
+:root[data-game=broadside] #touch #tFleet.on{background:linear-gradient(#c23a24,#7d1e12);color:#fff}
 :root[data-phone][data-game=broadside] #touch #tChase{right:calc(62px + var(--sr))}
-#touch #tChase{white-space:nowrap;overflow:hidden}
-#mmGo.pulse{animation:mmPulse .8s ease-in-out 3}
+:root[data-game=broadside] #touch #tChase{white-space:nowrap;overflow:hidden}
+:root[data-game=broadside] #mmGo.pulse{animation:mmPulse .8s ease-in-out 3}
 #repairBtn{width:100%}
 #repairBtn.on,#touch #tRepair.on{background:#2f6b3a;border-color:#2f6b3a;color:#fff}
-#touch #tRepair.on,#repairBtn.on{background:linear-gradient(#4f8a3a,#2c5a22);color:#fff}
+:root[data-game=broadside] #touch #tRepair.on,:root[data-game=broadside] #repairBtn.on{background:linear-gradient(#4f8a3a,#2c5a22);color:#fff}
 #touch #tRepair{position:absolute;right:calc(10px + var(--sr));bottom:calc(362px + var(--sb));width:56px;height:56px;pointer-events:auto;font-size:12px;line-height:1.1;border-radius:50%}
 :root[data-tab][data-game=broadside] #touch #tRepair{right:calc(10px + var(--sr));bottom:calc(306px + var(--sb));width:56px;height:56px;font-size:12px}
 :root[data-phone][data-game=broadside] #touch #tRepair{right:calc(6px + var(--sr));bottom:calc(258px + var(--sb));width:48px;height:48px;font-size:11px}
@@ -2498,7 +2497,7 @@ function drawBoatInner(b,x,y,rt){
   cx.strokeStyle='rgba(30,35,40,.75)';cx.lineWidth=lw*.5;cx.beginPath();
   for(const[qx,qy] of [[0,-L*.48],[0,L*.49],[B*.43,G.my+L*.03],[-B*.43,G.my+L*.03]]){cx.moveTo(qx,qy);cx.lineTo(mhx,mhy)}cx.stroke();
   for(const s of jibOn?[G.M,G.J]:[G.M]){
-    const sg=cx.createLinearGradient(s.tx,s.ty,s.lx,s.ly);sg.addColorStop(0,'#d6d0c2');sg.addColorStop(.6,'#f6f2e8');sg.addColorStop(1,'#ffffff');
+    const fin=v=>Number.isFinite(v)?v:0,sg=cx.createLinearGradient(fin(s.tx),fin(s.ty),fin(s.lx),fin(s.ly)+(Number.isFinite(s.ly)?0:1));sg.addColorStop(0,'#d6d0c2');sg.addColorStop(.6,'#f6f2e8');sg.addColorStop(1,'#ffffff');
     sailPath(cx,s);cx.fillStyle=sg;cx.globalAlpha=.95;cx.fill();cx.globalAlpha=1;
     cx.strokeStyle=b.luff>.45?'rgba(200,70,50,.9)':'rgba(60,60,55,.7)';cx.lineWidth=lw*.7;cx.stroke();
     if(s===G.M){cx.strokeStyle='rgba(120,115,100,.45)';cx.lineWidth=lw*.6;cx.beginPath();
@@ -2928,7 +2927,8 @@ function meleeUpd(rt,dt){const B=PI&&PI.board;
       if((B.lm??0)<f.dP){pr.root.position.set(x,y,f.z);const tx=f.nDead?(f.nx+2*(f.nx-f.px)):f.nx;melFace(pr,tx-x,0);melSwing(pr,rt,f.ph,1);
         if(!f.nDead&&Math.random()<dt*.6)melBleed(f.oT.inner,(x+f.nx)/2,f.yN+1.2,f.z,4)}
       else{if(!f.pDead){f.pDead=1;melBleed(f.oT.inner,x,y+1.2,f.z,9);const bx=Math.sin(pr.root.rotation.y)*.8,bz=Math.cos(pr.root.rotation.y)*.8;melPool(B.t,f.oT,x+bx,y,f.z+bz)}melDie(pr,f.pf=f.pf||{},dt)}}}}
-function makeBoat30(b){
+function makeBoat30(b){if(b.type==='ghost')return legendBuild(b);   // each sea's legendary ship (legends.js)
+
   const TT=TYPES[b.type]||TYPES.yacht,ty=b.type,top=b.color==='#ffffff'?'#f4f5f2':b.color;
   const grp=new THREE.Group(),bob=new THREE.Group(),heel=new THREE.Group(),inner=new THREE.Group(),det=new THREE.Group(),crewG=new THREE.Group();grp.add(bob);bob.add(heel);heel.add(inner);inner.add(det);inner.add(crewG);grp.rotation.order='YXZ';
   const o={b,TT,grp,bob,heel,inner,det,crewG,y:null,p:0,r:0,vy:0,vp:0,vr:0,piv:null,main:null,jib:null,kite:null,crew:[],crewS:[],yards:[],pivot:0,wires:[],boards:[]};
@@ -2945,9 +2945,9 @@ function makeBoat30(b){
     const L=TT.len,B=TT.beam/2,sl=ty==='sloop',pir=!!b.pirate,deck=sl?2.7:1.5,band=pir?'#7a1f18':'#d1a043';
     const hc=(y,t)=>y<.25?(pir?'#2b2621':'#b9743e'):y<.4?'#2a1d14':(y>H.sheer(t)-.7&&y<H.sheer(t)-.3)?band:'#16120e';
     const H={len:L,hw:t=>B*(t<.3?Math.pow(Math.sin(t/.3*Math.PI/2),.62):1-.22*((t-.3)/.7)**2),sheer:t=>deck+.75*Math.pow(1-t,2.4)+.3*Math.pow(t,3),dp:t=>{const v=(sl?2.8:1.6)*Math.pow(Math.sin(Math.PI*Math.min(1,.03+t*.95)),.4)+.15,k=clamp((t-.8)/.2,0,1);return v-(v+.3)*k*k*(3-2*k)},n:2.4,m:2.1,tumble:[deck-.7,.06],ns:90,nr:60,colorAt:hc};
-    o.H=H;o.bw=B;o.draft=sl?2.8:1.6;
+    const RK=regRigKey(b);if(RK)regHull(H,RK,B,deck);o.H=H;o.bw=B;o.draft=sl?2.8:1.6;
     const ptx=plankTex.clone();ptx.needsUpdate=true;ptx.repeat.set(1.3,.8);
-    add(new THREE.Mesh(hullGeo2(H),weatherHull(new THREE.MeshStandardMaterial({vertexColors:true,map:ptx,roughness:.72,side:THREE.DoubleSide}),1)));
+    const HM0=add(new THREE.Mesh(hullGeo2(H),weatherHull(new THREE.MeshStandardMaterial({vertexColors:true,map:ptx,roughness:.72,side:THREE.DoubleSide}),1)));
     add(new THREE.Mesh(deckGeo2(H,.03,.96),new THREE.MeshStandardMaterial({color:'#b48d58',map:deckTex,roughness:.92,side:THREE.DoubleSide})));
     const dAt=z=>H.sheer(z/L+.5),wood=M('#4a3423',{roughness:.8}),dkW=M('#2e2117',{roughness:.85}),blk=M('#16120e',{roughness:.7}),spar=M('#b99a68',{roughness:.7}),iron=M('#24221f',{metalness:.5,roughness:.55});
     // bulwarks: black outside, red (pirate) or ochre (navy) inside, capped with a rail
@@ -2971,6 +2971,7 @@ function makeBoat30(b){
     // hatch, skylight and a capstan
     box(1.6,.2,1.4,dkW,0,dAt(-L*.18)+.1,-L*.18,1);box(1.2,.35,.9,wood,0,dAt(L*.12)+.18,L*.12,1);
     const cap=new THREE.Mesh(new THREE.CylinderGeometry(.35,.42,.9,12),wood);cap.position.set(0,dAt(-L*.3)+.45,-L*.3);add(cap,1);
+    const nI0=inner.children.length,nD0=det.children.length,ALT=RK==='med'||RK==='china'||RK==='poly';
     // mast and topmast with crosstrees; boom; gaff that swings with the boom
     const mz=-L*(sl?.05:.08),mh=TT.mast,mb=dAt(mz);o.mz=mz;o.mh=mh;o.boomY=mb+1.3;o.bl=L*(sl?.5:.55);
     add(new THREE.Mesh(new THREE.CylinderGeometry(sl?.2:.16,sl?.3:.24,mh*.74,12),spar)).position.set(0,mb+mh*.37,mz);
@@ -2999,12 +3000,14 @@ function makeBoat30(b){
       const fr=[];for(const sd of[-1,1]){const t=(fz+L/2)/L,xb=sd*(hullX(H,t,deck)+.15),top=[sd*.25,fb+fh*.67,fz];for(let k=0;k<3;k++)fr.push([xb,deck+.2,fz-.6+k*.6],top);for(let y=deck+.9;y<fb+fh*.6;y+=.55){const f=(y-deck-.2)/(fh*.67-.2);fr.push([xb+(top[0]-xb)*f,y,fz-.6*(1-f)],[xb+(top[0]-xb)*f,y,fz+.6*(1-f)])}}
       fr.push([0,fb+fh*.66,fz],o.fore,[0,mb+mh*.5,mz],[0,fb+fh*.6,fz+.2]);det.add(lines(fr,0x2b241c));
       box(B*1.7,.9,L*.22,dkW,0,dAt(L*.36)+.45,L*.36);box(B*1.65,.05,L*.21,M('#b48d58',{roughness:.92}),0,dAt(L*.36)+.92,L*.36,1)}
+    if(ALT){for(const m of inner.children.slice(nI0))inner.remove(m);for(const m of det.children.slice(nD0))det.remove(m);o.tops=null;o.gaffG=null}   // regional rigs replace the gaff rig
     // ensign at the stern (navy colours or the black flag) and a masthead flag
     add(tube(V3(0,dAt(L/2)+.3,L/2-.3),V3(0,dAt(L/2)+3.2,L/2+.6),.06,wood));
     const fl=flagMesh(sl?2.6:2,sl?1.6:1.25,8,pir?skullTex:ensignTex);fl.position.set(0,dAt(L/2)+2.9,L/2+.55);add(fl);o.flag=fl;
     if(pir){const jr=flagMesh(sl?2.8:2.2,sl?1.75:1.4,8,skullTex);jr.position.set(0,mb+mh-.5,mz+.2);add(jr);o.pennant=jr}
     else{const pn=new THREE.Mesh(flagGeo(sl?11:8,.34,18),M('#c8202a',{side:THREE.DoubleSide,roughness:.9}));pn.position.set(0,mb+mh+.05,mz+.2);add(pn);o.pennant=pn;
       const en=flagMesh(sl?2.4:1.9,sl?1.5:1.2,8,ensignTex);en.position.set(0,mb+mh*.86,mz+.2);add(en);o.xflags=[en]}
+    if(RK)regRig(o,b,RK,{L,B,H,dAt,deck,sl,HM0});
     // hands about the deck
     if(!b.ghost){const hand=i=>pir?{suit:i%3?'#6b2a1f':'#2b2b2b',vest:i%3?'#d9cfb8':'#7a1f18',hat:'#1a1a1a',legs:'#3a3226'}:{suit:i%3?'#2b3a5c':'#9b2b22',vest:i%3?'#2b3a5c':'#d9d4c4',hat:'#1a1a1a',legs:'#e8e2d2'};
       const spots=sl?[[-1.4,-L*.25],[1.5,-L*.1],[-1.2,L*.08],[1.3,L*.2],[0,L*.3+.9]]:[[-1,-L*.2],[1.1,0],[0,L*.36]];
@@ -3015,7 +3018,7 @@ function makeBoat30(b){
     const hc=(y,t)=>y<.4?(haunt?(nz(t,y)>.6?'#3a4a3c':'#1f2622'):nz(t,y)>.8?'#6f8d6b':nz(t,y)>.55?'#9b6338':'#b9743e'):y<.55?'#2a1d14':(y>1.6&&y<2.4)||(y>3.3&&y<4.1)?band:'#16120e';
     const H={len,hw:t=>5.5*(t<.3?Math.pow(Math.sin(t/.3*Math.PI/2),.6):1-.12*((t-.3)/.7)**2),sheer:t=>deck+1.4*Math.pow(1-t,3)+1.1*Math.pow(t,4),dp:t=>4.6*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.35)+.3,n:2.6,m:2.6,tumble:[2.6,.14],ns:140,nr:130,colorAt:hc};o.H=H;o.bw=5.5;o.draft=4.5;
     const ptx=plankTex.clone();ptx.needsUpdate=true;ptx.repeat.set(3,1.6);
-    add(new THREE.Mesh(hullGeo2(H),weatherHull(new THREE.MeshStandardMaterial({vertexColors:true,map:ptx,roughness:.72,side:THREE.DoubleSide}),1.6)));
+    const HMs=add(new THREE.Mesh(hullGeo2(H),weatherHull(new THREE.MeshStandardMaterial({vertexColors:true,map:ptx,roughness:.72,side:THREE.DoubleSide}),1.6)));
     const dkM=new THREE.MeshStandardMaterial({color:'#b48d58',map:deckTex,roughness:.92,side:THREE.DoubleSide});add(new THREE.Mesh(deckGeo2(H,.03,.97),dkM));
     const hwS=t=>hullX(H,t,3);o.hwS=hwS;
     const wood=M('#4a3423',{roughness:.8}),dkW=M('#2e2117',{roughness:.85}),gold=haunt?M('#5c6650',{metalness:.4,roughness:.6}):M('#c9a13b',{metalness:.55,roughness:.35}),iron=M('#24221f',{metalness:.5,roughness:.55}),blk=M('#16120e',{roughness:.7}),spar=haunt?M('#3b3a33',{roughness:.85}):M('#b99a68',{roughness:.7}),winG=haunt?M('#8affc0',{emissive:0x2aff88,emissiveIntensity:1.1,roughness:.3}):M('#f0cf86',{emissive:0x6a4a12,roughness:.2});
@@ -3049,7 +3052,7 @@ function makeBoat30(b){
       dm.position.set(sd*(x+.55),yy-.05,z);dm.updateMatrix();gb.setMatrixAt(gi,dm.matrix);dm.position.set(sd*(x+.3),yy+.62,z);dm.rotation.set(0,0,-sd*1.0);dm.updateMatrix();gl2.setMatrixAt(gi++,dm.matrix)}}
     gp.count=gb.count=gl2.count=gi;add(gp);add(gb,1);add(gl2,1);o.gunZ=[-len/2+5.5,2.05];
     // channels (chains) outside the hull at each mast
-    const masts=[[-12,38],[-1,44],[11,32]];o.mz=-1;o.mh=44;o.boomY=deck+3;o.bl=10;
+    const RKs=regRigKey(b),masts=RKs==='med'?[[-12,38],[-1,44],[9,30],[16,22]]:[[-12,38],[-1,44],[11,32]];o.mz=-1;o.mh=44;o.boomY=deck+3;o.bl=10;
     for(const [z] of masts)for(const sd of[-1,1]){const t=(z+len/2)/len;box(.55,.18,6,blk,sd*(hullX(H,t,deck)+.3),deck+.35,z+.4)}
     // head: cutwater, head rails, figurehead, catheads with anchors; bowsprit, jib-boom, spritsail yard
     const crv=(pts,r,mat,dd)=>add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>V3(...p))),20,r,8,false),mat),dd);
@@ -3060,8 +3063,8 @@ function makeBoat30(b){
     for(const sd of[-1,1]){add(tube(V3(sd*2.6,deck+.9,-len/2+4.2),V3(sd*4.9,deck+1.3,-len/2+3.4),.28,dkW));
       const an=new THREE.Group();an.position.set(sd*4.7,deck+.9,-len/2+3.5);an.rotation.z=sd*.12;
       an.add(tube(V3(0,0,0),V3(0,-3.4,0),.12,iron),tube(V3(0,-3.4,0),V3(.95,-2.6,0),.1,iron),tube(V3(0,-3.4,0),V3(-.95,-2.6,0),.1,iron),tube(V3(0,-.25,-1.4),V3(0,-.25,1.4),.11,wood));inner.add(an);o.anchors=(o.anchors||[]).concat(an)}
-    add(tube(V3(0,deck+1.6,-len/2+1),V3(0,deck+9,-len/2-12),.45,spar));add(tube(V3(0,deck+8.4,-len/2-10),V3(0,deck+12.2,-len/2-19.5),.2,spar));
-    add(tube(V3(0,deck+7.1,-len/2-9),V3(0,deck+3.6,-len/2-9.6),.08,iron),1);add(tube(V3(-6,deck+7.6,-len/2-9.2),V3(6,deck+7.6,-len/2-9.2),.14,spar),1);
+    if(RKs!=='china'&&RKs!=='poly'){add(tube(V3(0,deck+1.6,-len/2+1),V3(0,deck+9,-len/2-12),.45,spar));add(tube(V3(0,deck+8.4,-len/2-10),V3(0,deck+12.2,-len/2-19.5),.2,spar));
+    add(tube(V3(0,deck+7.1,-len/2-9),V3(0,deck+3.6,-len/2-9.6),.08,iron),1);add(tube(V3(-6,deck+7.6,-len/2-9.2),V3(6,deck+7.6,-len/2-9.2),.14,spar),1)}
     // waist: ship's boats on the skids, capstan, hatch gratings; wheel on the poop
     const boatH={len:7.6,hw:t=>.95*Math.pow(Math.sin(Math.PI*Math.min(1,.06+t*.92)),.6),sheer:t=>.55+.18*(1-t)**2,dp:t=>.38*Math.pow(Math.sin(Math.PI*Math.min(1,.04+t*.92)),.5),n:2.2,m:1.4,ns:24,nr:12,colorAt:y=>y>.4?'#1d1a16':'#e6dfcc'};
     const bg=hullGeo2(boatH),bM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,side:THREE.DoubleSide});for(const sd of[-1,1]){const bt=new THREE.Mesh(bg,bM);bt.position.set(sd*1.25,deck+1.55,-3.2);add(bt,1)}
@@ -3076,12 +3079,13 @@ function makeBoat30(b){
     const yardG=L=>{const pts=[];for(let i=0;i<=10;i++){const u=i/10;pts.push(new THREE.Vector2(.04+.27*(1-.6*Math.pow(Math.abs(2*u-1),1.5)),(u-.5)*L))}const g=new THREE.LatheGeometry(pts,8);g.rotateZ(Math.PI/2);return g};
     const tops=[];
     masts.forEach(([z,h],mi)=>{const lt=deck+h*.46,tt=deck+h*.8,gt=deck+h,sc=mi===2?.72:mi===0?.9:1;tops.push({z,lt,tt,gt});
+      if(RKs==='china'||RKs==='poly'){const ph=(gt-deck)*(RKs==='poly'?.62:1),pm=new THREE.Mesh(new THREE.CylinderGeometry(.3,.6,ph+.5,12),spar);pm.position.set(0,deck+ph/2,z);add(pm);return}   // pole masts, no tops or shrouds
       const m1=new THREE.Mesh(new THREE.CylinderGeometry(.48,.64,lt-deck+.9,14),spar);m1.position.set(0,(deck+lt+.9)/2,z);add(m1);
       const m2=new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,tt-lt+1.8,12),spar);m2.position.set(0,(lt-.9+tt+.9)/2,z+.75);add(m2);
       const m3=new THREE.Mesh(new THREE.CylinderGeometry(.12,.22,gt-tt+1.2,10),spar);m3.position.set(0,(tt-.4+gt)/2+.2,z+1.05);add(m3);
       box(1.2,.4,2.2,blk,0,lt+.5,z+.38);box(.8,.3,1.5,blk,0,tt+.6,z+.9);const tr=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),blk);tr.position.set(0,gt+.25,z+1.05);add(tr,1);
       box(4.4,.22,3.4,dkW,0,lt-.2,z+.25);box(4.5,.35,.12,blk,0,lt-.02,z+1.92);box(3.0,.14,1.5,dkW,0,tt-.2,z+.75,1);
-      const lv=[[deck+h*.18,h*.2,19*sc],[deck+h*.42,h*.2,15*sc],[deck+h*.64,h*.16,10*sc]];
+      const lv=RKs==='med'&&mi>=2?[]:[[deck+h*.18,h*.2,19*sc],[deck+h*.42,h*.2,15*sc],[deck+h*.64,h*.16,10*sc]];
       lv.forEach(([yb,hh,w],li)=>{const yg=new THREE.Group(),Y=yb+hh,Zy=z-.75+(li?.75:0)+li*.25;yg.position.set(0,Y,Zy);add(yg);yg.add(new THREE.Mesh(yardG(w+1.2),spar));
         yg.add(lines([[-w/2-.4,-.85,.25],[-w/4,-1.05,.3],[-w/4,-1.05,.3],[w/4,-1.05,.3],[w/4,-1.05,.3],[w/2+.4,-.85,.25]],0x2b241c));
         let sm=null;if(!(mi===2&&li===0)){const g=new THREE.PlaneGeometry(w,hh,14,8),P=g.attributes.position;for(let k=0;k<P.count;k++){const u=P.getX(k)/w*2,v=(P.getY(k)+hh/2)/hh;P.setX(k,P.getX(k)*(1+(1-v)*(li?.16:.04)));P.setY(k,P.getY(k)+(li?(1-u*u)*(1-v)*hh*.06:0));P.setZ(k,-(1-u*u)*(.35+.65*(1-v))*hh*.16)}g.computeVertexNormals();
@@ -3096,7 +3100,7 @@ function makeBoat30(b){
         for(const k of[-.4,.4])rat.push([sd*1.4,tt-.1,z+.75+k],[0,gt-1.6,z+1.05]);
         const t2=clamp((z+6+len/2)/len,0,.98);rat.push([0,tt+.4,z+.8],[sd*(hullX(H,t2,deck)+.55),deck+.4,z+6]);const t3=clamp((z+8+len/2)/len,0,.98);rat.push([0,gt-1,z+1.05],[sd*(hullX(H,t3,deck)+.55),deck+.4,z+8])}});
     const [F,Mn,Mz]=tops;
-    rat.push([0,F.lt,F.z],[0,deck+4.6,-len/2-3],[0,F.tt+.3,F.z+.75],[0,deck+8.4,-len/2-10],[0,F.gt-1,F.z+1.05],[0,deck+12.2,-len/2-19.5],
+    if(RKs!=='china'&&RKs!=='poly')rat.push([0,F.lt,F.z],[0,deck+4.6,-len/2-3],[0,F.tt+.3,F.z+.75],[0,deck+8.4,-len/2-10],[0,F.gt-1,F.z+1.05],[0,deck+12.2,-len/2-19.5],
       [0,Mn.lt,Mn.z],[0,deck+.8,F.z+1],[0,Mn.tt+.3,Mn.z+.75],[0,F.lt+.2,F.z+.4],[0,Mn.gt-1,Mn.z+1.05],[0,F.tt+.3,F.z+.9],
       [0,Mz.lt,Mz.z],[0,deck+.8,Mn.z+.8],[0,Mz.tt+.3,Mz.z+.75],[0,Mn.lt+.2,Mn.z+.4],[0,Mz.gt-1,Mz.z+1.05],[0,Mn.tt+.3,Mn.z+.9],
       [0,deck+6,-len/2-6],[0,1.2,-len/2-.2],[0,deck+9.5,-len/2-13],[0,deck+3.6,-len/2-9.6]);
@@ -3117,6 +3121,7 @@ function makeBoat30(b){
     if(b.pirate){const jr=flagMesh(5.6,3.5,10,skullTex);jr.position.set(0,Mn.gt-1,Mn.z+1.05);add(jr);o.pennant=jr;for(const T2 of[F,Mz]){const f2=flagMesh(3.8,2.4,8,skullTex);f2.position.set(0,T2.gt-.8,T2.z+1.05);add(f2);o.xflags.push(f2)}}
     else{const pn=new THREE.Mesh(flagG(18,.5,24),M('#c8202a',{side:THREE.DoubleSide,roughness:.9}));pn.geometry.userData.base=Float32Array.from(pn.geometry.attributes.position.array);pn.position.set(0,Mn.gt+.1,Mn.z+1.05);add(pn);o.pennant=pn;
       for(const T2 of[F,Mz]){const f2=flagMesh(4.6,2.9,10,ensignTex);f2.position.set(0,T2.gt-1,T2.z+1.05);add(f2);o.xflags.push(f2)}}
+    if(RKs)regRigShip(o,b,RKs,{len,deck,tops,spar,HM0:HMs});
     // hands: in the waist and on the forecastle; officers in blue on the poop
     if(!b.ghost){const ofc=haunt?{suit:'#262b26',vest:'#3a4036',hat:'#0e0f0e',legs:'#4a4d44',skin:'#a9bfae'}:b.pirate?{suit:'#5a1a14',vest:'#1a1a1a',hat:'#111111',legs:'#d9cfb8'}:{suit:'#1d2a4a',vest:'#1d2a4a',hat:'#111111',legs:'#ece6d6'},hand=i=>haunt?{suit:'#2f342d',vest:'#454a40',hat:'#141513',legs:'#3d4038',skin:'#a9bfae'}:b.pirate?{suit:i%3?'#6b2a1f':'#2b2b2b',vest:i%3?'#d9cfb8':'#7a1f18',hat:'#1a1a1a',legs:'#3a3226'}:{suit:i%3?'#2b3a5c':'#9b2b22',vest:i%3?'#2b3a5c':'#d9d4c4',hat:'#1a1a1a',legs:'#e8e2d2'};
       const spots=[[-2.2,-8,0,hand(0)],[2.4,-6.2,0,hand(1)],[-1.6,1.6,0,hand(2)],[2.0,3,0,hand(3)],[-3,6,0,hand(4)],[1.6,-14,1.6,hand(5)],[-1.8,-16,1.6,hand(6)],[1.4,pz-1.5,2.23,ofc],[-1.6,pz-.4,2.23,ofc],[.4,pz-2.2,2.23,hand(7)]];
@@ -3178,6 +3183,7 @@ function updBoat3(o,rt,dt){
     if(o.tops){const yd=(90-b.boom)*.55*D;for(const y of o.tops){y.yg.rotation.y=-b.bs*yd;y.sm.scale.z=(.25+.75*b.eff)*(1-b.luff*.5)}}
     if(o.flag)o.flag.visible=!b.struck;if(o.det.visible){flagWave(o.flag,rt,.1);flagWave(o.pennant,rt,.1)}
     if(b===S&&o.det.visible)ttUpd(o,b,rt)}
+  if(o.fa||o.hide)regFaUpd(o,b,a,side);if(o.legend)legendUpd(o,b,rt);
   if(o.xflags&&o.det.visible)for(const f of o.xflags)flagWave(f,rt,.1);
   if(o.optLine){o.optLine.visible=O.opt;if(O.opt){const oa=b.opt*D,sd=b.awa>0?-1:1,L3=(o.bl||8)*1.15,P=o.optLine.geometry.attributes.position.array;
     P.set([0,o.boomY+.1,o.mz,sd*Math.sin(oa)*L3,o.boomY+.1,o.mz+Math.cos(oa)*L3]);o.optLine.geometry.attributes.position.needsUpdate=true;o.optLine.computeLineDistances()}}
@@ -3200,6 +3206,213 @@ const flagGeo=(w,h,sx)=>{const g=new THREE.PlaneGeometry(w,h,sx,Math.max(1,Math.
 const flagMesh=(w,h,sx,map)=>new THREE.Mesh(flagGeo(w,h,sx),new THREE.MeshStandardMaterial({map,side:THREE.DoubleSide,roughness:.9}));
 function melClear(){for(const f of MEL.figs)for(const cr of[f.nv,f.pr]){if(cr.root.parent)cr.root.parent.remove(cr.root);cr.root.traverse(m=>{if(m.geometry&&m.geometry!==MEL.blG)m.geometry.dispose()})}
   for(const d of MEL.drops)if(d.m.parent)d.m.parent.remove(d.m);MEL.figs=[];MEL.drops=[];MEL.B=null}
+/* ---- games/broadside/rigs.js ---- */
+/* broadside/rigs: each sea builds its own ships. The Caribbean keeps the gaff cutter, the brig-sloop and the 74.
+ *   Mediterranean: a felucca, a three-masted xebec with a beak, and a ship of the line with lateen mizzen and bonaventure
+ *   South China Sea: junks with flat bows, high square sterns, unstayed masts and battened lug sails
+ *   Polynesia: an outrigger proa, a double-hulled drua with a deckhouse, and a great double canoe, all under crab-claw sails
+ *   Baltic: clinker-built jakt and galeas with leeboards (the galeas adds a mizzen), and a high-castled ship like the Kronan
+ * Fore-and-aft sails built here hang in groups that swing with the boom (o.fa) and fill to leeward; regFaUpd runs every frame. */
+function regKey(){return mode==='pirate'?ENV_ACT:ENV}
+function regRigKey(b){if(!WAR[b.type]||b.ghost||b.type==='ghost'||(TYPES[b.type]&&TYPES[b.type].haunted))return'';const r=regKey();if(!r||r==='carib'||!REG[r])return'';
+  if(r==='poly'&&b.navy&&!b.merchant&&!b.fleet&&!b.pirate)return'';   // the French explorers sail European ships
+  return r}
+function regSailMat(b){const R0=REG[regKey()]||REG.carib,pir=!!b.pirate||b.fleet;return new THREE.MeshStandardMaterial({map:regSailTex(R0.sail||'tan',pir?R0.sailC:'#ece6d6'),color:'#ffffff',side:THREE.DoubleSide,roughness:.9})}
+// hull lines by region: Mediterranean long, low and fine with a rising beak and overhanging stern; junks blunt-bowed with a tall square stern;
+// Polynesian hulls slender with high swept ends; Baltic tubby and full in the bow
+function regHull(H,RK,B,deck){
+  if(RK==='med'){H.hw=t=>B*.84*(t<.34?Math.pow(Math.sin(t/.34*Math.PI/2),.8):1-.32*((t-.34)/.66)**2);H.sheer=t=>deck*.82+1.6*Math.pow(1-t,3.4)+1.3*Math.pow(t,3.2)}
+  else if(RK==='china'){H.hw=t=>B*1.05*(t<.2?.3+.7*Math.pow(Math.sin(t/.2*Math.PI/2),.55):1-.08*((t-.2)/.8)**2);H.sheer=t=>deck+1.2*Math.pow(1-t,2)+2.6*Math.pow(t,2.4)}
+  else if(RK==='poly'){H.hw=t=>B*.6*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.75);H.sheer=t=>deck*.7+1.7*Math.pow(1-t,5)+1.5*Math.pow(t,5)}
+  else if(RK==='baltic'){H.hw=t=>B*1.08*(t<.3?Math.pow(Math.sin(t/.3*Math.PI/2),.4):1-.15*((t-.3)/.7)**2);H.sheer=t=>deck*1.05+1.3*Math.pow(1-t,2)+.9*Math.pow(t,2.2)}}
+// a sail between four corners in the mast's plane (z aft of the mast, y up): tack, throat (luff head), peak, clew. A triangle repeats a corner.
+function faGeo(P,belly){const g=new THREE.PlaneGeometry(1,1,12,8),A=g.attributes.position;
+  for(let k=0;k<A.count;k++){const u=A.getX(k)+.5,v=A.getY(k)+.5,q=faPt(P,u,v,belly);A.setXYZ(k,q[0],q[1],q[2])}g.computeVertexNormals();return g}
+function faPt(P,u,v,belly){const zb=P[0][0]+(P[3][0]-P[0][0])*u,yb=P[0][1]+(P[3][1]-P[0][1])*u,zt=P[1][0]+(P[2][0]-P[1][0])*u,yt=P[1][1]+(P[2][1]-P[1][1])*u;
+  return[belly*Math.sin(Math.PI*u)*(.35+.65*Math.sin(Math.PI*Math.min(1,v*1.1+.05))),yb+(yt-yb)*v,zb+(zt-zb)*v]}
+function addFa(o,z0,x0,P,mat,k,opt){opt=opt||{};const g=new THREE.Group();g.position.set(x0||0,0,z0);o.inner.add(g);
+  const span=Math.hypot(P[3][0]-P[0][0],P[2][1]-P[0][1]),belly=opt.belly??span*.07,sm=new THREE.Mesh(faGeo(P,belly),mat);sm.frustumCulled=false;g.add(sm);
+  const sp=opt.spar||M('#8c6a40',{roughness:.75}),r=opt.r||.09;
+  if(opt.yard!==false)g.add(tube(V3(0,P[1][1],P[1][0]),V3(0,P[2][1],P[2][0]),r,sp));
+  if(opt.boom)g.add(tube(V3(0,P[0][1],P[0][0]),V3(0,P[3][1],P[3][0]),r*.85,sp));
+  if(opt.batten){const pts=[],n=opt.batten;for(let i=1;i<n;i++){const v=i/n;for(let j=0;j<10;j++)for(const s of[-1,1]){const a=faPt(P,j/10,v,belly),c=faPt(P,(j+1)/10,v,belly);pts.push([a[0]+s*.05,a[1],a[2]],[c[0]+s*.05,c[1],c[2]])}}sm.add(lines(pts,0x24160c))}
+  (o.fa=o.fa||[]).push({g,sm,k:k||.9});return g}
+function regFaUpd(o,b,a,side){
+  if(o.fa){const e=Math.max(.15,(.35+.65*(b.eff||0))*(1-(b.luff||0)*.5));for(const f of o.fa){f.g.rotation.y=b.bs*Math.min(a*f.k,1.4);f.sm.scale.x=side*e}}
+  if(o.hide)for(const k of o.hide)if(o[k])o[k].visible=false}
+const regMast=(o,spar,x,y0,z,h,rk,r)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.55,r,h,10),spar);m.geometry.translate(0,h/2,0);m.position.set(x,y0,z);m.rotation.x=-(rk||0);o.inner.add(m);return[x,y0+h*Math.cos(rk||0),z-h*Math.sin(rk||0)]};
+const lateenP=(h,y0,tz)=>{const peakY=y0+1+(.8*h-1)*(Math.abs(tz)+.85*h)/Math.abs(tz);return[[tz,y0+1],[tz,y0+1],[.85*h,peakY],[.7*h,y0+1.4]]};
+const lugP=(h,y0,W,y1)=>[[-W*.18,y1],[-W*.26,y0+h*.93],[W*.84,y0+h*1.0],[W*.8,y1+.15]];
+const crabP=(h,y0)=>[[-.3*h,y0+.5],[-.3*h,y0+.5],[.55*h,y0+1.25*h],[.95*h,y0+.45*h]];
+function flagsTo(o,b,t){if(o.pennant)o.pennant.position.set(t[0],t[1]+(b.pirate||b.fleet?-1:.05),t[2]);for(const f of o.xflags||[])f.position.set(t[0],t[1]-2,t[2])}
+// Baltic clinker planking: overlapping strakes along the topsides
+function clinker(o,H,L,n,top,step){const m=M('#1d140d',{roughness:.7});for(let k=0;k<n;k++)for(const sd of[-1,1]){const pts=[];for(let i=0;i<=24;i++){const t=.03+i/24*.95,yy=H.sheer(t)-top-k*step;if(yy<.15)continue;pts.push(V3(sd*(hullX(H,t,yy)+.02),yy,(-.5+t)*L))}
+  if(pts.length>3)o.inner.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,.035*L/14+.01,4,false),m))}}
+function leeboards(o,H,L,dAt){const s=L/14,sh=new THREE.Shape();sh.moveTo(-.35*s,0);sh.lineTo(.35*s,0);sh.quadraticCurveTo(.75*s,-1.8*s,.3*s,-2.6*s);sh.quadraticCurveTo(-.3*s,-2.7*s,-.55*s,-2.2*s);sh.quadraticCurveTo(-.6*s,-1*s,-.35*s,0);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:.09*s,bevelEnabled:false}),m=M('#5a3f26',{roughness:.85});for(const sd of[-1,1]){const z=-L*.04,t=z/L+.5,y=dAt(z)+.15,b=new THREE.Mesh(g,m);b.rotation.y=Math.PI/2;b.position.set(sd*(hullX(H,t,y-.2)+.08),y,z);o.inner.add(b)}}
+// cutters and sloops
+function regRig(o,b,RK,q){const{L,B,H,dAt,deck,sl,HM0}=q,TT=TYPES[b.type],mh=TT.mast,sm=regSailMat(b),spar=M('#8c6a40',{roughness:.75}),dk=M('#2a1c12',{roughness:.8}),wood=M('#6b4a2c',{roughness:.85}),add=m=>{o.inner.add(m);return m};
+  const r0=.12+L*.005;let top=null;
+  if(RK==='med'){   // felucca, or a xebec: raked masts under long lateen yards, a beak forward and an overhanging stern deck
+    const ms=sl?[[-L*.33,.5,.14],[-L*.04,.6,.05],[L*.3,.42,-.03]]:[[-L*.12,.58,.1]];
+    for(const[z,hk,rk] of ms){const h=mh*hk,y0=dAt(z),t=regMast(o,spar,0,y0,z,h,rk,r0);if(!top||hk>=.58)top=t;const tz=Math.max(-.6*h,-L/2-L*.1-z);addFa(o,z,0,lateenP(h,y0,tz),sm,.85,{r:.07+L*.003})}
+    add(tube(V3(0,dAt(-L/2)-.3,-L/2+.4),V3(0,dAt(-L/2)+.45,-L/2-L*.17),.06*B+.04,dk));
+    const sz=L/2+L*.03;const st=new THREE.Mesh(new THREE.BoxGeometry(B*1.25,.14,L*.08),wood);st.position.set(0,dAt(L/2)+.15,sz);add(st)}
+  else if(RK==='china'){   // junk: flat bow transom, a tall stern castle, a great rudder, unstayed masts with battened lug sails
+    const ms=sl?[[-L*.36,.55,.14],[-L*.04,.85,0],[L*.3,.5,-.04]]:[[-L*.3,.55,.12],[-L*.02,.8,0]];
+    for(const[z,hk,rk] of ms){const h=mh*hk,y0=dAt(z),t=regMast(o,spar,0,y0,z,h,rk,r0);if(!top||hk>=.8)top=t;const W=h*.62;addFa(o,z,0,lugP(h,y0,W,y0+1.1),sm,.9,{boom:true,batten:7,r:.06+L*.002})}
+    const bw=2*H.hw(.005)+.25,by=dAt(-L/2);{const m=new THREE.Mesh(new THREE.BoxGeometry(bw,by+.7,.16),dk);m.position.set(0,(by-.7)/2,-L/2+.06);add(m)}
+    const cz=L*.38,ch=sl?1.8:1.2;{const m=new THREE.Mesh(new THREE.BoxGeometry(B*1.7,ch,L*.2),dk);m.position.set(0,dAt(cz)+ch/2,cz);add(m);const r2=new THREE.Mesh(new THREE.BoxGeometry(B*1.75,.12,L*.21),M('#a8261c',{roughness:.7}));r2.position.set(0,dAt(cz)+ch+.06,cz);add(r2)}
+    {const m=new THREE.Mesh(new THREE.BoxGeometry(.22,L*.16,L*.09),dk);m.position.set(0,.2,L/2+L*.04);add(m)}}
+  else if(RK==='poly'){   // crab-claw sails: two spars from a point near the deck, the sail between them
+    const PS=sl?[[-L*.16,.5],[L*.14,.42]]:[[-L*.08,.55]];
+    let x0=0;
+    if(sl&&HM0){   // drua: a second hull to starboard, a deck across both and a thatched house on it
+      const off=B*2.6;x0=off/2;const h2=HM0.clone();h2.position.x=off;h2.scale.x=.85;add(h2);
+      const pl=new THREE.Mesh(new THREE.BoxGeometry(off+B*.6,.22,L*.55),M('#9a7a4e',{roughness:.95}));pl.position.set(off/2,dAt(0)+.25,0);add(pl);
+      const hut=new THREE.Mesh(new THREE.BoxGeometry(off*.45,1.3,L*.14),M('#7a5a36',{roughness:.95}));hut.position.set(off/2,dAt(0)+1,L*.2);add(hut);
+      const rf=new THREE.Mesh(new THREE.CylinderGeometry(.01,off*.36,1.1,4,1),M('#b89a5a',{roughness:1}));rf.rotation.y=Math.PI/4;rf.position.set(off/2,dAt(0)+2.2,L*.2);rf.scale.z=L*.1/(off*.36);add(rf)}
+    else{   // outrigger: a float to port on two booms
+      const ax=-(B*.6+L*.26),H2={len:L*.55,hw:t=>.32*L/14*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.7),sheer:t=>.4+.3*((1-t)**4+t**4),dp:t=>.22*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.5),n:2.2,m:1.6,ns:24,nr:10,colorAt:y=>y>.25?'#3a2a1c':'#241a12'};
+      const am=new THREE.Mesh(hullGeo2(H2),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide}));am.position.x=ax;add(am);
+      for(const z of[-L*.13,L*.15]){add(tube(V3(0,dAt(z)+.25,z),V3(ax,.75,z),.09,spar));add(tube(V3(ax,.75,z),V3(ax,.35,z),.07,spar))}}
+    for(const[z,hk] of PS){const h=mh*hk,y0=sl?dAt(0)+.35:dAt(z),t=regMast(o,spar,x0,y0,z,h,.06,r0*.8);if(!top)top=t;addFa(o,z,x0,crabP(h,y0),sm,.8,{boom:true,r:.07+L*.002})}}
+  if(RK==='baltic'){   // jakt and galeas: clinker strakes, leeboards; the galeas sets a gaff mizzen
+    clinker(o,H,L,5,.75,.42);leeboards(o,H,L,dAt);
+    if(sl){const z=L*.37,h=mh*.42,y0=dAt(z);regMast(o,spar,0,y0,z,h,0,r0*.8);addFa(o,z,0,[[.3,y0+1.4],[.3,y0+h*.82],[L*.2,y0+h*1.02],[L*.22,y0+1.5]],sm,.9,{boom:true,r:.08})}
+    return}
+  o.hide=['main','jib'];if(top)flagsTo(o,b,top)}
+// ships of the line
+function regRigShip(o,b,RK,q){const{len,deck,tops,spar,HM0}=q,sm=regSailMat(b),dk=M('#2a1c12',{roughness:.8}),add=m=>{o.inner.add(m);return m};
+  const hideStd=()=>{o.hide=['jib','jib2','spk'];if(o.spkG)o.spkG.visible=false;if(o.runL)o.runL.visible=false};
+  if(RK==='med'){for(const T of tops.slice(2)){const h=T.gt-deck;addFa(o,T.z,0,lateenP(h,deck,-.45*h),sm,.85,{r:.22})}o.hide=['spk'];if(o.spkG)o.spkG.visible=false}
+  else if(RK==='china'){hideStd();for(const T of tops){const h=T.gt-deck;addFa(o,T.z,0,lugP(h,deck,h*.42,deck+2.2),sm,.9,{boom:true,batten:9,r:.2})}
+    const c=new THREE.Mesh(new THREE.BoxGeometry(10.5,3.2,9),dk);c.position.set(0,deck+3.8,len/2-5);add(c);const r=new THREE.Mesh(new THREE.BoxGeometry(10.8,.3,9.3),M('#a8261c',{roughness:.7}));r.position.set(0,deck+5.5,len/2-5);add(r)}
+  else if(RK==='poly'){hideStd();for(const T of tops){const h=(T.gt-deck)*.6;addFa(o,T.z,0,crabP(h,deck+.5),sm,.8,{boom:true,r:.22})}
+    if(HM0){const off=17,h2=HM0.clone();h2.position.x=off;h2.scale.x=.55;add(h2);const pl=new THREE.Mesh(new THREE.BoxGeometry(off,.4,len*.55),M('#9a7a4e',{roughness:.95}));pl.position.set(off/2,deck+.6,0);add(pl);
+      const hut=new THREE.Mesh(new THREE.BoxGeometry(6,2.6,7),M('#7a5a36',{roughness:.95}));hut.position.set(off/2+1,deck+2,4);add(hut)}}
+  else if(RK==='baltic'){const f=new THREE.Mesh(new THREE.BoxGeometry(9.2,2.6,7.4),dk);f.position.set(0,deck+1.8,-len/2+6);add(f);
+    const s=new THREE.Mesh(new THREE.BoxGeometry(10.4,4.2,10),dk);s.position.set(0,deck+3.6,len/2-5);add(s);const g=new THREE.Mesh(new THREE.BoxGeometry(10.6,.35,10.2),M('#c9a13b',{metalness:.5,roughness:.4}));g.position.set(0,deck+5.8,len/2-5);add(g)}}
+/* ---- games/broadside/legends.js ---- */
+/* broadside/legends: each sea's legendary ship (the 'ghost' slot in the ship list), with her own crew.
+ *   Caribbean  The Wraith: a haunted black galleon, a towering stern castle lit green, rotten sails; a crew of skeletons
+ *   Mediterranean  La Serpe: a corsair war galley with a ram, two lateens, a striped stern awning and banks of oars; corsairs
+ *   Baltic  Ormen Lange: a dragon-prowed longship, shields along her sides, one striped square sail and oars; Vikings
+ *   Polynesia  Te Manu Nui: a great double canoe with carved sternposts, a deckhouse and two crab-claw sails; warriors
+ *   South China Sea  The Red Dragon: a five-masted treasure junk with a dragon's head, red battened sails and a castle astern
+ * Same handling and guns in every sea (TYPES.ghost); only the ship, her name and her people change. */
+const LEGENDS={carib:{n:'The Wraith',note:'The Wraith: a haunted black galleon under rotten sails, crewed by the dead. 12 guns a side, a crew that fights like twice its number, and a hull that shrugs off shot.'},
+  med:{n:'La Serpe',note:'La Serpe: a corsair war galley with a bronze ram, two great lateens and fifty oars. 12 guns a side, and her corsairs fight like twice their number.'},
+  baltic:{n:'Ormen Lange',note:'Ormen Lange, the Long Serpent: a dragon-prowed longship with shields along her sides and a striped square sail. Her Vikings fight like twice their number.'},
+  poly:{n:'Te Manu Nui',note:'Te Manu Nui, the Great Bird: a double voyaging canoe with carved sternposts and two great crab-claw sails. Her warriors fight like twice their number.'},
+  china:{n:'The Red Dragon',note:'The Red Dragon: a five-masted treasure junk with a dragon at her bow and red battened sails. Her pirates fight like twice their number.'}};
+function legendKey(){const r=regKey();return LEGENDS[r]?r:'carib'}
+function legendApply(){const L=LEGENDS[legendKey()];TYPES.ghost.name=L.n;for(const r in REG)if(REG[r].boats&&LEGENDS[r])REG[r].boats.ghost=LEGENDS[r].n;if(typeof SHIPNOTE!=='undefined')SHIPNOTE.ghost=L.note}
+// crew costumes: accessories on the low-poly figure's head and colours for the rest
+function legendFig(kind,i,lite){const P={
+    skel:{suit:'#e6dfcb',vest:'#2b2a27',legs:'#2b2a27',skin:'#ece6d2',hat:'#ece6d2',glove:'#e6dfcb'},
+    corsair:{suit:i%2?'#f1ece0':'#3a5a8a',vest:'#b8202a',legs:'#e9e2d0',skin:['#b07850','#8d5a3b','#c68e66'][i%3],hat:'#b8202a',glove:'#8d5a3b'},
+    viking:{suit:['#6b4a2c','#3b4a3a','#7a2a1a'][i%3],vest:'#4a3a2a',legs:'#5a4a38',skin:['#e3b08a','#f0c8a8'][i%2],hat:'#8a8d90',glove:'#6b4a2c'},
+    warrior:{suit:'#8d5a3b',vest:'#8d5a3b',legs:'#2b1d14',skin:['#8d5a3b','#a06a45'][i%2],hat:'#1d140d',glove:'#8d5a3b'},
+    junk:{suit:['#2b3b5a','#5a2a1a','#3a3a3a'][i%3],vest:'#2a2a2a',legs:'#2b2b2b',skin:['#e0b48a','#c99a6e'][i%2],hat:'#d8b56a',glove:'#c99a6e'}}[kind];
+  const cr=makeCrew(Object.assign({lite:true},P)),h=cr.J.head,mm=(c,o)=>M(c,Object.assign({roughness:.7},o||{}));
+  if(kind==='skel'){for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.026,8,6),M('#0a1a10',{emissive:0x22ff88,emissiveIntensity:.9}));e.position.set(s*.04,.12,-.09);h.add(e)}
+    const j=new THREE.Mesh(new THREE.BoxGeometry(.09,.03,.05),mm('#d8d0bb'));j.position.set(0,.03,-.07);h.add(j);
+    for(let k=0;k<4;k++){const r=new THREE.Mesh(new THREE.TorusGeometry(.11-k*.008,.008,4,12,Math.PI),mm('#e6dfcb'));r.rotation.x=Math.PI/2;r.position.set(0,.4-k*.06,-.02);cr.J.spine.add(r)}}
+  else if(kind==='viking'){const hm=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8,0,Math.PI*2,0,Math.PI*.55),mm('#8a8d90',{metalness:.5,roughness:.4}));hm.position.y=.12;h.add(hm);
+    for(const s of[-1,1]){const hn=new THREE.Mesh(new THREE.ConeGeometry(.025,.14,6),mm('#e8e0c8'));hn.position.set(s*.12,.19,0);hn.rotation.z=-s*.9;h.add(hn)}
+    const bd=new THREE.Mesh(new THREE.ConeGeometry(.06,.14,6),mm(i%2?'#b8682a':'#d8b070'));bd.rotation.x=Math.PI;bd.position.set(0,0,-.07);h.add(bd)}
+  else if(kind==='corsair'){const c=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.1,10),mm('#b8202a'));c.position.y=.19;h.add(c)}
+  else if(kind==='warrior'){for(let k=0;k<5;k++){const f=new THREE.Mesh(new THREE.ConeGeometry(.02,.18,4),mm(k%2?'#d8a020':'#b8202a'));f.position.set((k-2)*.04,.24,.02);f.rotation.z=(k-2)*.25;h.add(f)}}
+  else if(kind==='junk'){const c=new THREE.Mesh(new THREE.ConeGeometry(.2,.1,14),mm('#d8b56a'));c.position.y=.2;h.add(c)}
+  return cr}
+function legendCrew(o,b,kind,spots){if(b.ghost)return;const hg=new THREE.Group();o.crewG.add(hg);spots.forEach(([x,y,z],i)=>{const cr=legendFig(kind,i,b!==S);poseCrew(cr,'stand',1);cr.root.rotation.y=i*1.3;cr.root.position.set(x,y,z);hg.add(cr.root)});mergeStatic(hg,new Set(),true)}
+// a square sail on a yard that braces round like the ship of the line's
+function legendSquare(o,z,Y,w,hh,mat,spar){const yg=new THREE.Group();yg.position.set(0,Y,z);o.inner.add(yg);yg.add(tube(V3(-w/2-.5,0,0),V3(w/2+.5,0,0),.14,spar));
+  const g=new THREE.PlaneGeometry(w,hh,12,6),P=g.attributes.position;for(let k=0;k<P.count;k++){const u=P.getX(k)/w*2,v=(P.getY(k)+hh/2)/hh;P.setX(k,P.getX(k)*(1+(1-v)*.12));P.setZ(k,-(1-u*u)*(.35+.65*(1-v))*hh*.17)}g.computeVertexNormals();
+  const sm=new THREE.Mesh(g,mat);sm.position.y=-hh/2-.2;yg.add(sm);o.yards.push({yg,sm,hl:w/2+.5,Y,Z:z,lh:2,bY:Y-4,bZ:z+8});return yg}
+function legendOars(o,n,L,xOff,y,len,zs){const m=M('#8a6a44',{roughness:.9}),g=new THREE.CylinderGeometry(.07,.07,len,5);g.translate(0,-len/2,0);o.oars=o.oars||[];
+  for(const sd of[-1,1])for(let i=0;i<n;i++){const z=zs[0]+(zs[1]-zs[0])*i/(n-1),pv=new THREE.Group();pv.position.set(sd*xOff,y,z);const oar=new THREE.Mesh(g,m);oar.rotation.z=-sd*1.15;pv.add(oar);o.inner.add(pv);o.oars.push({pv,sd,ph:i*.35})}}
+function legendFinish(o,b,flagTop,stern){const fl=flagMesh(4.4,2.7,10,skullTex);fl.position.set(stern[0],stern[1],stern[2]);o.inner.add(fl);o.flag=fl;
+  const jr=flagMesh(5,3.1,10,skullTex);jr.position.set(flagTop[0],flagTop[1],flagTop[2]);o.inner.add(jr);o.pennant=jr;o.xflags=[]}
+function legendBuild(b){const k=legendKey(),TT=TYPES.ghost,len=TT.len;
+  const grp=new THREE.Group(),bob=new THREE.Group(),heel=new THREE.Group(),inner=new THREE.Group(),det=new THREE.Group(),crewG=new THREE.Group();grp.add(bob);bob.add(heel);heel.add(inner);inner.add(det);inner.add(crewG);grp.rotation.order='YXZ';
+  const o={b,TT,grp,bob,heel,inner,det,crewG,y:null,p:0,r:0,vy:0,vp:0,vr:0,piv:null,main:null,jib:null,kite:null,crew:[],crewS:[],yards:[],pivot:0,wires:[],boards:[],legend:k};
+  const add=m=>{inner.add(m);return m},box=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);return add(m)},mm=(c,op)=>M(c,Object.assign({roughness:.8},op||{}));
+  const spar=mm('#4a3a28'),hullM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,side:THREE.DoubleSide}),deckM=new THREE.MeshStandardMaterial({color:'#8a6a44',map:deckTex,roughness:.92,side:THREE.DoubleSide}),rig=[];
+  let H,deck,flagTop,stern,crewKind,spots;
+  if(k==='carib'){   // The Wraith
+    const B=4.4;deck=3.6;H={len,hw:t=>B*(t<.24?Math.pow(Math.sin(t/.24*Math.PI/2),.7):1-.34*((t-.24)/.76)**2),sheer:t=>deck+1.8*Math.pow(1-t,3)+5.2*Math.pow(t,4),dp:t=>3.4*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.38)+.2,n:2.4,m:2.4,ns:110,nr:90,
+      colorAt:(y,t)=>y<.5?((Math.sin(t*90+y*9)>.3)?'#2a3a2c':'#141a16'):(y>deck-.9&&y<deck-.5)?'#2e5a3e':'#101211'};
+    add(new THREE.Mesh(hullGeo2(H),hullM));add(new THREE.Mesh(deckGeo2(H,.03,.97),deckM));
+    const dAt=z=>H.sheer(z/len+.5),glowM=M('#8affc0',{emissive:0x2aff88,emissiveIntensity:1.2,roughness:.3});
+    // stern castle in three tiers with green-lit windows and lanterns; a long beakhead with a skull for a figurehead
+    for(const[w,h,d,y,z] of[[8.2,2.4,9,dAt(len*.36)+1.2,len*.36],[7,2,6,dAt(len*.4)+3.3,len*.4],[5.6,1.6,3.6,dAt(len*.44)+5,len*.44]]){box(w,h,d,mm('#121413'),0,y,z);for(let i=-2;i<=2;i++)box(.6,.5,.06,glowM,i*w*.18,y+.1,z+d/2+.03)}
+    o.glow=[];for(const[x,y,z] of[[-2.6,dAt(len*.44)+7,len*.46],[2.6,dAt(len*.44)+7,len*.46],[0,dAt(len*.44)+8,len*.47]]){const l=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),glowM.clone());l.position.set(x,y,z);add(l);o.glow.push(l)}
+    add(tube(V3(0,dAt(-len/2)-.2,-len/2+1),V3(0,dAt(-len/2)+1.6,-len/2-6),.35,mm('#121413')));{const sk=new THREE.Mesh(new THREE.SphereGeometry(.7,12,10),mm('#d8d0bb'));sk.position.set(0,dAt(-len/2)+1.2,-len/2-5.4);add(sk)}
+    add(tube(V3(0,dAt(-len/2)+1,-len/2+1),V3(0,dAt(-len/2)+7,-len/2-11),.3,spar));
+    const tat=tatterMat();
+    for(const[z,h] of[[-len*.28,34],[-len*.02,40]]){const y0=dAt(z);regMast(o,spar,0,y0,z,h,0,.55);legendSquare(o,z,y0+h*.48,15,h*.3,tat,spar);legendSquare(o,z,y0+h*.8,11,h*.2,tat,spar);
+      for(const sd of[-1,1])for(let q=0;q<4;q++)rig.push([sd*(H.hw(z/len+.5)+.2),y0+.3,z-1.5+q],[sd*.4,y0+h*.75,z])}
+    {const z=len*.26,y0=dAt(z),h=24;regMast(o,spar,0,y0,z,h,0,.4);addFa(o,z,0,lateenP(h,y0,-.4*h),tat,.85,{r:.18})}
+    flagTop=[0,dAt(-len*.02)+40.5,-len*.02];stern=[0,dAt(len/2)+5,len/2+1];crewKind='skel';
+    spots=[[-1.6,dAt(-8)+.02,-8],[1.8,dAt(-3)+.02,-3],[-1.2,dAt(3)+.02,3],[1.4,dAt(7)+.02,7],[0,dAt(len*.4)+4.4,len*.4],[-1.4,dAt(-12)+.02,-12],[1.2,dAt(len*.36)+2.45,len*.33]]}
+  else if(k==='med'){   // La Serpe
+    const B=3.3;deck=2.2;H={len,hw:t=>B*(t<.3?Math.pow(Math.sin(t/.3*Math.PI/2),.85):1-.4*((t-.3)/.7)**2),sheer:t=>deck+1.4*Math.pow(1-t,4)+1.8*Math.pow(t,4),dp:t=>1.8*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.4)+.15,n:2.4,m:2.2,ns:110,nr:70,
+      colorAt:y=>y<.4?'#7a4a2a':(y>deck-.55&&y<deck-.25)?'#c8102e':y>deck-.25?'#e9e2d0':'#3a2618'};
+    add(new THREE.Mesh(hullGeo2(H),hullM));add(new THREE.Mesh(deckGeo2(H,.03,.97),deckM));const dAt=z=>H.sheer(z/len+.5);
+    add(tube(V3(0,.6,-len/2+.5),V3(0,.9,-len/2-6),.35,M('#a87a3a',{metalness:.6,roughness:.4})));   // the bronze ram
+    // stern pavilion: posts and a red and white striped awning
+    {const z=len*.36,y=dAt(z);for(const[x,dz] of[[-2,-2.5],[2,-2.5],[-2,2.5],[2,2.5]])add(tube(V3(x,y,z+dz),V3(x,y+2.4,z+dz),.07,spar));const aw=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,5.4,12,1,true,0,Math.PI),new THREE.MeshStandardMaterial({map:regSailTex('stripe','#f1ece0'),side:THREE.DoubleSide,roughness:.9}));aw.rotation.x=Math.PI/2;aw.rotation.z=Math.PI/2;aw.position.set(0,y+2.4,z);add(aw)}
+    const sm=regSailMat(b);for(const[z,hk] of[[-len*.24,.62],[len*.08,.5]]){const h=TT.mast*hk,y0=dAt(z),t=regMast(o,spar,0,y0,z,h,.1,.35);if(!flagTop)flagTop=t;addFa(o,z,0,lateenP(h,y0,-.5*h),sm,.85,{r:.16})}
+    legendOars(o,13,len,B*.95+.2,deck-.3,9,[-len*.32,len*.26]);flagTop=[flagTop[0],flagTop[1]+.3,flagTop[2]];stern=[0,dAt(len/2)+3,len/2+.6];crewKind='corsair';
+    spots=[[-1,dAt(-10)+.02,-10],[1.1,dAt(-4)+.02,-4],[-1,dAt(2)+.02,2],[1,dAt(8)+.02,8],[0,dAt(len*.36)+.02,len*.36],[0,dAt(-len*.4)+.02,-len*.4]]}
+  else if(k==='baltic'){   // Ormen Lange
+    const B=2.9;deck=1.6;H={len,hw:t=>B*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.62),sheer:t=>deck+3.4*Math.pow(1-t,6)+3.4*Math.pow(t,6),dp:t=>1.4*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.5)+.1,n:2.2,m:1.8,ns:110,nr:60,
+      colorAt:(y,t)=>((Math.floor(y*3.2))%2?'#5a3a22':'#6b4a2c')};
+    add(new THREE.Mesh(hullGeo2(H),hullM));add(new THREE.Mesh(deckGeo2(H,.03,.95),deckM));const dAt=z=>H.sheer(z/len+.5);clinker(o,H,len,4,.25,.35);
+    // dragon head at the prow, a curled tail at the stern
+    const dk=mm('#3a2414');{const nb=tube(V3(0,dAt(-len/2)-.5,-len/2+.4),V3(0,dAt(-len/2)+1.8,-len/2-1.2),.28,dk);add(nb);const hd=new THREE.Mesh(new THREE.ConeGeometry(.55,1.8,6),dk);hd.rotation.x=-Math.PI/2.4;hd.position.set(0,dAt(-len/2)+2.2,-len/2-2);add(hd);
+      for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.12,6,5),M('#d8a020',{emissive:0x553300}));e.position.set(s*.28,dAt(-len/2)+2.4,-len/2-1.7);add(e)}
+      const tl=new THREE.Mesh(new THREE.TorusGeometry(.9,.18,6,12,Math.PI*1.3),dk);tl.rotation.y=Math.PI/2;tl.position.set(0,dAt(len/2)+1,len/2+.6);add(tl)}
+    // shields along both sides
+    {const cols=['#b8202a','#d8a020','#1d4e8a','#e9e2d0'];for(const sd of[-1,1])for(let i=0;i<14;i++){const z=-len*.36+i*len*.72/13,t=z/len+.5,y=H.sheer(t)-.25,sh=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.08,14),M(cols[(i+(sd>0?1:0))%4],{roughness:.7}));sh.rotation.z=Math.PI/2;sh.position.set(sd*(hullX(H,t,y)+.06),y,z);add(sh)}}
+    const sm=new THREE.MeshStandardMaterial({map:regSailTex('stripe','#e9e2d0'),side:THREE.DoubleSide,roughness:.9}),h=24,y0=dAt(0);regMast(o,spar,0,y0,0,h,0,.35);legendSquare(o,0,y0+h*.92,15,h*.72,sm,spar);
+    for(const sd of[-1,1])rig.push([sd*B*.9,y0+.2,-1.5],[sd*.3,y0+h*.9,0],[sd*B*.9,y0+.2,1.5],[sd*.3,y0+h*.9,0]);rig.push([0,y0+h,0],[0,dAt(-len/2)+2,-len/2+1],[0,y0+h,0],[0,dAt(len/2)+1.5,len/2]);
+    legendOars(o,15,len,B*.98,deck-.15,7,[-len*.34,len*.3]);flagTop=[0,y0+h+.3,0];stern=[0,dAt(len/2)+2.4,len/2+.4];crewKind='viking';
+    spots=[[-1,dAt(-12)+.02,-12],[1,dAt(-7)+.02,-7],[-1,dAt(-2)+.02,-2],[1,dAt(4)+.02,4],[-1,dAt(9)+.02,9],[0,dAt(len*.42)+.02,len*.42],[0,dAt(-len*.42)+.02,-len*.42]]}
+  else if(k==='poly'){   // Te Manu Nui
+    const B=1.9;deck=1.7;H={len,hw:t=>B*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.7),sheer:t=>deck+2.6*Math.pow(1-t,7)+3.6*Math.pow(t,7),dp:t=>1.3*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.5)+.1,n:2.2,m:1.8,ns:110,nr:50,colorAt:y=>y>deck-.4?'#5a2a14':'#3a2414'};
+    const off=7.5,hg=hullGeo2(H);for(const sd of[-1,1]){const m=new THREE.Mesh(hg,hullM);m.position.x=sd*off/2;add(m)}const dAt=z=>H.sheer(z/len+.5);
+    const pl=new THREE.Mesh(new THREE.BoxGeometry(off+1.5,.3,len*.6),M('#9a7a4e',{roughness:.95}));pl.position.set(0,deck+.35,0);add(pl);
+    const hut=new THREE.Mesh(new THREE.BoxGeometry(4,2.2,6),M('#7a5a36',{roughness:.95}));hut.position.set(0,deck+1.6,len*.12);add(hut);{const rf=new THREE.Mesh(new THREE.CylinderGeometry(.05,3.4,2,4),M('#b89a5a',{roughness:1}));rf.rotation.y=Math.PI/4;rf.scale.z=1.4;rf.position.set(0,deck+3.6,len*.12);add(rf)}
+    for(const sd of[-1,1])for(const e of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.3,4.5,6),mm('#3a2414'));p.position.set(sd*off/2,dAt(e*len/2)+1.6,e*(len/2-.3));p.rotation.x=e*.35;add(p);const c=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),mm('#d8a020'));c.position.set(sd*off/2,dAt(e*len/2)+3.8,e*(len/2+.4));add(c)}
+    const sm=regSailMat(b);for(const z of[-len*.2,len*.24]){const h=22,y0=deck+.5;regMast(o,spar,0,y0,z,h,.06,.3);addFa(o,z,0,crabP(h,y0),sm,.8,{boom:true,r:.16});if(!flagTop)flagTop=[0,y0+h,z]}
+    stern=[0,dAt(len/2)+2.5,len/2];crewKind='warrior';
+    spots=[[-2,deck+.52,-8],[2,deck+.52,-4],[-1.5,deck+.52,1],[1.5,deck+.52,6],[-3.6,dAt(-10)+.02,-10],[3.6,dAt(10)+.02,10],[0,deck+.52,-12]]}
+  else{   // The Red Dragon
+    const B=5;deck=3.4;H={len,hw:t=>B*(t<.18?.35+.65*Math.pow(Math.sin(t/.18*Math.PI/2),.55):1-.1*((t-.18)/.82)**2),sheer:t=>deck+1.6*Math.pow(1-t,2)+4.2*Math.pow(t,2.4),dp:t=>2.6*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.3)+.2,n:2.4,m:2.4,ns:110,nr:90,
+      colorAt:y=>y<.5?'#3a2a1c':(y>deck-1&&y<deck-.5)?'#b8202a':(y>deck-.5)?'#d8a020':'#2a1c12'};
+    add(new THREE.Mesh(hullGeo2(H),hullM));add(new THREE.Mesh(deckGeo2(H,.03,.97),deckM));const dAt=z=>H.sheer(z/len+.5),red=M('#a8261c',{roughness:.7}),gold=M('#d8a020',{metalness:.5,roughness:.4});
+    {const bw=2*H.hw(.005)+.3,by=dAt(-len/2);box(bw,by+.8,.2,mm('#2a1c12'),0,(by-.8)/2,-len/2+.08)}
+    // the dragon's head and neck rising from the bow, eyes painted on the bows, a red and gold castle astern with lanterns
+    {const nk=tube(V3(0,dAt(-len/2)+.4,-len/2+.6),V3(0,dAt(-len/2)+3.6,-len/2-1.6),.5,red);add(nk);const hd=new THREE.Mesh(new THREE.ConeGeometry(.9,2.6,7),red);hd.rotation.x=-Math.PI/2.2;hd.position.set(0,dAt(-len/2)+3.9,-len/2-2.9);add(hd);
+      for(const s of[-1,1]){const hn=new THREE.Mesh(new THREE.ConeGeometry(.15,1.4,5),gold);hn.position.set(s*.4,dAt(-len/2)+4.8,-len/2-1.6);hn.rotation.x=.8;add(hn);const e=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),M('#ffd040',{emissive:0x664400}));e.position.set(s*.5,dAt(-len/2)+4.2,-len/2-2.4);add(e)}}
+    {const z=len*.36;box(B*1.7,3,len*.24,red,0,dAt(z)+1.5,z);box(B*1.8,.3,len*.25,gold,0,dAt(z)+3.1,z);o.glow=[];for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),M('#ff5030',{emissive:0xff3010,emissiveIntensity:1.2}));l.position.set(s*B*.8,dAt(z)+4,len/2-1);add(l);o.glow.push(l)}}
+    const sm=new THREE.MeshStandardMaterial({map:regSailTex('batten','#b8302a'),side:THREE.DoubleSide,roughness:.9});
+    for(const[z,hk,rk] of[[-len*.42,.42,.2],[-len*.24,.62,.08],[-len*.02,.85,0],[len*.18,.66,0],[len*.34,.45,-.05]]){const h=TT.mast*hk,y0=dAt(z),t=regMast(o,spar,0,y0,z,h,rk,.45);if(hk>=.85)flagTop=t;addFa(o,z,0,lugP(h,y0,h*.5,y0+1.4),sm,.9,{boom:true,batten:8,r:.16})}
+    stern=[0,dAt(len/2)+4.6,len/2+.4];crewKind='junk';
+    spots=[[-2,dAt(-10)+.02,-10],[2,dAt(-5)+.02,-5],[-1.6,dAt(1)+.02,1],[1.8,dAt(6)+.02,6],[0,dAt(len*.36)+3.3,len*.36],[0,dAt(-len*.4)+.02,-len*.4]]}
+  o.H=H;o.bw=H.hw(.5);o.draft=2.2;o.hwS=t=>hullX(H,t,deck);o.mz=0;o.mh=TT.mast;o.boomY=deck+3;o.bl=10;o.head=[0,deck+12,-6];o.fore=[0,deck+6,-len/2-4];o.hounds=[0,deck+14,0];o.gunZ=[-len/2+5,len*.8/12];
+  if(rig.length)det.add(lines(rig,0x1a140e));
+  legendFinish(o,b,flagTop,stern);legendCrew(o,b,crewKind,spots);
+  o.jib=new THREE.Mesh(sailGeo3(),tatterMat());o.jib.frustumCulled=false;o.jib.visible=false;inner.add(o.jib);o.hide=['jib'];
+  {const skip=new Set([o.flag,o.pennant,o.jib,...(o.glow||[])]);mergeStatic(inner,skip);mergeStatic(det,skip)}
+  if(b===S&&!b.ghost)grp.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});
+  return o}
+// oars sweep while she has way on; the lanterns of the Wraith and the Dragon flicker
+function legendUpd(o,b,rt){if(o.oars){const on=(b.u||0)>.4,sp=1.6;for(const q of o.oars){const a=on?Math.sin(rt*sp+q.ph):0;q.pv.rotation.y=q.sd*a*.35;q.pv.rotation.x=on?Math.cos(rt*sp+q.ph)*.12:0}}
+  if(o.glow)for(const l of o.glow){l.material.emissiveIntensity=.9+.5*Math.sin(rt*7+l.position.x*3)*Math.sin(rt*2.3)}}
 /* ---- shared/boats3d.js ---- */
 /* windward/boats3d: procedural 3D boats per class: hull lines (Engine.loft), keels and rudders as NACA
  * foils, detailed rigs, crew (Engine.humanoid) placed by updCrew, telltales, the ship of the line with gun
@@ -4368,13 +4581,18 @@ function fleetAI(b,rd){const TT=TYPES[b.type],sk=Math.max(.75,b.skill),wfP=b.wf,
     let tr=null,td=1e9;for(const t of PI.tre){if(t.got)continue;const d=dist(t,b);if(d<160&&dist(t,S)<380&&d<td&&dist(t,S)>40){td=d;tr=t}}
     if(tr)wp={x:tr.x,y:tr.y};
     else{// keep station: staggered line astern of the admiral, two cables apart
-      const back=60*(1+Math.floor(k/2)),side=(k%2?-1:1)*38,sx0=S.x-fx*back+rx*side,sy0=S.y-fy*back+ry*side,ahead=(b.x-sx0)*fx+(b.y-sy0)*fy,off=Math.hypot(b.x-sx0,b.y-sy0);
+      const Lk=Math.max(TT.len,TYPES[S.type].len),back=Math.max(60,Lk*2.4)*(1+Math.floor(k/2)),side=(k%2?-1:1)*Math.max(40,Lk*1.5),sx0=S.x-fx*back+rx*side,sy0=S.y-fy*back+ry*side,ahead=(b.x-sx0)*fx+(b.y-sy0)*fy,off=Math.hypot(b.x-sx0,b.y-sy0);
       wp={x:sx0+fx*30,y:sy0+fy*30};if(off<28)hold=S.h;
       if(ahead>6)sheetT=clamp(sheetT+.25+ahead/60,0,1);   // ahead of station: ease the sheets and fall back
+      else if(off<60&&ahead>-30)sheetT=clamp(sheetT+(S.u<b.u?.15:0),0,1);   // on station: match the flagship's pace
     }}
   for(const t of PI.tre){if(t.got)continue;if(dist(t,b)<11){t.got=true;mpGot(t);PI.gold+=t.v||LOOT[t.t].v;SND.coin();toast(b.name+' hauled in '+LOOT[t.t].n+': +'+(t.v||LOOT[t.t].v)+' gold');if(t.t==='rum')b.hp=Math.min(3,b.hp+1)}}
   let tgtH=hold!==null&&Math.abs(wrap(wfP-hold))>(TT.up+6)*D?hold:avoidIslands(b,nav(b,wp,wfP,upA,sk),wfP,TT);
-  if(dist(b,S)<32&&!PI.board){const away=Math.atan2(b.x-S.x,-(b.y-S.y));tgtH=avoidIslands(b,away,wfP,TT)}   // never crowd the flagship
+  const room=(TT.len+TYPES[S.type].len)/2+18;
+  if(dist(b,S)<room&&!PI.board){const away=Math.atan2(b.x-S.x,-(b.y-S.y));tgtH=avoidIslands(b,away,wfP,TT)}   // never crowd the flagship
+  // keep clear of the flagship and the rest of the fleet: give way to any ship on a closing course (the flagship and ships ahead in the line have right of way)
+  {const T=fleetTraffic(b,fl,k);if(T){tgtH=T.h;if(T.slow)sheetT=Math.max(sheetT,.85)}}
+  tgtH=fleetSafeHeading(b,tgtH,wfP,TT);   // and never into shoal water or onto the land
   b.sheet=clamp(b.sheet+clamp(sheetT-b.sheet,-.45*rd,.45*rd),0,1);
   let err=wrap(tgtH-b.h);const a0=wrap(b.h-wfP),a1=a0+err;
   if(Math.sign(a0)!==Math.sign(a1)&&Math.abs(a0)+Math.abs(a1)<Math.PI&&Math.abs(wrap(wfP-tgtH))>(TT.up+12)*D)err-=Math.sign(err)*2*Math.PI;
@@ -4459,6 +4677,21 @@ const gunsOf=b=>Math.round((TYPES[b.type].guns||15)*(b.gunK||1));
 const relKn=(a,b)=>Math.hypot(a.vx-b.vx,a.vy-b.vy)/KT;
 function boardMen(B){return Math.max(0,Math.round(B.m))+' v '+Math.max(0,Math.round(B.e))+' men'}
 function nextCmd(){const own=boats.filter(b=>!b.sunk&&(b===S||b.fleet));if(own.length<2)return null;return own[(own.indexOf(S)+1)%own.length]}
+// a ship of the fleet on a closing course with another ship gives way: she bears away to pass astern of the other and eases her sheets
+function fleetTraffic(b,fl,k){const L=TYPES[b.type].len;let best=null,bt=1e9;
+  for(const o of boats){if(o===b||o.sunk||o.docked)continue;const d=dist(o,b);if(d>220)continue;const Lc=(L+TYPES[o.type].len)/2;
+    if(d<Lc+10){const away=Math.atan2(b.x-o.x,-(b.y-o.y));return{h:away,slow:Math.abs(wrap(Math.atan2(o.x-b.x,-(o.y-b.y))-b.h))<1.4}}   // too close to anyone: open the distance first
+    if(o.fleet&&fl.indexOf(o)>k)continue;
+    const Lo=TYPES[o.type].len,c=Engine.ai.cpa(o.x-b.x,o.y-b.y,(o.vx||0)-(b.vx||0),(o.vy||0)-(b.vy||0),18),need=(L+Lo)/2+14;
+    if((c.d<need&&c.t>0&&c.t<18)||d<need){if(c.t<bt){bt=c.t;best={o,c,Lo}}}}
+  if(!best)return null;const o=best.o,ox=Math.sin(o.h||0),oy=-Math.cos(o.h||0),px=o.x-ox*(best.Lo+25),py=o.y-oy*(best.Lo+25);
+  const h=Math.atan2(px-b.x,-(py-b.y)),rel=Math.abs(wrap(Math.atan2(o.x-b.x,-(o.y-b.y))-b.h));return{h,slow:rel<1.1}}
+// look ahead along a heading for land and water shallower than her draft; if it is foul, take the nearest clear heading she can sail
+function fleetSafeHeading(b,h,wf,TT){const dr=draftOf(b)+1.5,L=TT.len,look=Math.max(90,L*3);
+  const clear=a=>{for(let r=12;r<=look;r+=12){const x=b.x+Math.sin(a)*r,y=b.y-Math.cos(a)*r;if(inIsland(x,y,L*.35)||seaDepth(x,y)<dr)return r}return 1e9};
+  if(clear(h)>=1e9)return h;let best=h,bs=-1e9;
+  for(let i=1;i<=14;i++)for(const sd of[-1,1]){const a=h+sd*i*12*D;if(Math.abs(wrap(a-wf))<(TT.up+4)*D)continue;const c=clear(a),sc=(c>=1e9?look*2:c)-i*6;if(sc>bs){bs=sc;best=a}}
+  return best}
 /* ---- shared/modes.js ---- */
 /* windward/modes: the game modes, as an Engine.registry of Mode objects.
  *
@@ -5454,7 +5687,7 @@ function fleetChip(){document.documentElement.toggleAttribute('data-autotrim',!!
 // fleet ships that are close by land their men with yours when you raid a harbour
 function raidHelpers(p){return fleetOf().filter(b=>!b.sunk&&(inBasin(p,b.x,b.y)||Math.hypot(b.x-p.x,b.y-p.y)<380))}
 /* ===== Credits ===== */
-(function(){if((typeof true==='undefined'))return;const h=$('mmHow');if(!h)return;h.insertAdjacentHTML('afterend','<div id="mmCred"><span>Credits</span><p>Edward Dampier<br>Frederick Dampier</p></div>');
+(function(){const h=$('mmHow');if(!h)return;h.insertAdjacentHTML('afterend','<div id="mmCred"><span>Credits</span><p>Edward Dampier<br>Frederick Dampier</p></div>');
   const st=document.createElement('style');st.textContent=`#mmCred{margin:18px auto 2px;text-align:center;opacity:.78}#mmCred span{display:inline-block;font:400 15px/1 'Pirata One',Georgia,serif;letter-spacing:.12em;color:#7d1e12;padding:0 14px;position:relative}
     #mmCred span:before,#mmCred span:after{content:'';position:absolute;top:50%;width:36px;border-top:1px solid rgba(125,30,18,.45)}#mmCred span:before{right:100%}#mmCred span:after{left:100%}
     #mmCred p{margin:6px 0 0;font:italic 15px/1.45 'IM Fell English',Georgia,serif;color:#3e230f}`;document.head.appendChild(st)})();
@@ -5575,12 +5808,25 @@ function laneSync(){if((!S))return;const r=document.documentElement,touch=r.hasA
   for(const e of it){const t=Math.round(y)+'px';if(e.style.top!==t){e.style.top=t;e.style.bottom='auto'}y+=e.offsetHeight+6}}
 // aground: the Board button becomes Float off, and the crew kedge her out to the deepest water nearby
 function agroundS(){return !!((S&&!S.sunk&&PI&&mode==='pirate')&&!S.docked&&!PI.board&&(S.kedge||S.stuck>0||(S.kd!==undefined&&S.kd<draftOf(S)+.15&&(S.u||0)<2.2)))}
-function floatOff(){if(!agroundS())return false;if(S.kedge)return true;const dr=draftOf(S);let best=null,bv=-1e9;
-  for(let i=0;i<24;i++){const a=i/24*6.2832,dx=Math.sin(a),dy=-Math.cos(a);let v=0;for(const r of[12,24,40])v+=Math.min(seaDepth(S.x+dx*r,S.y+dy*r),dr+6);if(v>bv){bv=v;best={dx,dy,a}}}
-  S.kedge={dx:best.dx,dy:best.dy,a:best.a,t:0};S.stuck=0;S.u=0;toast('Kedge off! The crew row an anchor out to deep water and heave her off on the capstan');return true}
-function kedgeTick(rd){const K=S&&S.kedge;if(!K)return;if(S.sunk){S.kedge=null;return}K.t+=rd;const dr=draftOf(S);S.u=0;S.vx=S.vy=0;const sp=Math.min(1,K.t/1)*4;S.x+=K.dx*sp*rd;S.y+=K.dy*sp*rd;
+function floatOff(force){if(!force&&!agroundS())return false;if(S.kedge)return true;S.kedge=kedgePlan();S.stuck=0;S.u=0;
+  toast('Kedge off! The crew row an anchor out to deep water and heave her off on the capstan');return true}
+// where to kedge: the bearing that reaches the deepest water soonest without crossing land, looking out 150 m
+function kedgePlan(skip){const dr=draftOf(S);let best=null,bv=-1e9;
+  for(let i=0;i<36;i++){const a=i/36*6.2832,dx=Math.sin(a),dy=-Math.cos(a);if(skip&&Math.abs(wrap(a-skip))<.4)continue;let v=0,ok=true;
+    for(let r=8;r<=150;r+=8){const x=S.x+dx*r,y=S.y+dy*r;if(inIsland(x,y,4)){ok=false;break}const d=seaDepth(x,y);v+=Math.min(d,dr+8)*(1-r/300);if(d>dr+3&&r>=40){v+=200-r;break}}
+    if(!ok)v-=400;if(v>bv){bv=v;best={dx,dy,a}}}
+  return{dx:best.dx,dy:best.dy,a:best.a,t:0,d:0,x0:S.x,y0:S.y,tries:(skip!==undefined?1:0)}}
+// heave her out along the plan until she floats with water to spare and a good offing; she always gets off in the end
+function kedgeTick(rd){const K=S&&S.kedge;if(!K)return;if(S.sunk){S.kedge=null;return}K.t+=rd;const dr=draftOf(S);S.u=0;S.vx=S.vy=0;
+  const sp=Math.min(1,K.t/1)*5,nx=S.x+K.dx*sp*rd,ny=S.y+K.dy*sp*rd;
+  if(inIsland(nx,ny,2)){Object.assign(K,kedgePlan(K.a),{t:K.t,tries:K.tries+1})}else{S.x=nx;S.y=ny;K.d+=sp*rd}
   const dh=wrap(K.a-S.h);S.h=wrap(S.h+clamp(dh,-.45*rd,.45*rd));if(Math.random()<rd*2)splash(S.x+K.dx*30,S.y+K.dy*30,2);
-  const kd=keelDepth(S);if((kd>dr+.6&&K.t>1.2)||K.t>14){S.kedge=null;S.refloat=4*(C.timeScale||1);S.u=1.2;toast(kd>dr?'Afloat! She swings to her anchor in deep water: make sail':'She will not budge any further. Try again')}}
+  const kd=keelDepth(S),off=Math.hypot(S.x-K.x0,S.y-K.y0);
+  if(kd>dr+2.5&&off>45){S.kedge=null;S.stuck=0;S.refloat=5*(C.timeScale||1);S.u=1.5;toast('Afloat! She swings to her anchor in deep water: make sail');return}
+  if(K.t>12&&K.tries<3){Object.assign(K,kedgePlan(K.a),{t:4,tries:K.tries+1,x0:K.x0,y0:K.y0});return}
+  if(K.t>24){   // the last resort: warp her to the nearest good water
+    let bp=null,bd=1e9;for(let r=20;r<=400&&!bp;r+=10)for(let i=0;i<24;i++){const a=i/24*6.2832,x=S.x+Math.sin(a)*r,y=S.y-Math.cos(a)*r;if(!inIsland(x,y,10)&&seaDepth(x,y)>dr+3){const d=r;if(d<bd){bd=d;bp={x,y,a}}}}
+    if(bp){S.x=bp.x;S.y=bp.y;S.h=bp.a}S.kedge=null;S.stuck=0;S.refloat=5*(C.timeScale||1);S.u=1.5;toast('Afloat at last! She is warped out into deep water: make sail')}}
 // the kraken's body rears up when its eye opens, sinks as it drags her down, and heaves when a blow lands
 function krBody(k){if(k.st!=='hold')return 0;const ph=k.mv0?clamp(1-k.mvT/k.mv0,0,1):0;return (k.mv==='eye'?5.5*ph:k.mv==='drag'?-1.2*ph:0)+1.5*clamp(k.slam||0,0,1)-1.5*clamp(k.rec||0,0,1)}
 // a new voyage goes to the full set-up: voyage, ship, waters and difficulty
@@ -5725,11 +5971,20 @@ function harbourLife(rd){const ts=C.timeScale||1;if(!S)return;
     else{q.run=0;q.s+=q.dir*rd*q.u/L;if(q.s>1||q.s<0){q.s=clamp(q.s,0,1);q.dir*=-1;q.wait=2+Math.random()*6}}}}
 // --- wildlife: gulls, flying fish, seals that slip into the sea, sharks round wrecks; men overboard and survivors
 function birdSpawn(){const near=LIFE.npc.filter(c=>c.role==='fish'&&c.st==='fish'&&dist(c,S)<700);
-  const want=[];if(S&&!S.sunk&&S.u>1.5&&nearLand(S,240))want.push({t:S,n:4});flockTick(1);for(const c of near)want.push({t:c,n:5});
+  const want=[];flockTick(1);for(const c of near)want.push({t:c,n:5});
+  // gulls near land come out to look the ship over a few at a time, wheel about her for a while and go off again
+  if(S&&!S.sunk&&S.u>1.5&&nearLand(S,240)){const have=LIFE.birds.filter(b=>b.tg===S&&!b.sc).length;LIFE.gW=(LIFE.gW||0)-1;
+    if(LIFE.gW<=0){LIFE.gW=4+Math.random()*10;LIFE.gN=Math.floor(Math.random()*4)}
+    if(have<LIFE.gN&&Math.random()<.45){const a=Math.random()*6.2832,d=70+Math.random()*60;LIFE.birds.push({tg:S,x:S.x+Math.cos(a)*d,y:S.y+Math.sin(a)*d,z:18+Math.random()*12,a:Math.random()*6,r:12,sp:.6,dive:0,ph:Math.random()*6,sc:0,vx:0,vy:0,vz:0,life:6+Math.random()*14,wT:0,zT:12,off:0})}}
+  for(const b of LIFE.birds)if(b.tg===S&&!b.sc&&(b.life-=1)<=0){const a=Math.random()*6.2832;b.tg=null;b.sc=9;b.vx=Math.cos(a)*11;b.vy=Math.sin(a)*11;b.vz=2.5;b.a=a-Math.PI/2}
   for(const w of want){const have=LIFE.birds.filter(b=>b.tg===w.t).length;for(let i=have;i<w.n;i++)LIFE.birds.push({tg:w.t,x:w.t.x+(Math.random()-.5)*40,y:w.t.y+(Math.random()-.5)*40,z:10+Math.random()*10,a:Math.random()*6,r:10+Math.random()*14,sp:.5+Math.random()*.4,dive:0,ph:Math.random()*6,sc:0,vx:0,vy:0,vz:0})}
   for(const b of LIFE.birds)if(b.tg===S&&!(S&&!S.sunk&&S.u>1.2&&nearLand(S,300))){const a=Math.random()*6.2832;b.tg=null;b.sc=10;b.vx=Math.cos(a)*10;b.vy=Math.sin(a)*10;b.vz=2;b.a=a-Math.PI/2}
   LIFE.birds=LIFE.birds.filter(b=>b.tg&&(b.tg===S?!S.sunk:b.tg.st==='fish')||b.sc>0)}
-function birdTick(rd){for(const b of LIFE.birds){b.ph+=rd*9;if(b.sc>0){b.sc-=rd;b.x+=b.vx*rd;b.y+=b.vy*rd;b.z=Math.min(45,b.z+b.vz*rd);continue}const t=b.tg;if(!t)continue;b.a+=rd*b.sp;const tx=t.x+Math.cos(b.a)*b.r,ty=t.y+Math.sin(b.a)*b.r;b.x+=(tx-b.x)*Math.min(1,rd*1.5);b.y+=(ty-b.y)*Math.min(1,rd*1.5);
+function birdTick(rd){for(const b of LIFE.birds){b.ph+=rd*9;if(b.sc>0){b.sc-=rd;b.x+=b.vx*rd;b.y+=b.vy*rd;b.z=Math.min(45,b.z+b.vz*rd);continue}const t=b.tg;if(!t)continue;
+    if(t===S){b.wT-=rd;if(b.wT<=0){b.wT=.5+Math.random()*1.8;b.r=7+Math.random()*24;b.sp=(Math.random()<.3?-1:1)*(.3+Math.random()*1.3);b.zT=6+Math.random()*16;b.off=Math.random()*(TYPES[S.type].len*.8);if(Math.random()<.12&&b.dive<=0)b.dive=1.2}
+      b.a+=rd*b.sp;const hx=Math.sin(S.h),hy=-Math.cos(S.h),cxp=S.x-hx*b.off,cyp=S.y-hy*b.off,tx=cxp+Math.cos(b.a)*b.r+Math.sin(b.ph*.37)*3,ty=cyp+Math.sin(b.a)*b.r+Math.cos(b.ph*.29)*3,k=Math.min(1,rd*1.1);b.x+=(tx-b.x)*k;b.y+=(ty-b.y)*k;
+      if(b.dive>0){b.dive-=rd;b.z=Math.max(1,b.z-rd*12)}else b.z+=(b.zT+Math.sin(b.ph*.5)*1.5-b.z)*Math.min(1,rd*1.4);continue}
+    b.a+=rd*b.sp;const tx=t.x+Math.cos(b.a)*b.r,ty=t.y+Math.sin(b.a)*b.r;b.x+=(tx-b.x)*Math.min(1,rd*1.5);b.y+=(ty-b.y)*Math.min(1,rd*1.5);
     if(t.role==='fish'&&b.dive<=0&&Math.random()<rd*.12)b.dive=1.6;if(b.dive>0){b.dive-=rd;b.z=Math.max(.3,b.z-rd*14);if(b.z<=.4&&!b.spl){b.spl=1;splash(b.x,b.y,1)}}else{b.spl=0;b.z+=((t===S?16:12)+Math.sin(b.ph*.2)*2-b.z)*Math.min(1,rd)}}}
 function lifeGun(sh){if((!PI))return;if(sh===S||sh.fleet)regWhaleHit(sh);for(const b of LIFE.birds)if(Math.hypot(b.x-sh.x,b.y-sh.y)<320){const a=Math.atan2(b.y-sh.y,b.x-sh.x)+(Math.random()-.5);b.sc=5+Math.random()*3;b.vx=Math.cos(a)*14;b.vy=Math.sin(a)*14;b.vz=6}
   if(LOC.wild)for(const w of LOC.wild)if(w.k==='seal'&&Math.hypot(w.x-sh.x,w.y-sh.y)<300)w.dive=Wd.t+120*(C.timeScale||1)}
@@ -5789,7 +6044,7 @@ function life3(rt){const t3=T3;if((!PI)||!t3.pirG||mode!=='pirate')return;if(LIF
   const dark=lightsOn();for(const p of PI.ports||[]){const I=p.isl;if(!p.lights3){p.lights3=new THREE.Group();G.add(p.lights3);for(const hh of (I.houses||[]).slice(0,24)){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffc870,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.position.set(hh[0],hh[2]+1.6,hh[1]);s.scale.setScalar(3.2);p.lights3.add(s)}}
     p.lights3.visible=dark&&Math.hypot(p.x-S.x,p.y-S.y)<900}
   // gulls
-  for(const b of LIFE.birds){if(Math.hypot(b.x-S.x,b.y-S.y)>500)continue;const o=take('gull',()=>{const g=gullMesh(),st=regBirdStyle(RG().bird);g.traverse(x=>{if(x.material)x.material.color.setHex(st.c)});g.scale.setScalar(st.s);return g});o.position.set(b.x,b.z,b.y);o.rotation.set(0,-(b.a+Math.PI/2),0);const f=Math.sin(b.ph)*.6;o.userData.w1.rotation.z=f;o.userData['w-1'].rotation.z=-f}
+  for(const b of LIFE.birds){if(Math.hypot(b.x-S.x,b.y-S.y)>500)continue;const o=take('gull',()=>{const g=gullMesh(),st=regBirdStyle(RG().bird);g.traverse(x=>{if(x.material)x.material.color.setHex(st.c)});g.scale.setScalar(st.s*.62);return g});o.position.set(b.x,b.z,b.y);o.rotation.set(0,b.tg===S?-(Math.atan2(b.y-(b.py??b.y),b.x-(b.px??b.x)))-Math.PI/2:-(b.a+Math.PI/2),0);b.px=b.x;b.py=b.y;const f=Math.sin(b.ph)*.6;o.userData.w1.rotation.z=f;o.userData['w-1'].rotation.z=-f}
   // flying fish
   for(const f of LIFE.fish){const o=take('ffish',()=>{const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0xcfe4f0,side:THREE.DoubleSide});const b=new THREE.Mesh(new THREE.SphereGeometry(.08,5,4),m);b.scale.set(1,1,3.2);g.add(b);const w=new THREE.Mesh(new THREE.PlaneGeometry(.55,.14),m);w.rotation.x=-Math.PI/2;g.add(w);return g});
     const k=f.t/f.T;o.position.set(f.x,waveAt(t3.WV,f.x,f.y,rt)+Math.sin(k*Math.PI)*(f.tuna?2:1.3),f.y);o.rotation.set(0,-f.h,0);o.scale.setScalar(f.tuna?4.5:1)}
@@ -5877,7 +6132,7 @@ function careenTry(){const c=careenNear();if(!c)return false;const ts=C.timeScal
 function careenTick(rd){const K=S&&S.careen;if(!K)return;if(S.sunk){S.careen=null;return}K.t+=rd*(C.timeScale||1);S.heel+=(26-S.heel)*Math.min(1,rd*1.2);
   if(Math.random()<rd*1.5)gunSmoke.push({x:S.x+(Math.random()-.5)*10,y:S.y+(Math.random()-.5)*10,z:2,vx:0,vy:0,r:1.5,a:0,l:8});
   if(K.t>=K.T){for(const b of K.fl){if(b.sunk)continue;if(b===S){S.hull=100;S.leak=0;S.flood=0;S.rigK=1;S.holes=[];S.fire=0}else{b.hull=100;if(b.hpMax)b.hp=b.hpMax;b.leak=0;b.dmg=0}}
-    S.careen=null;S.moor=null;S.heel=0;S.refloat=6*(C.timeScale||1);if(agroundS())floatOff();toast('Careened! '+(K.fl.length>1?'Every hull':'Her hull')+' is scraped, caulked and sound again. Float off and make sail')}}
+    S.careen=null;S.moor=null;S.heel=0;S.stuck=0;floatOff(true);toast('Careened! '+(K.fl.length>1?'Every hull':'Her hull')+' is scraped, caulked and sound again. Float off and make sail')}}
 // labels and the chart
 function mainChart(c,X,Y,sc){const I=PI&&PI.main;if(!I)return;const A0=I.th0-I.aw*1.4,A1=I.th0+I.aw*1.4,N=120;
   c.save();c.beginPath();for(let j=0;j<=N;j++){const th=A0+(A1-A0)*j/N,r=mainR(I,th)-330;const x=X(I.x+Math.cos(th)*r),y=Y(I.y+Math.sin(th)*r);j?c.lineTo(x,y):c.moveTo(x,y)}
@@ -5925,20 +6180,20 @@ const REG={
   loot:{gold:'doubloons',jewels:'emeralds',spices:'tobacco',silk:'sugar',rum:'rum'},crew:'Buccaneer marksmen: your broadsides reload faster',boats:{cutter:'Bermuda cutter',sloop:'Brigantine',ship:'Spanish man-o’-war',ghost:'The Wraith'},
   sail:null,band:null,hullT:null,legend:'The Flying Dutchman, a phantom ship, sails on dark nights',hazard:'hurricane',bird:'frigate'},
  med:{navy:'Knights of Malta',ships:['San Giovanni','Santa Maria','San Lorenzo','Capitana','San Paolo','Santa Caterina','San Nicola','Sant’Antonio','San Luigi','Santa Croce'],harb:['Valletta','Fort St Elmo','Birgu','Mdina Roads'],
-  loot:{gold:'ducats',jewels:'pearls',spices:'saffron',silk:'silk',rum:'wine'},crew:'Barbary corsairs: fierce boarders, your boarding parties are stronger',boats:{cutter:'Tartane',sloop:'Xebec',ship:'Galleass',ghost:'The Wraith'},
+  loot:{gold:'ducats',jewels:'pearls',spices:'saffron',silk:'silk',rum:'wine'},crew:'Barbary corsairs: fierce boarders, your boarding parties are stronger',boats:{cutter:'Felucca',sloop:'Xebec',ship:'Galleon of Malta',ghost:'La Serpe'},
   sail:'stripe',sailC:'#efe2c4',band:'#2f5f9a',hullT:'#e8e2d6',oars:true,legend:'A Roman galley lies wrecked on the bottom, full of treasure',hazard:'calm',bird:'gull'},
  baltic:{navy:'Swedish navy',ships:['Svärdet','Äpplet','Göta Lejon','Solen','Draken','Nyckeln','Stockholms Slott','Wasa','Enigheten'],harb:['Karlskrona','Älvsborg','Kalmar','Stockholm Roads'],
-  loot:{gold:'silver thalers',jewels:'amber',spices:'furs',silk:'flax',rum:'tar'},crew:'Hardy Baltic sailors: they plug leaks fast, she floods more slowly',boats:{cutter:'Jakt',sloop:'Snow',ship:'Swedish ship of the line',ghost:'The Wraith'},
+  loot:{gold:'silver thalers',jewels:'amber',spices:'furs',silk:'flax',rum:'tar'},crew:'Hardy Baltic sailors: they plug leaks fast, she floods more slowly',boats:{cutter:'Jakt',sloop:'Galeas',ship:'Swedish ship of the line',ghost:'Ormen Lange'},
   sail:'tan',sailC:'#8a4a32',band:'#c9a13b',hullT:'#9a8f80',legend:'The cursed warship Kronan still hunts these waters',hazard:'ice',bird:'eider'},
  poly:{navy:'French explorers',ships:['La Boudeuse','L’Étoile','L’Astrolabe','La Boussole','La Recherche','L’Espérance','La Coquille','L’Uranie'],harb:['Port Bougainville','Fort Papeete','Anse Royale','Baie du Roi'],
-  loot:{gold:'gold',jewels:'black pearls',spices:'sandalwood',silk:'tapa cloth',rum:'kava'},crew:'Star navigators and pearl divers: your divers bring up more from wrecks',boats:{cutter:'Island cutter',sloop:'Pahi sloop',ship:'Great ship',ghost:'The Wraith'},
+  loot:{gold:'gold',jewels:'black pearls',spices:'sandalwood',silk:'tapa cloth',rum:'kava'},crew:'Star navigators and pearl divers: your divers bring up more from wrecks',boats:{cutter:'Outrigger proa',sloop:'Drua',ship:'Great double canoe',ghost:'Te Manu Nui'},
   sail:'weave',sailC:'#c9a86a',band:'#8a2a1a',hullT:'#d6c2a4',legend:'A great white whale haunts the reefs and rams ships',hazard:'atoll',bird:'tern'},
  china:{navy:'Qing imperial navy',ships:['Hai An','Zhen Hai','Jing Yuan','Fu Bo','Wei Yuan','Ping Hai','Hai Long','Tian Wei','Zhen Yuan','Fei Yun'],harb:['Canton Roads','Tiger Gate','Amoy Fort','Macau Battery'],
-  loot:{gold:'silver taels',jewels:'jade',spices:'tea',silk:'silk',rum:'porcelain'},crew:'Red Flag gunners: your bow chasers reload faster',boats:{cutter:'Sampan junk',sloop:'War junk',ship:'Treasure junk',ghost:'The Wraith'},
+  loot:{gold:'silver taels',jewels:'jade',spices:'tea',silk:'silk',rum:'porcelain'},crew:'Red Flag gunners: your bow chasers reload faster',boats:{cutter:'Sampan junk',sloop:'War junk',ship:'Great war junk',ghost:'The Red Dragon'},
   sail:'batten',sailC:'#9a3a24',band:'#a8261c',hullT:'#c0703a',oars:true,eye:true,legend:'The pirate queen Ching Shih’s flagship sails with red sails',hazard:'typhoon',bird:'crane'}};
-const RG=()=>REG[ENV_ACT]||REG.carib;
+const RG=()=>REG[regKey()]||REG.carib;
 function regApply(){const R0=RG();for(const k in LOOT0)if(LOOT[k])LOOT[k].n=(R0.loot&&R0.loot[k])||LOOT0[k].n;regBoatNames()}
-function regBoatNames(){ const R0=REG[ENV]||REG.carib;for(const b of document.querySelectorAll('#mmBoats button[data-mb],#boatSeg button[data-b]')){const k=b.dataset.mb||b.dataset.b;if(!R0.boats[k])continue;const el=b.querySelector('b')||b;if(el.textContent!==R0.boats[k])el.textContent=R0.boats[k]}}
+function regBoatNames(){legendApply();const R0=REG[ENV]||REG.carib;for(const b of document.querySelectorAll('#mmBoats button[data-mb],#boatSeg button[data-b]')){const k=b.dataset.mb||b.dataset.b;if(!R0.boats[k])continue;const el=b.querySelector('b')||b;if(el.textContent!==R0.boats[k])el.textContent=R0.boats[k]}}
 // flags: each navy has its own
 function regFlag(c,w,h,env){const e=env||(ENV_ACT);
   if(e==='med'){c.fillStyle='#c8102e';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.fillRect(w*.42,0,w*.16,h);c.fillRect(0,h*.4,w,h*.2);return}
@@ -5954,7 +6209,7 @@ function regSailTex(kind,col){const k=kind+col;if(REGT[k])return REGT[k];return 
   else{g.strokeStyle='rgba(40,20,10,.3)';g.lineWidth=2;for(let y=16;y<h;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(w,y+10);g.stroke()}}
   g.strokeStyle='rgba(60,40,25,.3)';g.lineWidth=3;g.strokeRect(2,2,w-4,h-4)})}
 let EYET=null;
-function regStyle(o,b){if((mode!=='pirate')||b.ghost||b.type==='ghost')return o;const R0=RG(),pir=!!b.pirate||b.fleet;
+function regStyle(o,b){if(b.ghost||b.type==='ghost')return o;const R0=RG(),pir=!!b.pirate||b.fleet;
   o.grp.traverse(x=>{const m=x.material;if(!m||Array.isArray(m))return;
     if(m.map&&m.map.image&&m.map.image.width===256&&m.side===THREE.DoubleSide&&R0.sail){x.material=m.clone();x.material.map=regSailTex(R0.sail,pir?R0.sailC:'#ece6d6');x.material.color.set('#ffffff')}
     else if(m.color&&R0.band&&m.color.getHexString()===(pir?'7a1f18':'d1a043')){x.material=m.clone();x.material.color.set(R0.band)}
@@ -6211,7 +6466,7 @@ function portDock(p){S.dockT=0;if(PI.captives){const g=PI.captives*180,n=PI.capt
   toast('Welcome to '+p.name+'! The harbourmaster\u2019s men take your lines');if(PI.tut)PI.tut.docked=1;portOpen()}
 function portOpen(){if(!S||!S.docked)return;if(!MP.on)HOLD=true;$('port').hidden=false;portDraw()}
 function castOff(){const p=S&&S.docked;$('port').hidden=true;if(!MP.on)HOLD=false;if(!p)return;PORTUI.job=null;
-  S.docked=null;S.h=p.h;S.u=2.5;S.sheet=.55;S.safeT=MP.on?40:0;for(const f of fleetOf())f.anch=null;SND.setSong(O.boat==='ghost'?2:0);
+  S.docked=null;S.h=p.h;S.u=2.5;S.sheet=.55;S.safeT=MP.on?40:0;fleetSails(p);SND.setSong(O.boat==='ghost'?2:0);
   if(PI.voy&&PI.voy.state==='port'){$('portCall').hidden=true;closeRefit()}else toast('You cast off from '+p.name+(MP.on?'. Your safe passage ends in 10 s, or when you fire':'. Fair winds!'))}
 function portJobBar(){const J=PORTUI.job,el=$('ptJob');if(el)el.textContent=J?'The shipwright is at work: '+J.n.toLowerCase()+' ('+Math.ceil(J.t)+' s)':''}
 // a job: paid now; done at once, or (online) after the shipwright's time while you stay tied up
@@ -6325,6 +6580,11 @@ function portChart(c,ox,oy,sc){if(!PI||!PI.ports)return;for(const p of PI.ports)
 function chartZoomAt(px,py,f){const r=$('scC').getBoundingClientRect(),sx=px-r.left,sy=py-r.top,wx=(sx-SEAC.ox)/SEAC.sc,wy=(sy-SEAC.oy)/SEAC.sc,z1=clamp((SEAC.z||1)*f,1,8),sc1=SEAC.sc0*z1;SEAC.z=z1;SEAC.cx=wx-(sx-SEAC.mx)/sc1;SEAC.cy=wy-(sy-SEAC.my)/sc1;chartClamp()}
 function chartClamp(){SEAC.cx=clamp(SEAC.cx,-1300,1300);SEAC.cy=clamp(SEAC.cy,-1300,1300)}
 const PORTUI={tab:'yard',job:null,hint:null};
+// casting off: the whole fleet weighs anchor and falls in astern of you, on "follow me". Ships left in other waters join at the harbour mouth
+function fleetSails(p){const fl=fleetOf();if(!fl.length)return;PI.order='follow';const fx=Math.sin(p.h),fy=-Math.cos(p.h);
+  fl.forEach((f,i)=>{f.anch=null;f.docked=null;f.moorLock=false;f.stuck=0;if(dist(f,S)<500)return;
+    const mx=p.mx??p.x,my=p.my??p.y;for(let k=0;k<20;k++){const x=mx+fx*(40+k*8)+(Math.random()-.5)*30*(i+1),y=my+fy*(40+k*8)+(Math.random()-.5)*30*(i+1);if(!inIsland(x,y,20)&&seaDepth(x,y)>draftOf(f)+2){f.x=x;f.y=y;f.h=p.h;f.u=2;break}}});
+  toast('Your fleet weighs anchor and falls in astern: follow me ('+fl.length+' ship'+(fl.length>1?'s':'')+')')}
 /* ---- games/broadside/ports-core.js ---- */
 /* windward/ports: Broadside's safe havens: docking, the shipwright, the bank, the fleet at anchor, voyage port calls,
  * and how havens look (flags, Cobb-style harbour walls, quay, lighthouse, lanterns, labels, chart). */
@@ -6716,6 +6976,34 @@ function mpGone(pid){MP.gone[pid]=2;toast(mpName(pid)+' left the game');if(!cour
 $('mpov').addEventListener('keydown',e=>e.stopPropagation());
 // test hook: only when a test server address is set (the stand-in database used by tests/mp_test.py)
 if(LS.get('mp_url',null))window.__mpEval=c=>eval(c);
+/* ---- games/broadside/menusteps.js ---- */
+/* broadside/menusteps: the main menu in three steps. 1 Waters and voyage, 2 Your ship (a low panel, so the ship you pick is
+ * in full view above it, built for the waters you chose), 3 Conditions and Set sail. The pause menu still shows everything at once. */
+const WATERS_BLURB={carib:'Treasure galleons, coral reefs and hurricanes',med:'Galleys and xebecs, corsair havens, flat calms',baltic:'Clinker ships, skerries, ice and the Swedish navy',poly:'Atolls, outriggers and island chiefs',china:'Junks, karst towers, typhoons and pirate fleets'};
+const MSTEP={n:1,card:null};
+(function menuSteps(){const card=document.querySelector('#intro .card.mm');if(!card)return;MSTEP.card=card;
+  const sel=$('mmEnv');if(sel)sel.closest('label').style.display='none';
+  // the waters, first and large
+  const vh=[...card.querySelectorAll('h3')].find(h=>/Voyage/.test(h.textContent));
+  vh.insertAdjacentHTML('beforebegin',`<h3 data-s="1">Waters</h3><div class="waters" id="mmWaters" data-s="1">${Object.entries(ENVS).map(([k,e])=>`<button data-w="${k}"><b>${e.n}</b><span>${WATERS_BLURB[k]||''}</span></button>`).join('')}</div>`);
+  const mark=(el,s)=>{if(el)el.dataset.s=s};
+  mark(vh,1);mark($('mmModes'),1);mark($('mmInfo'),1);
+  const sh=[...card.querySelectorAll('h3')].find(h=>/Your ship/.test(h.textContent));mark(sh,2);mark($('mmBoats'),2);mark($('mmBoatNote'),2);
+  mark(card.querySelector('.mm2'),3);mark(card.querySelector('.mmgo'),3);mark($('mmHow'),3);mark($('mmCred'),3);
+  card.insertAdjacentHTML('beforeend',`<div class="msteps"><button id="msBack">Back</button><span class="msdots"><i></i><i></i><i></i></span><button class="solid" id="msNext">Next</button></div>`);
+  const wsync=()=>{for(const b of document.querySelectorAll('#mmWaters button'))b.classList.toggle('on',b.dataset.w===ENV)};
+  for(const b of document.querySelectorAll('#mmWaters button'))b.onclick=()=>{if(sel){sel.value=b.dataset.w;sel.dispatchEvent(new Event('change'))}else ENV=b.dataset.w;wsync();if(!MENU.pause)attract()};
+  wsync();
+  $('msBack').onclick=()=>menuStep(MSTEP.n-1);$('msNext').onclick=()=>menuStep(MSTEP.n+1);
+  setInterval(menuStepSync,250)})();
+function menuStep(n){MSTEP.n=clamp(n,1,3);menuStepSync();const c=MSTEP.card;if(c){c.scrollTop=0;const ov=$('intro');if(ov)ov.scrollTop=0}if(MSTEP.n===2&&!MENU.pause&&S&&S.attract)attract()}
+// stepped only as the main menu; the ship step slides down to a low panel and lifts the camera's view so the ship shows above it
+function menuStepSync(){const c=MSTEP.card,ov=$('intro');if(!c||!ov)return;const open=menuOpen(),st=open&&!MENU.pause;if(st&&!MSTEP.was)MSTEP.n=1;MSTEP.was=st;
+  c.classList.toggle('stepped',st);c.dataset.step=MSTEP.n;ov.dataset.step=st?MSTEP.n:'';
+  $('msBack').disabled=MSTEP.n===1;$('msNext').hidden=MSTEP.n===3;
+  [...c.querySelectorAll('.msdots i')].forEach((d,i)=>d.classList.toggle('on',i+1===MSTEP.n));
+  if(T3&&T3.cam){const lift=st&&MSTEP.n===2,W=innerWidth,H=innerHeight;if(lift){const v=T3.cam.view;if(!v||!v.enabled||Math.abs(v.offsetY-H*.2)>1||v.fullWidth!==W){T3.cam.setViewOffset(W,H,0,H*.2,W,H);T3.cam.updateProjectionMatrix()}}
+    else if(T3.cam.view&&T3.cam.view.enabled){T3.cam.clearViewOffset();T3.cam.updateProjectionMatrix()}}}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
