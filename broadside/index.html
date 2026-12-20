@@ -8854,7 +8854,7 @@ function navPlace(b){const c=$('compass'),P=b.offsetParent;if(!c||!P)return;cons
   '#navBtn[hidden]{display:none}#navBtn.on{background:radial-gradient(#ffe08a,#c8901e);color:#2a170a;box-shadow:0 0 0 3px rgba(255,207,58,.45),0 2px 8px rgba(0,0,0,.5);animation:navPulse 1.6s ease-in-out infinite}'+
   '#navBtn small{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font:700 10px "Barlow Semi Condensed",sans-serif;color:#f3e6c8;text-shadow:0 1px 2px #000;white-space:nowrap}'+
   '@keyframes navPulse{50%{box-shadow:0 0 0 6px rgba(255,207,58,.15),0 2px 8px rgba(0,0,0,.5)}}'+
-  '#seachart .scCtl.navCtl{top:auto;right:auto;left:8px;bottom:68px;flex-direction:row;align-items:center}#seachart .scCtl.navCtl[hidden]{display:none}#seachart .scCtl.navCtl button{width:auto;min-width:44px;padding:0 12px;font:700 15px "Barlow Semi Condensed",sans-serif;white-space:nowrap}#seachart .scCtl.navCtl button[data-n=go]{background:linear-gradient(#d9a441,#9a6a1c);color:#2a170a}';
+  '#seachart .scCtl.navCtl{top:auto;right:8px;left:8px;bottom:68px;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center}#seachart .scCtl.navCtl[hidden]{display:none}#seachart .scCtl.navCtl button{width:auto;min-width:44px;padding:0 12px;font:700 15px "Barlow Semi Condensed",sans-serif;white-space:nowrap}#seachart .scCtl.navCtl button[data-n=go]{background:linear-gradient(#d9a441,#9a6a1c);color:#2a170a}';
   document.head.appendChild(st);
   const b=document.createElement('button');b.id='navBtn';b.hidden=true;b.setAttribute('aria-label','Steer for me: the helmsman sails the course (J)');b.innerHTML='\u2638<small>Steer</small>';
   b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();navToggle();b.blur()});
@@ -9019,9 +9019,11 @@ function homeQuick(){const p=homePort();if(!p){toast('You have no Home Port: the
   bar.innerHTML='<button data-h="go" aria-label="Set a course for your Home Port">\u2693 Course home</button><button data-h="quick" aria-label="Quick passage to your Home Port">\u27a4 Quick passage</button>';d.appendChild(bar);
   bar.querySelector('[data-h=go]').onclick=e=>{e.stopPropagation();homeCourse()};bar.querySelector('[data-h=quick]').onclick=e=>{e.stopPropagation();homeQuick()};
   for(const ev of['pointerdown','pointerup','touchstart'])bar.addEventListener(ev,e=>e.stopPropagation());
-  setInterval(()=>{const p=homePort();bar.hidden=!(SEAC.open&&p&&S&&!S.docked&&!PI.tut)},300);
+  // the buttons wrap instead of overlapping, the helmsman's buttons sit above them, and Quick passage says why it cannot sail yet
+  const qb=bar.querySelector('[data-h=quick]');setInterval(()=>{const p=homePort();bar.hidden=!(SEAC.open&&p&&S&&!S.docked&&!PI.tut);d.classList.toggle('hasHome',!bar.hidden);if(bar.hidden)return;
+    const th=homeThreat(),busy=PI&&(PI.board||PI.prize||PI.raid||S.kedge||S.careen),t=th?'\u2694 '+th.name+' too close':busy?'\u23f3 Busy':'\u27a4 Quick passage';if(qb.textContent!==t){qb.textContent=t;qb.classList.toggle('blocked',!!(th||busy))}},300);
   const st=document.createElement('style');st.textContent=`
-#seachart .homeCtl{top:auto;bottom:68px;right:8px;flex-direction:row;align-items:center}#seachart .homeCtl[hidden]{display:none}
+#seachart .homeCtl{top:auto;bottom:68px;right:8px;left:8px;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center}#seachart .homeCtl button.blocked{filter:grayscale(.7) brightness(.8)}#seachart.hasHome .scCtl.navCtl{bottom:124px}#seachart .homeCtl[hidden]{display:none}
 #seachart .homeCtl button{width:auto;min-width:44px;min-height:44px;padding:0 12px;font:700 15px "Barlow Semi Condensed",sans-serif;white-space:nowrap}
 #seachart .homeCtl button[data-h=quick]{background:linear-gradient(#d9a441,#9a6a1c);color:#2a170a}
 #homeFade{position:fixed;inset:0;z-index:80;background:#0b0704;color:#e9d9b4;display:grid;place-items:center;text-align:center;font:italic 26px "IM Fell English",Georgia,serif;opacity:0;pointer-events:none;transition:opacity .45s}
@@ -9573,7 +9575,11 @@ function monsoonTick(rd){const ts=C.timeScale||1;if(!NW.mon)NW.mon={t:Wd.t+(330+
   if(m.st==='warn'&&Wd.t>m.t){m.st='turn';m.t0=Wd.t;if(NW.dir0===undefined)NW.dir0=C.windDir;m.d0=C.windDir;
     Wd.cells.push({type:'squall',x:S.x,y:S.y,vx:0,vy:0,r:1600,s:.45,d:0,age:0,life:150*ts,e:0,id:Math.random(),warned:true});toast('The monsoon breaks! Rain sweeps in and the wind is going round')}
   if(m.st==='turn'){const k=clamp((Wd.t-m.t0)/(60*ts),0,1),e=k*k*(3-2*k);C.windDir=((m.d0+180*e)%360+360)%360;if(k>=1){m.st='wait';m.t=Wd.t+(600+Math.random()*300)*ts;toast('The monsoon has set in from the other quarter: the wind now blows from where it was going')}}}
-{const t0=regTick;regTick=function(rd,dt){t0(rd,dt);if((!PI)||mode!=='pirate'||PI.tut)return;if(NW.ref!==PI)nwInit();if(!S||S.sunk)return;if(ENV_ACT==='japan')whirlTick(rd,dt);else if(ENV_ACT==='india')monsoonTick(rd)}}
+// beyond the charts there is only open ocean: past 1.25 km from the islands a current sets every ship back, and 1.6 km is as far as anyone sails
+function edgeTick(dt){const ts=C.timeScale||1;for(const b of[S,...fleetOf()]){if(!b||b.sunk||b.docked)continue;const R=Math.hypot(b.x,b.y);if(R<1250)continue;const k=Math.min(1,(R-1250)/300),v=(1+3*k)*dt*ts;
+    b.x-=b.x/R*v;b.y-=b.y/R*v;if(R>1600){b.x*=1600/R;b.y*=1600/R}
+    if(b===S&&Wd.t>(NW.edgeT||0)){NW.edgeT=Wd.t+45*ts;toast('Beyond the charts there is only open ocean: a strong current sets her back toward the islands. Open the chart for a course home')}}}
+{const t0=regTick;regTick=function(rd,dt){t0(rd,dt);if((!PI)||mode!=='pirate'||PI.tut)return;if(S&&!S.sunk&&!MP.on)edgeTick(dt);if(NW.ref!==PI)nwInit();if(!S||S.sunk)return;if(ENV_ACT==='japan')whirlTick(rd,dt);else if(ENV_ACT==='india')monsoonTick(rd)}}
 // the whirlpools on the water: a turning disc of foam streaks round a dark eye
 function whirlTex(){return NW.tex||(NW.tex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=128;
   const rg=g.createRadialGradient(R,R,4,R,R,R);rg.addColorStop(0,'rgba(8,28,36,.85)');rg.addColorStop(.25,'rgba(20,60,70,.45)');rg.addColorStop(.7,'rgba(40,90,100,.12)');rg.addColorStop(1,'rgba(40,90,100,0)');g.fillStyle=rg;g.fillRect(0,0,256,256);
