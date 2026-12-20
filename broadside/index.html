@@ -3341,9 +3341,9 @@ function regRigShip(o,b,RK,q){const{len,deck,tops,spar,HM0}=q,sm=regSailMat(b),d
 const LEGENDS={carib:{n:'The Wraith',note:'The Wraith: a haunted black galleon under rotten sails, crewed by the dead. 12 guns a side, a crew that fights like twice its number, and a hull that shrugs off shot.'},
   med:{n:'La Serpe',note:'La Serpe: a corsair war galley with a bronze ram, two great lateens and fifty oars. 12 guns a side, and her corsairs fight like twice their number.'},
   baltic:{n:'Ormen Lange',note:'Ormen Lange, the Long Serpent: a dragon-prowed longship with shields along her sides and a striped square sail. Her Vikings fight like twice their number.'},
-  poly:{n:'Te Manu Nui',note:'Te Manu Nui, the Great Bird: a double voyaging canoe with carved sternposts and two great crab-claw sails. Her warriors fight like twice their number.'},
+  poly:{n:'Te Manu Nui',note:'Te Manu Nui: a great carved Maori war canoe, red with ochre, a towering sternpost hung with feathers and twenty paddlers a side. Her warriors fight like twice their number.'},
   china:{n:'The Red Dragon',note:'The Red Dragon: a five-masted treasure junk with a dragon at her bow and red battened sails. Her pirates fight like twice their number.'}};
-function legendKey(){const r=regKey();return LEGENDS[r]?r:'carib'}
+function legendKey(){const r=started?regKey():ENV;return LEGENDS[r]?r:'carib'}   // in the menu, the sea you are choosing
 function legendApply(){const L=LEGENDS[legendKey()];TYPES.ghost.name=L.n;for(const r in REG)if(REG[r].boats&&LEGENDS[r])REG[r].boats.ghost=LEGENDS[r].n;if(typeof SHIPNOTE!=='undefined')SHIPNOTE.ghost=L.note}
 // crew costumes: accessories on the low-poly figure's head and colours for the rest
 function legendFig(kind,i,lite){const P={
@@ -4280,7 +4280,7 @@ function pirateTick(rd,dt){if(!PI||PI.over)return;diffScale();cdGuard();dmgSail(
   if(!PI.voy&&!PI.tut&&!BATTLE&&!left&&!S.sunk)pirateOver(true)}
 function pirateOver(won){if(PI.over)return;if(BATTLE&&MP.on){if(!won)mpRespawn();return}$('retry').hidden=true;$('again').textContent='Sail again (new islands)';PI.over=true;started=false;R.state='done';PI.best=Math.max(PI.best,PI.gold+(PI.bank||0));
   if(VSAVE){Object.assign(C,VSAVE);VSAVE=null}
-  RESULTS.show(won?(PI.voy?'Master of the Spanish Main!':'The seas are yours!'):'Sunk with all hands',(PI.voy?`<p>Squadrons beaten: <b>${Math.max(0,PI.voy.wave-(won?0:1))} of 5</b> · notoriety ${'★'.repeat(PI.voy.wave)}${won?' · HMS Leviathan taken or sunk':''}</p>`:'')+`<p>${won?(PI.voy?'Five squadrons beaten and the Leviathan defeated. The navy will think twice before hunting you again.':'Every chest plundered, every fort silenced and the navy sunk or sailing under your flag.'):'Your ship went down. The crew swims for the nearest island.'}</p><table class="res"><tbody><tr><td>Plunder</td><td></td><td>${PI.gold+(PI.bank||0)} gold${PI.bank?' ('+PI.bank+' banked)':''}</td></tr><tr><td>Navy ships sunk</td><td></td><td>${PI.sunk}</td></tr><tr><td>Navy ships captured</td><td></td><td>${PI.captured}</td></tr><tr><td>Your fleet at the end</td><td></td><td>${fleetOf().length} ship${fleetOf().length===1?'':'s'} under your flag</td></tr><tr><td>Forts destroyed</td><td></td><td>${PI.fortsDown}</td></tr><tr class="me"><td>Best plunder</td><td></td><td>${PI.best} gold</td></tr></tbody></table>`)}
+  RESULTS.show(won?(PI.voy?'Master of '+seaName()+'!':'The seas are yours!'):'Sunk with all hands',(PI.voy?`<p>Squadrons beaten: <b>${Math.max(0,PI.voy.wave-(won?0:1))} of 5</b> · notoriety ${'★'.repeat(PI.voy.wave)}${won?' · HMS Leviathan taken or sunk':''}</p>`:'')+`<p>${won?(PI.voy?'Five squadrons beaten and the Leviathan defeated. The navy will think twice before hunting you again.':'Every chest plundered, every fort silenced and the navy sunk or sailing under your flag.'):'Your ship went down. The crew swims for the nearest island.'}</p><table class="res"><tbody><tr><td>Plunder</td><td></td><td>${PI.gold+(PI.bank||0)} gold${PI.bank?' ('+PI.bank+' banked)':''}</td></tr><tr><td>Navy ships sunk</td><td></td><td>${PI.sunk}</td></tr><tr><td>Navy ships captured</td><td></td><td>${PI.captured}</td></tr><tr><td>Your fleet at the end</td><td></td><td>${fleetOf().length} ship${fleetOf().length===1?'':'s'} under your flag</td></tr><tr><td>Forts destroyed</td><td></td><td>${PI.fortsDown}</td></tr><tr class="me"><td>Best plunder</td><td></td><td>${PI.best} gold</td></tr></tbody></table>`)}
 /* ===== Broadside: aimed gunnery, crew, duels, prizes and damage ===== */
 // Hold Q or E to aim a broadside: the fall of shot is drawn for the roll of the deck right now (green where it will strike a hull).
 // ↑↓ raise or lower the guns while aiming; let go to fire. Each ball is flown and must strike a hull to count.
@@ -4421,7 +4421,7 @@ function voyTick(rd){const V=PI.voy;if(!V)return;const h0=V.hour;V.hour=Math.min
   if(V.state!=='fight')return;const alive=boats.filter(b=>b.navy&&!b.merchant&&!b.escort&&!b.sunk&&!b.struck);
   if(!V.sig&&alive.some(b=>dist(b,S)<380)){V.sig=1;toast('The commodore hoists his signal: engage the enemy!');SND.horn(.6,330)}
   if(!alive.length&&!PI.board&&!PI.prize&&!S.sunk){V.state='won';SND.fanfare();
-    if(V.wave>=5){toast('The Leviathan is beaten! The Spanish Main is yours');fxq.push({t:3,f:()=>pirateOver(true)})}
+    if(V.wave>=5){toast('The Leviathan is beaten! '+seaName()[0].toUpperCase()+seaName().slice(1)+' is yours');fxq.push({t:3,f:()=>pirateOver(true)})}
     else{toast('Squadron '+V.wave+' beaten!'+(boats.some(b=>b.struck&&b.navy&&!b.sunk)?' Take your prizes, then':'')+' Make for a safe haven to repair and refit');fxq.push({t:boats.some(b=>b.struck&&b.navy&&!b.sunk)?25:5,f:portCall})}}}
 // struck colours and running away: a beaten navy ship gives up, or tries to
 function navyMorale(rd){PI.mcd=(PI.mcd||0)-rd;if(PI.mcd>0)return;PI.mcd=3;
@@ -5786,10 +5786,34 @@ function navyHarb(b,rd,dP){if(!b.navy||b.struck||b.legend||b.lead||PI.voy||BATTL
   if(h.ph==='in'){const dA=Math.hypot(b.x-A.x,b.y-A.y);if(inBasin(np,b.x,b.y)&&(dA<28||h.t>120&&!wallBlock(np,b.x,b.y,A.x,A.y,4))){h.ph='moor';h.t=0}else if(h.t>200){b.harb=null;b.harbCd=Wd.t+120;return null}else return A}
   if(h.ph==='moor'){const k=Math.min(1,rd*.5);b.x+=(A.x-b.x)*k;b.y+=(A.y-b.y)*k;b.h+=wrap(np.h+Math.PI*.5-b.h)*k*.5;b.u*=1-k;b.v=0;b.sheet=0;if(h.t>h.dur&&dP>260){h.ph='out';h.t=0}else return 'moor'}
   const M=harbourMarks(np),far={x:M[2].x+(M[2].x-M[1].x)*3,y:M[2].y+(M[2].y-M[1].y)*3};if(!inBasin(np,b.x,b.y)&&Math.hypot(b.x-M[2].x,b.y-M[2].y)<60||h.t>120){b.harb=null;b.harbCd=Wd.t+150;b.wp=null;return null}return far}
-/* ===== Merchant shipping: traders crossing the islands, escorted convoys, and the Spanish treasure galleon ===== */
+/* ===== Merchant shipping: traders crossing the islands, escorted convoys, and each sea's own treasure ship ===== */
+// each sea has its own prize: a Spanish treasure galleon on the Main, a Venetian great galley in the Middle Sea, a Swedish pay ship in the Baltic,
+// a French pearl ship in the South Seas, an imperial treasure junk in the China Sea, a Mughal treasure ship in the Indian Ocean, a red-seal ship in Japan
+const TREAS={
+  carib:{what:'Spanish treasure galleon',short:'treasure galleon',fleet:'the treasure fleet',cargo:'silver',from:'A purser from Havana',esc:'a ship of the line and two sloops of war',names:['Nuestra Se\u00f1ora de Atocha','San Jos\u00e9','Santa Margarita','Nuestra Se\u00f1ora de la Concepci\u00f3n','San Felipe','Santa Rosa']},
+  med:{what:'Venetian great galley',short:'great galley',fleet:'the spice galleys',cargo:'gold ducats and pepper',from:'A factor from Venice',esc:'galleys of the Knights of Malta',names:['San Marco','Santa Maria della Salute','San Giorgio','Leone di San Marco','Redentore','San Zaccaria']},
+  baltic:{what:'Swedish pay ship',short:'pay ship',fleet:'the pay ship',cargo:'copper plate money and silver',from:'A clerk from Stockholm',esc:'ships of the Swedish navy',names:['Fortuna','Mercurius','Solen','Nyckeln','Svanen','Pelikanen']},
+  poly:{what:'French pearl ship',short:'pearl ship',fleet:'the pearl ship',cargo:'black pearls',from:'A pearl diver from the lagoon',esc:'the French explorers\u2019 warships',names:['Perle Noire','Nymphe','\u00c9toile du Sud','Nautile','Sir\u00e8ne','Marquise']},
+  china:{what:'imperial treasure junk',short:'treasure junk',fleet:'the tribute fleet',cargo:'silver taels',from:'A comprador from Canton',esc:'war junks of the Qing navy',names:['Qing He','Hui Tong','An Ji','Chang Ning','Jing Hai','Fu Shou']},
+  india:{what:'Mughal treasure ship',short:'treasure ship',fleet:'the pilgrim fleet from Mocha',cargo:'gold mohurs',from:'A broker from Surat',esc:'East India Company warships',names:['Fateh Muhammadi','Rahimi','Salamati','Muhammadi','Shahi','Mahmudi']},
+  japan:{what:'red-seal ship',short:'red-seal ship',fleet:'the red-seal ships',cargo:'silver',from:'A merchant from Sakai',esc:'the Shogun\u2019s warships',names:['Suminokura Maru','Chaya Maru','Araki Maru','Sueyoshi Maru','Hirano Maru','Funamoto Maru']}};
+const TR=()=>TREAS[ENV_ACT]||TREAS.carib;
+// the sea's name as a pirate would boast of it, and what rises on the hill above a rich Home Port
+const SEAN={carib:'the Spanish Main',med:'the Middle Sea',baltic:'the Baltic',poly:'the South Seas',china:'the South China Sea',india:'the Indian Ocean',japan:'the Inland Sea'};
+const seaName=()=>SEAN[ENV_ACT]||SEAN.carib;
+// the tentacled monster of the deep, by its own name in each sea
+const KRN={poly:'great wheke',japan:'akkorokamui'};
+const krn=t=>{const n=KRN[ENV_ACT];if(!n||typeof t!=='string')return t;return t.replace(/\b([Aa]) kraken/g,(m,a)=>(/^[aeiou]/.test(n)?a+'n ':a+' ')+n).replace(/\bKraken\b/g,n[0].toUpperCase()+n.slice(1)).replace(/\bkraken\b/g,n)};
+{const t0=toast;toast=function(t){return t0(krn(t))}}
 const MER={n:0,t:20,gT:300,g:null};
-const MERCH_NAMES=['Mary Rose','Good Hope','Prosperous','Bonaventure','Charming Sally','Endeavour','Fortune','Providence','Margaret','Dove','Blessing','Adventure','Speedwell','Increase','Hopewell','Sea Flower'];
-const GALLEON_NAMES=['Nuestra Se\u00f1ora de Atocha','San Jos\u00e9','Santa Margarita','Nuestra Se\u00f1ora de la Concepci\u00f3n','San Felipe','Santa Rosa'];
+const MERCHN={carib:['Mary Rose','Good Hope','Prosperous','Bonaventure','Charming Sally','Endeavour','Fortune','Providence','Margaret','Dove','Blessing','Adventure','Speedwell','Increase','Hopewell','Sea Flower'],
+  med:['Santa Barbara','Fortuna','San Nicola','Madonna del Rosario','Delfino','Speranza','San Pietro','Santa Lucia','Colomba','San Giovanni','Provvidenza','Stella Maris'],
+  baltic:['Hoppet','Freden','Lyckan','Enigheten','Sankt Erik','Svalan','V\u00e4nskapen','Gripen','Delfinen','Ankaret','Morgonstj\u00e4rnan','Sj\u00f6hästen'],
+  poly:['Manu Kai','H\u014dk\u016b','Matariki','Moana Nui','Ka Iwa','Ao Lani','Hine Moana','Rangi','Te Ika','K\u014dlea','Nalu','Pualani'],
+  china:['Golden Lotus','Jade Phoenix','Fortune Star','Eastern Cloud','Silver Carp','Jasmine','Peach Blossom','Lucky Wind','Red Lantern','Pearl River','Spring Swallow','Dragon Gate'],
+  india:['Fath-i-Rahmani','Shah Alam','Ganj-i-Saadat','Hasani','Salamat Rasan','Gopal','Lakshmi','Malabar Star','Safina-i-Hind','Nur-i-Islam','Krishna Prasad','Gulab'],
+  japan:['Tenjin Maru','Ebisu Maru','Daikoku Maru','Benten Maru','Kotobuki Maru','Fukuj\u016b Maru','Hachiman Maru','Kasuga Maru','Sumiyoshi Maru','Shinp\u014d Maru','Inari Maru','K\u014dun Maru']};
+const MERCH_NAMES=MERCHN.carib;
 function merchOK(){return PI&&S&&!PI.tut&&!ROPES&&!PI.over&&(!MP.on||MP.host)}
 function edgePt(a){for(let k=0;k<40;k++){const aa=a+(k?(Math.random()-.5)*.7:0),d=900+Math.random()*80,x=Math.cos(aa)*d,y=Math.sin(aa)*d;if(!inIsland(x,y,70)&&seaDepth(x,y)>9)return{x,y}}return{x:Math.cos(a)*950,y:Math.sin(a)*950}}
 function mkSail(ty,x,y,h,nm,col,navy){const e=mkBoat(createBoat(x,y,h,3,ty),nm,col,true,navy?.6+Math.random()*.25:.6,200+(MER.n++));e.navy=true;e.sheet=.6;e.hp=e.hpMax=TYPES[ty].hp;
@@ -5799,7 +5823,7 @@ function mkSail(ty,x,y,h,nm,col,navy){const e=mkBoat(createBoat(x,y,h,3,ty),nm,c
 function spawnTraders(init,gal){const a=Math.random()*6.283,s0=edgePt(a),dst=edgePt(a+Math.PI+(Math.random()-.5)*1.1);let st=s0;
   if(init){for(let k=0;k<20;k++){const f=.25+Math.random()*.45,x=s0.x+(dst.x-s0.x)*f,y=s0.y+(dst.y-s0.y)*f;if(!inIsland(x,y,60)&&seaDepth(x,y)>9&&dist({x,y},S)>520){st={x,y};break}}}
   const h=Math.atan2(dst.x-st.x,-(dst.y-st.y)),fx=Math.sin(h),fy=-Math.cos(h),conv=gal||Math.random()<.35,n=gal?1:conv?2:1,out=[];let lead=null;
-  for(let i=0;i<n;i++){const used=new Set(boats.filter(o=>!o.sunk).map(o=>o.name)),pool=(gal?GALLEON_NAMES:MERCH_NAMES).filter(q=>!used.has(q)),nm=(pool.length?pool:gal?GALLEON_NAMES:MERCH_NAMES)[Math.floor(Math.random()*(pool.length||(gal?GALLEON_NAMES:MERCH_NAMES).length))];
+  for(let i=0;i<n;i++){const used=new Set(boats.filter(o=>!o.sunk).map(o=>o.name)),NL=gal?TR().names:(MERCHN[ENV_ACT]||MERCHN.carib),pool=NL.filter(q=>!used.has(q)),nm=(pool.length?pool:NL)[Math.floor(Math.random()*(pool.length||NL.length))];
     const e=mkSail(gal?'ship':Math.random()<.45?'cutter':'sloop',st.x-fx*70*i,st.y-fy*70*i,h,nm,gal?'#b08a2a':'#7a5a32',false);e.route=dst;if(lead){e.lead=lead;e.slot=i}else lead=e;out.push(e);
     if(gal){e.galleon=true;e.hp=e.hpMax=TYPES.ship.hp+4;e.crew=Math.round(crewMax(e)*.6);e.gunK=.3;e.cdP=e.cdS=Wd.t+10;e.skill=.8}}
   {const k=gal?3:n>1?(Math.random()<.5?1:0):(Math.random()<.15?1:0);for(let i=0;i<k;i++){const ty=gal?(i===1?'ship':'sloop'):(Math.random()<.5?'cutter':'sloop'),e=mkSail(ty,st.x+fx*(90+40*i)+Math.cos(h)*(i?30:-30),st.y+fy*(90+40*i)+Math.sin(h)*(i?30:-30),h,'HMS '+['Sentinel','Guardian','Watchful','Escort','Valiant','Steadfast'][Math.floor(Math.random()*6)],'#2a3f6a',true);e.lead=lead;e.slot=gal?[-1,2,1.2][i]:(i?2:-1);if(gal&&i===2){e.x+=Math.cos(h)*60;e.y+=Math.sin(h)*60}out.push(e)}}
@@ -5809,12 +5833,12 @@ function merchTick(rd){if(!merchOK())return;MER.t-=rd;
   if(!MER.init){MER.init=1;MER.gT=Wd.t+(MP.on?160:240)+Math.random()*120;spawnTraders(true);if(Math.random()<.6)spawnTraders(true)}
   if(MER.t<=0){MER.t=35+Math.random()*40;if(tr.length<(MP.on?4:3))spawnTraders(false)}
   // the treasure galleon: announced to every pirate on the sea
-  if(!MER.g&&Wd.t>MER.gT&&!PI.voy){const g=spawnTraders(false,true);MER.g=g;const msg='A Spanish treasure galleon, the '+g.name+', has been sighted to the '+compassDir(g)+', escorted by a ship of the line and two sloops of war. She carries few guns of her own. She is crossing the islands: take her!';toast(msg);SND.horn(1.1,175);if(MP.on)mpEv({k:'news',msg})}
-  if(MER.g&&(MER.g.sunk||MER.g.struck||!boats.includes(MER.g))){if(!MER.g.sunk&&!MER.g.struck)toast('The treasure galleon has slipped away beyond the islands');MER.g=null;MER.gT=Wd.t+420+Math.random()*240}
+  if(!MER.g&&Wd.t>MER.gT&&!PI.voy){const g=spawnTraders(false,true);MER.g=g;const T0=TR(),msg='A '+T0.what+', the '+g.name+', has been sighted to the '+compassDir(g)+', heavy with '+T0.cargo+' and escorted by '+T0.esc+'. She carries few guns of her own. She is crossing the islands: take her!';toast(msg);SND.horn(1.1,175);if(MP.on)mpEv({k:'news',msg})}
+  if(MER.g&&(MER.g.sunk||MER.g.struck||!boats.includes(MER.g))){if(!MER.g.sunk&&!MER.g.struck)toast('The '+TR().short+' has slipped away beyond the islands');MER.g=null;MER.gT=Wd.t+420+Math.random()*240}
   // morale: traders strike quickly; the galleon fights until she is badly hurt
   MER.mc=(MER.mc||0)-rd;if(MER.mc<=0){MER.mc=2;for(const b of boats){if(!b.merchant||b.sunk||b.struck||b.net)continue;let nd=1e9;for(const o of boats)if((o===S||o.fleet||o.rival||o.ally)&&!o.sunk)nd=Math.min(nd,dist(o,b));
       const hurt=b.hp<(b.hpMax||2),ok=b.galleon?(b.hp<=2&&nd<260&&Math.random()<.5)||crewOf(b)<crewMax(b)*.3:(hurt&&nd<260&&Math.random()<.55)||(nd<55&&Math.random()<.25);
-      if(ok){b.struck=true;b.sheet=1;toast(b.name+(b.galleon?' strikes her colours! The treasure galleon is yours: board her':' heaves to and strikes her colours! Board her for her cargo'));SND.cheer&&SND.cheer()}}}
+      if(ok){b.struck=true;b.sheet=1;toast(b.name+(b.galleon?' strikes her colours! The '+TR().short+' is yours: board her':' heaves to and strikes her colours! Board her for her cargo'));SND.cheer&&SND.cheer()}}}
   // traders that reach the far side sail out of the game; long-sunk wrecks are cleared
   for(const b of [...boats]){if(!(b.merchant||b.escort)||b.net)continue;const lead=b.lead&&!b.lead.sunk?b.lead:b;
     if(b.sunk&&(b.sinkT||0)>40){mpRemove(b);continue}
@@ -5825,7 +5849,7 @@ function merchAI(b,rd){const TT=TYPES[b.type],sk=b.skill||.6,wfP=b.wf,upA=(TT.up
   const L0=b.lead&&b.lead!==b&&!b.lead.sunk&&!b.lead.struck?b.lead:null;
   let wp=L0?{x:L0.x-Math.sin(L0.h)*70*b.slot,y:L0.y+Math.cos(L0.h)*70*b.slot}:b.route||{x:-b.x,y:-b.y};
   if(thr&&td<(b.galleon?280:340)){const a=Math.atan2(b.x-thr.x,-(b.y-thr.y)),r=b.route||wp,ra=Math.atan2(r.x-b.x,-(r.y-b.y)),k=b.galleon?.4:.75,ax=Math.sin(a)*k+Math.sin(ra)*(1-k),ay=-Math.cos(a)*k-Math.cos(ra)*(1-k);wp={x:b.x+ax*300,y:b.y+ay*300};
-    if(!b.warned&&thr===S&&td<320){b.warned=1;toast(b.name+(b.galleon?' crowds on sail: the treasure galleon is running for it!':' sights your black flag and runs for it!'))}}
+    if(!b.warned&&thr===S&&td<320){b.warned=1;toast(b.name+(b.galleon?' crowds on sail: the '+TR().short+' is running for it!':' sights your black flag and runs for it!'))}}
   let tgtH=avoidIslands(b,nav(b,harbourRoute(b,wp),wfP,upA,sk),wfP,TT);
   b.sheet=clamp(b.sheet+clamp(clamp((b.opt-5)/83,0,1)-b.sheet,-.45*rd,.45*rd),0,1);
   let err=wrap(tgtH-b.h);const a0=wrap(b.h-wfP),a1=a0+err;if(Math.sign(a0)!==Math.sign(a1)&&Math.abs(a0)+Math.abs(a1)<Math.PI&&Math.abs(wrap(wfP-tgtH))>(TT.up+12)*D)err-=Math.sign(err)*2*Math.PI;
@@ -5882,8 +5906,8 @@ function tavernDraw(L,btn,k){const P=v=>Math.round(v*k),I=PI.intel=PI.intel||{},
     nh=PI.ports.filter(p=>p.naval&&p.state!=='haven'),lairs=SEA.ref===PI?SEA.kr.filter(q=>q.hp>0):[],open=(PI.bury||[]).filter(b=>b.found&&!b.dug).length;
   L.insertAdjacentHTML('beforeend','<p>The tavern is thick with smoke and loose talk. Every tongue here has a price.</p>');tavernHire(L,btn,k);if(ENV_ACT==='china'){const c=P(300);btn(`<b>Red Flag Fleet protection · ${c} gold</b><span>${PI.redFlag?'You fly the Red Flag: fishermen and junks will not betray you':'Pay tribute and the junks and fishermen of these seas will not report you to the navy'}</span>`,PI.redFlag||purse()<c,()=>{if(!spend(c))return;PI.redFlag=1;toast('You pay tribute to the Red Flag Fleet. No fisherman here will betray you now');portDraw()})}
   // the treasure fleet's course: she shows on your chart for a while
-  {const c=P(150),on=I.gal>now;btn(`<b>The galleon's course · ${c} gold</b><span>${!g?'No word of the treasure fleet yet: she sails when the season turns':on?'Her course is on your chart for '+mins(I.gal)+' more':'A purser from Havana marks where the '+esc(g.name)+' is bound'}</span>`,!g||on||purse()<c,()=>{if(!spend(c))return;
-    I.gal=now+240*C.timeScale;toast('The '+g.name+' is '+Math.round(dist(g,S))+' m to the '+compassDir(g)+', heavy with silver. She is on your chart for a while');portDraw()})}
+  {const c=P(150),on=I.gal>now;btn(`<b>The ${TR().short}'s course · ${c} gold</b><span>${!g?'No word of '+TR().fleet+' yet: she sails when the season turns':on?'Her course is on your chart for '+mins(I.gal)+' more':TR().from+' marks where the '+esc(g.name)+' is bound'}</span>`,!g||on||purse()<c,()=>{if(!spend(c))return;
+    I.gal=now+240*C.timeScale;toast('The '+g.name+' is '+Math.round(dist(g,S))+' m to the '+compassDir(g)+', heavy with '+TR().cargo+'. She is on your chart for a while');portDraw()})}
   // navy patrols: every navy ship on the chart for a while
   {const c=P(120),on=I.navy>now,sl=navy.filter(b=>b.type==='ship').length;btn(`<b>Navy patrols · ${c} gold</b><span>${on?'The patrols are on your chart for '+mins(I.navy)+' more':navy.length?'A deserter tells you where all '+navy.length+' navy ships are cruising':'Not a navy sail at sea'}</span>`,!navy.length||on||purse()<c,()=>{if(!spend(c))return;
     I.navy=now+240*C.timeScale;const nr=navy.reduce((a,b)=>dist(b,S)<dist(a,S)?b:a);toast(navy.length+' navy ship'+(navy.length>1?'s':'')+(sl?' ('+sl+' of the line)':'')+' on your chart. Nearest: '+nr.name+', '+Math.round(dist(nr,S))+' m '+compassDir(nr));portDraw()})}
@@ -5892,14 +5916,14 @@ function tavernDraw(L,btn,k){const P=v=>Math.round(v*k),I=PI.intel=PI.intel||{},
     btn(`<b>The weakest harbour · ${c} gold</b><span>${w?'A drunk marine will say which navy harbour is easiest to raid':'Every navy harbour has fallen to you'}</span>`,!w||purse()<c,()=>{if(!spend(c))return;const p=w.p;if(PI.exp)exploreAt(p.x,p.y,(p.R||150)+120);
       toast(p.name+', '+Math.round(dist(p,S))+' m '+compassDir(p)+': about '+w.m+' men'+(p.forts.length?', '+p.forts.filter(f=>!f.dead).length+' batteries manned':'')+'. Bombard her walls first and storm the quay');portDraw()})}
   // kraken waters
-  {const c=P(60),un=lairs.filter(q=>!q.seen);btn(`<b>Kraken waters · ${c} gold</b><span>${!lairs.length?'No one has seen a kraken in these waters':un.length?'An old whaler marks where the beasts lurk (and their hoards)':'You already know every lair'}</span>`,!un.length||purse()<c,()=>{if(!spend(c))return;
+  {const c=P(60),un=lairs.filter(q=>!q.seen);btn(krn(`<b>Kraken waters · ${c} gold</b><span>${!lairs.length?'No one has seen a kraken in these waters':un.length?'An old whaler marks where the beasts lurk (and their hoards)':'You already know every lair'}</span>`),!un.length||purse()<c,()=>{if(!spend(c))return;
     for(const q of un)q.seen=true;toast(un.length+' kraken lair'+(un.length>1?'s':'')+' marked on your chart. Steer clear, or go in ready for a fight');portDraw()})}
   // buried treasure
   {const c=P(200);btn(`<b>Buy his rumour · ${c} gold</b><span>${open?'You already know of '+open+' buried chest'+(open>1?'s':'')+': go and dig':'An old salt marks an island where a captain buried his gold'}</span>`,open>0||purse()<c,()=>{if(!spend(c))return;if(!PI.bury)PI.bury=[];let b=PI.bury.find(q=>!q.found&&!q.dug)||buryPick(true);if(!b){toast('The old salt shrugs: every chest here has been found');return}
     if(!PI.bury.includes(b))PI.bury.push(b);b.found=true;b.isl.seen=true;if(PI.exp)exploreAt(b.isl.x,b.isl.y,b.isl.r+60);toast('The old salt sketches the island and marks an X: it is on your chart');portDraw()})}
   // free gossip, a different line each visit
-  const gos=[g?'They say the '+esc(g.name)+' is somewhere to the '+compassDir(g)+', heavy with silver.':'No word of the treasure fleet yet.',tr.length?tr.length+' merchant'+(tr.length>1?'s are':' is')+' at sea.':'',
-    nh.length?nh.length+' navy harbour'+(nh.length>1?'s still fly':' still flies')+' the King\u2019s colours.':'',navy.length?'The navy has '+navy.length+' sail cruising these islands.':''].filter(Boolean);
+  const gos=[g?'They say the '+esc(g.name)+' is somewhere to the '+compassDir(g)+', heavy with '+TR().cargo+'.':'No word of '+TR().fleet+' yet.',tr.length?tr.length+' merchant'+(tr.length>1?'s are':' is')+' at sea.':'',
+    nh.length?nh.length+' navy harbour'+(nh.length>1?'s still fly':' still flies')+' the colours of the '+RG().navy+'.':'',navy.length?'The navy has '+navy.length+' sail cruising these islands.':''].filter(Boolean);
   L.insertAdjacentHTML('beforeend',`<h3>Gossip</h3><p class="note">${gos.join(' ')}</p>`)}
 const DIFFK={easy:.5,normal:.75,hard:1};
 function diffScale(){if(!S||S.hull===undefined||mode!=='pirate')return;const k=DIFFK[DIFF]??.75;
@@ -6424,8 +6448,15 @@ function mainHint(){const I=PI&&PI.main;if(!I||!S||S.sunk)return;const ts=C.time
   if(!I.hintV&&Math.hypot(S.x-I.vx,S.y-I.vy)<1100){I.hintV=1;toast(I.vol?'A volcano smokes above the mainland. Its interior is lost in mist':'Dark forest climbs to the mountains of the mainland. Its interior is lost in mist')}
   if(I.vol&&Math.hypot(S.x-I.vx,S.y-I.vy)<1300&&Math.random()<.0015){shake=Math.max(shake,.15);SND.thud&&SND.thud()}}
 /* ===== Wrecks beneath the surface: old hulks on the reefs and sandbanks, and ships you sink in shallow water. Slow over one and send divers down for her treasure ===== */
-const WRK_NAMES=['San Felipe','Golden Hind','Nuestra Señora','Dutch Pinnace','Bonaventure','Black Swan','Saint Christopher','Merry Widow','Queen of Hearts','Fortuna'];
-function genWrecks(){const W=[];if((!PI)||PI.tut)return W;const used=new Set();
+const WRKN={carib:['San Felipe','Golden Hind','Nuestra Señora','Dutch Pinnace','Bonaventure','Black Swan','Saint Christopher','Merry Widow','Queen of Hearts','Fortuna'],
+  med:['Santa Croce','Ottoman kadirga','Genoese carrack','San Lorenzo','Venetian round ship','Corsair galiot','Santa Maria','Ragusan argosy','Grifone','Sultana'],
+  baltic:['Hansa cog','Elefanten','Mars','Svärdet','Danish pinnace','Lübeck kraweel','Sankt Mikael','Riga fluyt','Hjorten','Nyckelen'],
+  poly:['Nantucket whaler','Sandalwood brig','Tongan kalia','Ancient voyaging canoe','Pearler Marie','Lost double canoe','Bêche-de-mer schooner','Mission brig','La Pérouse’s cutter','Chief’s war canoe'],
+  china:['Ming tribute junk','Portuguese nau','Fujian trader','Dutch jacht','Ryukyu trader','Canton junk','Song merchant junk','Macau galliot','Salt junk','Imperial war junk'],
+  india:['Portuguese carrack','Arab baghlah','Mughal pilgrim ship','Gujarati ghanjah','Dutch East Indiaman','Malabar pattamar','Company snow','Ottoman galley','Pepper dhow','Chola trader'],
+  japan:['Ming junk','Portuguese black ship','Kitamaebune','Red-seal ship','Korean panokseon','Mongol transport','Sengokubune','Dutch fluyt','Wakō raider','Ise rice ship']};
+let WRK_NAMES=WRKN.carib;
+function genWrecks(){const W=[];if((!PI)||PI.tut)return W;const used=new Set();WRK_NAMES=WRKN[ENV_ACT]||WRKN.carib;
   const add=(x,y,h,len,gold,nm,old)=>{const d=seaDepth0(x,y);if(d<2.2||d>9||inIsland(x,y,10)||Math.hypot(x,y)>1050||(typeof wallNear==='function'&&wallNear(x,y,30)))return false;W.push({x,y,h,len,d,gold,nm,old,dived:false,seen:false,mast:Math.random()<.7,lean:(Math.random()-.5)*.5});return true};
   for(const r of PI.reefs||[]){if(r.type!=='reef'||W.length>=4||Math.random()<.35)continue;for(let k=0;k<8;k++){const side=Math.random()<.5?1:-1,x=r.x-r.s*side*(r.b+6+Math.random()*6)+r.c*(Math.random()-.5)*r.a,y=r.y+r.c*side*(r.b+6+Math.random()*6)+r.s*(Math.random()-.5)*r.a;
       let nm;do nm=WRK_NAMES[(Math.random()*WRK_NAMES.length)|0];while(used.has(nm)&&used.size<WRK_NAMES.length);if(add(x,y,r.ang+(Math.random()-.5)*.8,20+Math.random()*16,250+Math.round(Math.random()*450),nm,true)){used.add(nm);break}}}
@@ -6442,7 +6473,7 @@ function wreckTick(rd){if(!PI||!PI.wrecks)return;const ts=C.timeScale||1;
   D.t+=rd;if(Math.random()<rd*3)splash(D.w.x+(Math.random()-.5)*D.w.len*.5,D.w.y+(Math.random()-.5)*6,1);
   if(D.t>=6+D.w.d*.5){const w=D.w;w.dived=true;PI.dive=null;const g=Math.round(w.gold*(.8+Math.random()*.4)*(PI.perk==='poly'?1.5:1));PI.gold+=g;SND.coin&&SND.coin();
     const sh=(typeof LIFE!=='undefined')&&LIFE.sharks&&LIFE.sharks.some(s=>Math.hypot(s.x-w.x,s.y-w.y)<40);let lost='';if(sh&&crewOf(S)>8){S.crew=crewOf(S)-1;lost=' A shark took one of the divers.'}
-    toast('The divers come up from the '+(w.old?w.nm:'wreck of the '+w.nm)+' with '+(w.gold>1000?'chests of Spanish silver':w.old?'a barnacled chest of doubloons':'her strongbox')+': +'+g+' gold!'+lost)}}
+    toast('The divers come up from the '+(w.old?w.nm:'wreck of the '+w.nm)+' with '+(w.gold>1000?'chests of '+TR().cargo:w.old?'a barnacled chest of '+RG().loot.gold:'her strongbox')+': +'+g+' gold!'+lost)}}
 // 3D: a broken mast or two above the water; the hull itself is drawn by the sea shader beneath the surface
 function wreck3D(rt){const t3=T3;{const U=t3.seaU;let n=0;if(PI&&PI.wrecks&&mode==='pirate'){const cp=t3.cam.position;const L=PI.wrecks.map(w=>[Math.hypot(w.x-cp.x,w.y-cp.z),w]).sort((a,b)=>a[0]-b[0]);for(const[d,w] of L){if(n>=6||d>900)break;U.uWr.value[n].set(w.x,w.y,w.h,w.len);U.uWrD.value[n]=w.d;n++}}U.uWrN.value=n}
   if(!PI||!PI.wrecks||!t3.pirG)return;if(PI.wrG!==t3.pirG){PI.wrG=t3.pirG;for(const w of PI.wrecks)w.o3=null}
@@ -7270,7 +7301,7 @@ if(LS.get('mp_url',null))window.__mpEval=c=>eval(c);
 /* broadside/menusteps: the main menu in four steps. 1 Voyage, 2 Waters, 3 Your ship (a low panel, so the ship you pick is in full
  * view above it, built for the waters you chose; drag left or right to turn her), 4 Options and Set sail. The pause menu still shows
  * everything at once. */
-const WATERS_BLURB={carib:'Treasure galleons, coral reefs and hurricanes',med:'Galleys and xebecs, corsair havens, flat calms',baltic:'Clinker ships, skerries, ice and the Swedish navy',poly:'Atolls, outriggers and island chiefs',china:'Junks, karst towers, typhoons and pirate fleets'};
+const WATERS_BLURB={carib:'Spanish treasure galleons, coral reefs and hurricanes',med:'Galleys and xebecs, Venetian spice galleys, flat calms',baltic:'Clinker ships, skerries, pack ice and the Swedish pay ship',poly:'Outriggers, double canoes, atolls and island chiefs',china:'Junks, karst towers, typhoons and the Red Flag Fleet'};
 const MSTEP={n:1,card:null};
 (function menuSteps(){const card=document.querySelector('#intro .card.mm');if(!card)return;MSTEP.card=card;
   const sel=$('mmEnv');if(sel)sel.closest('label').style.display='none';
@@ -8047,7 +8078,7 @@ const WAT={carib:'the waters of the Spanish Main',med:'the Middle Sea',baltic:'t
 const STORMW={carib:'hurricane',china:'typhoon',india:'cyclone',japan:'typhoon'};
 const TYD={cutter:'a navy cutter',sloop:'a sloop of war',ship:'a ship of the line',ghost:'a black galleon'};
 const theNm=n=>/^(HMS|The) /.test(n)?n:'the '+n;
-const tyDesc=t=>t.galleon?'a Spanish treasure galleon':t.merchant?'a fat merchantman':t.legend?'the most feared ship of their squadron':(TYD[t.type]||'a King\'s ship');
+const tyDesc=t=>t.galleon?'a '+TR().what:t.merchant?'a fat merchantman':t.legend?'the most feared ship of their squadron':(TYD[t.type]||'a King\'s ship');
 const watchOf=h=>{h=((h%24)+24)%24;const W=[[0,'middle watch'],[4,'morning watch'],[8,'forenoon watch'],[12,'afternoon watch'],[16,'first dog watch'],[18,'last dog watch'],[20,'first watch']];let w=W[0];for(const x of W)if(h>=x[0])w=x;const b=Math.floor((h-w[0])*2)||8;return num(b).replace(/^./,c=>c.toUpperCase())+' bell'+(b>1?'s':'')+' in the '+w[1]};
 const hourNow=()=>PI&&PI.voy&&PI.voy.hour!==undefined?PI.voy.hour:(typeof LIFE!=='undefined'?LIFE.hour:8);
 const shipNm=()=>(S&&S.shipName)||'Revenge';
@@ -8628,10 +8659,10 @@ function splDraw(P,rt,unit,rk){rk=rk||1;if(!FSPL.pts.length)return;cx.save();cx.
     cx.fillStyle='rgba(10,40,22,.82)';cx.beginPath();cx.roundRect(x-w/2,y-9,w,17,8);cx.fill();cx.fillStyle='#8dffb4';cx.fillText(lb,x,y+4)}cx.restore()}
 /* ---------- spyglass tags ---------- */
 const FA_KIND={cutter:'cutter',sloop:'sloop',ship:'ship of the line',ghost:'ghost ship'};
-function spyText(b){const k=FA_KIND[b.type]||b.type,g=gunsOf(b);
+function spyText(b){const rk=typeof regRigKey==='function'?regRigKey(b):'',k=(rk&&REG[rk]&&REG[rk].boats&&REG[rk].boats[b.type])||FA_KIND[b.type]||b.type,g=gunsOf(b);   // each sea's own name for her
   if(b.fleet)return'Your fleet · '+k+' · '+g+' guns';if(b.rival)return'Rival pirate · '+k+' · '+g+' guns';if(b.ally)return'Ally · '+k;
   if(b.struck)return'Struck her colours';
-  if(b.galleon)return'Treasure galleon · '+g+' guns · laden';
+  if(b.galleon){const n=TR().short;return n[0].toUpperCase()+n.slice(1)+' · '+g+' guns · laden'}
   if(b.merchant)return'Merchant '+(b.type==='ship'?'ship':k)+' · '+(faLaden(b)?'laden':'in ballast');
   if(b.navy)return(b.legend?'Navy flagship · ':'Navy '+k+' · ')+g+' guns'+(b.hpMax&&b.hp<b.hpMax?' · battered':'');return k}
 function spyTags(P,far){const lst=[];for(const b of boats){if(b===S||b.sunk)continue;const d=dist(b,S);if(d>far)continue;const TT=TYPES[b.type],p=P(b.x,b.y,TT.mast+(TT.len>20?8:3));if(!p||p.x<-40||p.x>W+40||p.y<20||p.y>H)continue;lst.push([d,b,p])}
@@ -9111,7 +9142,7 @@ const HL={g:null,ref:null,lvl:0};
 const HL_STEPS=[800,2000,4000,7000];
 function hlLevel(){return HL_STEPS.filter(v=>(PI.gold||0)+(PI.bank||0)+((PI.captured||0)+(PI.merch||0))*150>=v).length}
 {const o=portDock;portDock=function(p){o(p);if(!p||!p.home||!S||S.docked!==p)return;hlSalute(p);const L=hlLevel();if(L>(PI.homeLvl||0)){PI.homeLvl=L;HL.lvl=-1;
-  setTimeout(()=>toast(L>=4?'Your fortune has made '+p.name+' a fine colonial town: the governor has built himself a mansion on the hill':'Word of your plunder spreads: new houses are going up in '+p.name),3200)}}}
+  setTimeout(()=>toast(L>=4?'Your fortune has made '+p.name+' a fine town: '+({carib:'the governor has built himself a mansion on the hill',med:'a merchant prince has raised a palazzo on the hill',baltic:'a manor house stands on the hill',poly:'a great chief\u2019s house stands on the hill',china:'a mandarin\u2019s hall stands on the hill',india:'a nawab\u2019s palace with domed pavilions stands on the hill',japan:'a lord\u2019s castle stands on the hill'}[ENV_ACT]||'a mansion stands on the hill'):'Word of your plunder spreads: new houses are going up in '+p.name),3200)}}}
 function hlSalute(p){const f=p.fort;if(!f)return;for(let k=0;k<3;k++)fxq.push({t:.8+k*1.1,f:()=>{if(!PI)return;flashes.push({x:f.x,y:f.y,z:4,a:0,l:.25,big:1});for(let j=0;j<3;j++)gunSmoke.push({x:f.x+(Math.random()-.5)*4,y:f.y+(Math.random()-.5)*4,z:3+j,vx:0,vy:0,r:2+j,a:0,l:7,lit:1});SND.guns&&SND.guns(dist(f,S)+120,1)}})}
 // colonial house (as in the towns): pastel walls, hipped tile roof, shuttered windows
 function hlHouse(parts,x,y,z,ry,R,fl){const cs=Math.cos(ry),sn=Math.sin(ry),at=(u,v)=>[x+cs*u+sn*v,z-sn*u+cs*v],W=5+R()*3,D=5+R()*1.5,H=fl*3.1+.4,wc=['#e8c9a0','#d9a679','#efe0b8','#c8d8c4','#e9b8a0','#f1e4cc','#bfcfdc','#e3d29a','#d8b4c0'][(R()*9)|0],sc=R()<.5?'#2f5a4a':'#2c4f7a';
@@ -9491,7 +9522,9 @@ Object.assign(TIDE_A,{india:.7,japan:1.05});Object.assign(CUR_A,{india:.5,japan:
 Object.assign(WATERS_BLURB,{india:'Dhows, Mughal treasure ships and the monsoon',japan:'Atakebune, Murakami pirates and tidal whirlpools'});
 WATERS_BLURB.poly='Outriggers, double canoes, atolls and island chiefs';
 // the East India Company's navy sails European ships, like the French explorers in the South Seas
-{const r0=regRigKey;regRigKey=function(b){const r=r0(b);if(r==='india'&&b.navy&&!b.merchant&&!b.fleet&&!b.pirate)return'';return r}}
+{const r0=regRigKey;regRigKey=function(b){const r=r0(b);if(r==='india'&&b.navy&&!b.merchant&&!b.fleet&&!b.pirate)return'';
+  if(b.galleon&&!b.fleet&&!b.pirate){if(r==='poly')return'';if(r==='japan')return'china'}   // the French pearl ship is European; a red-seal ship is a big junk
+  return r}}
 // studding sails belong to square-rigged European ships only
 canStun=function(b){if(!b)return false;const rk=typeof regKey==='function'?regKey():'carib';if(rk!=='carib'&&rk!=='med'&&rk!=='baltic')return false;if(b.type==='ship')return true;if(b.type==='ghost')return rk==='carib';if(b.type==='sloop')return rk==='carib';return false};
 // flags: the Company's red and white stripes with St George's cross; the shogun's red sun
@@ -9521,7 +9554,7 @@ canStun=function(b){if(!b)return false;const rk=typeof regKey==='function'?regKe
     if(isl.some(I=>I.main?Math.hypot(x-I.x,y-I.y)<islR(I,Math.atan2(y-I.y,x-I.x))+r+70:Math.hypot(I.x-x,I.y-y)<I.r+r+55))continue;
     const I0={x,y,r,h:[[2,.07+rnd()*.05,rnd()*6],[3,.05,rnd()*6],[5,.03,rnd()*6]],palms:0,seed:rnd()*1000,small:1};islCode(I0);isl.push(I0);k++}}}
 const NW={ref:null,wh:[],mon:null,o3:[],tex:null};
-function nwInit(){NW.ref=PI;NW.wh=[];NW.mon=null;NW.warn=0;for(const m of NW.o3)if(m.parent)m.parent.remove(m);NW.o3=[];if(NW.dir0!==undefined){C.windDir=NW.dir0;NW.dir0=undefined}
+function nwInit(){NW.ref=PI;try{legendApply()}catch(e){}NW.wh=[];NW.mon=null;NW.warn=0;for(const m of NW.o3)if(m.parent)m.parent.remove(m);NW.o3=[];if(NW.dir0!==undefined){C.windDir=NW.dir0;NW.dir0=undefined}
   if(!PI||PI.tut||ENV_ACT!=='japan')return;
   // whirlpools sit in the narrows: midway between two islands with a gap of open water between them
   const L=PI.isl.filter(I=>!I.main&&!I.port),cand=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const A=L[i],B=L[j],d=Math.hypot(A.x-B.x,A.y-B.y),gap=d-A.r-B.r;
@@ -9554,6 +9587,35 @@ function whirlTex(){return NW.tex||(NW.tex=(()=>{const c=document.createElement(
     cx.fillStyle='rgba(10,30,40,.35)';cx.beginPath();cx.arc(X,Y,R*.18,0,7);cx.fill()}cx.restore()}}
 {const w0=wreckChart;wreckChart=function(c,X,Y){w0(c,X,Y);if(NW.ref!==PI||!NW.wh.length)return;c.save();c.strokeStyle='#2a4a5a';c.lineWidth=1.4;c.font='10px Georgia,serif';c.textAlign='center';c.fillStyle='#2a4a5a';
   for(const w of NW.wh){const x=X(w.x),y=Y(w.y);c.beginPath();for(let q=0;q<=24;q++){const u=q/24,r=1+u*7,a=u*9;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}c.stroke();c.fillText('Whirlpool',x,y+17)}c.restore()}}
+
+/* ----- each sea's own ships, described in its own terms (same fighting strength in every sea) ----- */
+REG.poly.boats.cutter='Va\u2018a outrigger';REG.poly.boats.sloop='Wa\u2018a kaulua';REG.poly.boats.ship='Fijian drua';
+LEGENDS.china.note='The Red Dragon: a five-masted pirate war junk with a dragon at her bow and red battened sails. Her pirates fight like twice their number.';
+const SHIPNOTES={
+ carib:{cutter:'Bermuda cutter: a raked single-master of cedar, the quickest and nimblest on the Main and hard to hit. 4 guns a side and a crew of 40. Rake a big ship from ahead or astern, then board her.',
+  sloop:'Brigantine: square sails forward, a great fore-and-aft main aft, the buccaneers\u2019 favourite. 10 guns a side and a crew of 220, and still handy in a tack.',
+  ship:'Spanish man-o\u2019-war: three masts, two gun decks and a towering stern. 15 guns a side and 550 men. Slow to turn, but nothing on the Main can stand against her broadside.'},
+ med:{cutter:'Felucca: a slim open boat with a raking lateen, built for the coves of the Barbary shore. 4 guns a side and a crew of 40, and quick through any gap.',
+  sloop:'Xebec: the corsairs\u2019 own ship, narrow and fast with three lateens and sweeps for a calm. 10 guns a side and a crew of 220.',
+  ship:'Galleon of Malta: a Knights\u2019 warship, square-rigged and heavily gunned, her crew drilled for boarding. 15 guns a side and 550 men.'},
+ baltic:{cutter:'Jakt: a stout single-masted Baltic trader with a big gaff sail, at home among the skerries. 4 guns a side and a crew of 40.',
+  sloop:'Galeas: a two-masted Baltic ship, clinker-built and beamy, strong enough for the ice. 10 guns a side and a crew of 220.',
+  ship:'Swedish ship of the line: a royal warship with gilded carvings and a lion at her bow. 15 guns a side and 550 men, and a broadside like a thunderclap.'},
+ poly:{cutter:'Va\u2018a: a Tahitian outrigger canoe, one slender hull and a float to port, under a single crab-claw sail. 4 guns a side and a crew of 40, and nothing on the lagoon is quicker.',
+  sloop:'Wa\u2018a kaulua: a Hawaiian double canoe, two black hulls lashed under a deck, with a little thatched shelter and two crab-claw sails. 10 guns a side and a crew of 220.',
+  ship:'Drua: the great Fijian war canoe, a big hull and a small one under a railed platform and deckhouse, with one enormous sail that she shunts end for end. 15 guns a side and 550 warriors.'},
+ china:{cutter:'Sampan junk: a small handy junk with a single battened sail, the pirates\u2019 runabout among the karst islands. 4 guns a side and a crew of 40.',
+  sloop:'War junk: two masts of red battened sails, a high stern and painted eyes to see her way. 10 guns a side and a crew of 220.',
+  ship:'Great war junk: three masts, a towering poop and rows of guns, the flagship of a pirate squadron. 15 guns a side and 550 men.'},
+ india:{cutter:'Sambuk: a small dhow of teak with a raked stem, a carved square stern and a great lateen. 4 guns a side and a crew of 40, and quick on the monsoon wind.',
+  sloop:'Maratha grab: low and beamy with a long beak and bow guns on a platform forward, square sails on two masts. 10 guns a side and a crew of 220. Kanhoji Angre\u2019s fleets ruled this coast in grabs.',
+  ship:'Baghlah: the great dhow of the Arabian Sea, three huge lateens and a towering carved and gilded stern. 15 guns a side and 550 men.'},
+ japan:{cutter:'Kobaya: a small fast boat walled with shield planks, rowed and sailed, with banners astern. 4 guns a side and a crew of 40: the Murakami pirates\u2019 raider.',
+  sloop:'Sekibune: a long oared warship boxed in by an armoured deckhouse with loopholes, a little tower astern and one great strip sail. 10 guns a side and a crew of 220.',
+  ship:'Atakebune: a floating fortress, walled in planks with three rows of loopholes, a castle keep of three storeys and a hundred oars. 15 guns a side and 550 men.'}};
+function shipNotesApply(){const N=SHIPNOTES[ENV]||SHIPNOTES.carib;for(const k in N)SHIPNOTE[k]=N[k];if(LEGENDS[ENV])SHIPNOTE.ghost=LEGENDS[ENV].note;const e=$('mmBoatNote');if(e&&typeof O!=='undefined'&&SHIPNOTE[O.boat])e.textContent=SHIPNOTE[O.boat]}
+{const r0=regBoatNames;regBoatNames=function(){const r=r0.apply(this,arguments);try{shipNotesApply()}catch(e){}return r}}
+try{shipNotesApply()}catch(e){}
 /* ---- games/broadside/garvis.js ---- */
 /* broadside/garvis: Home Port refits you can see from across the bay.
  *   Sail plan  racing canvas: masts a sixth taller and royals crossed above the topgallants; handy rig: a shorter rig, topgallants sent down
