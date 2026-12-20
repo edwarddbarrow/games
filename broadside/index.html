@@ -375,7 +375,7 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 :root[data-game=broadside] #stats .big,:root[data-game=broadside] #race b{font-family:'Pirata One',Georgia,serif;font-weight:400;color:#f2d27a;text-shadow:0 2px 0 #2e1b0c}
 :root[data-game=broadside] #stats dt{opacity:.75;font-style:italic}:root[data-game=broadside] #stats dd{font-weight:700}
 :root[data-game=broadside] .hud button,:root[data-game=broadside] #touch button,:root[data-game=broadside] #fab,:root[data-game=broadside] #fab2,:root[data-game=broadside] #fab3{background:linear-gradient(#7b4f27,#55331a);border:2px solid #2e1b0c;box-shadow:inset 0 1px 0 rgba(255,220,150,.3),0 0 0 1.5px rgba(217,164,65,.55);color:#f3e6c8;font-family:'Pirata One',Georgia,serif;font-weight:400;font-size:16px;letter-spacing:.03em}
-:root[data-game=broadside] #kiteBtn.on,:root[data-game=broadside] #stbdBtn.on,:root[data-game=broadside] #tKite.on,:root[data-game=broadside] #tStbd.on{background:linear-gradient(#c23a24,#7d1e12);border-color:#2e1b0c;box-shadow:inset 0 1px 0 rgba(255,200,160,.35),0 0 0 2px #d9a441;color:#fff3d6}
+:root[data-game=broadside] #kiteBtn.on,:root[data-game=broadside] #stbdBtn.on,:root[data-game=broadside] #tKite.on,:root[data-game=broadside] #tStbd.on,:root[data-game=broadside] #chaseBtn.on,:root[data-game=broadside] #touch #tChase.on{background:linear-gradient(#c23a24,#7d1e12);border-color:#2e1b0c;box-shadow:inset 0 1px 0 rgba(255,200,160,.35),0 0 0 2px #d9a441;color:#fff3d6}
 :root[data-game=broadside] #boardBtn.on,:root[data-game=broadside] #touch #tBoard.on{background:linear-gradient(#e0b24a,#9b6c18);border-color:#2e1b0c;color:#2a1708;box-shadow:0 0 0 2px #fff0b8,0 0 14px rgba(255,210,90,.7)}
 :root[data-game=broadside] #touch button{border-radius:50%;background:radial-gradient(circle at 35% 30%,#8f5d2e,#4e2f15 70%);border:3px solid #d9a441}
 :root[data-game=broadside] #trim{border:1.5px solid #d9a441;border-radius:4px;font-family:'Pirata One',Georgia,serif;font-weight:400;letter-spacing:.03em;background:#2f5a2c}
@@ -744,7 +744,7 @@ const SPR=[0,1,2,3,4].map(v=>{const mk=()=>{const c=document.createElement('canv
 /* ----- WebGL sea ----- */
 const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const FS=`precision highp float;
-uniform vec2 uRes,uCam;uniform float uPX,uT,uWd,uTws,uCloud,uDpr;uniform vec4 uPuff[12];
+uniform vec2 uRes,uCam;uniform float uPX,uT,uWd,uTws,uCloud,uDpr;uniform vec4 uPuff[12];uniform vec3 uTint;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
@@ -791,7 +791,7 @@ void main(){
   fo*=.5+.5*noise(p*3.);
   col=mix(col,vec3(.88,.93,.95),fo*.6);
   vec2 uv=fc/uRes-.5;col*=1.-dot(uv,uv)*.55;
-  gl_FragColor=vec4(col,1.);
+  gl_FragColor=vec4(col*uTint,1.);
 }`;
 let gl=null,U={};
 try{
@@ -801,7 +801,7 @@ try{
   if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw gl.getProgramInfoLog(pr);
   gl.useProgram(pr);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
-  for(const u of ['uRes','uCam','uPX','uT','uWd','uTws','uCloud','uDpr','uPuff'])U[u]=gl.getUniformLocation(pr,u);
+  for(const u of ['uRes','uCam','uPX','uT','uWd','uTws','uCloud','uDpr','uPuff','uTint'])U[u]=gl.getUniformLocation(pr,u);
 }catch(err){console.warn('WebGL sea unavailable',err);gl=null}
 const puffBuf=new Float32Array(48);
 function drawSea(rt,camX,camY){
@@ -811,7 +811,7 @@ function drawSea(rt,camX,camY){
   for(const c of Wd.cells){if(i>11)break;puffBuf.set([c.x,c.y,c.r*.8,c.type==='fog'?-.12*c.e:c.s*1.2*c.e],i*4);i++}
   gl.viewport(0,0,glc.width,glc.height);
   gl.uniform2f(U.uRes,W,H);gl.uniform2f(U.uCam,camX,camY);gl.uniform1f(U.uPX,PX);gl.uniform1f(U.uT,rt);
-  gl.uniform1f(U.uWd,Wd.mwf);gl.uniform1f(U.uTws,C.tws);gl.uniform1f(U.uCloud,Math.min(1,C.clouds+envP.rain*.5));gl.uniform1f(U.uDpr,gdpr);gl.uniform4fv(U.uPuff,puffBuf);
+  gl.uniform1f(U.uWd,Wd.mwf);gl.uniform1f(U.uTws,C.tws);gl.uniform1f(U.uCloud,Math.min(1,C.clouds+envP.rain*.5));gl.uniform1f(U.uDpr,gdpr);gl.uniform4fv(U.uPuff,puffBuf);gl.uniform3f(U.uTint,...EV().sea);
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 function resize(){dpr=Math.min(2,window.devicePixelRatio||1);gdpr=Math.min(dpr,SMALL.matches?1:1.5);W=stage.clientWidth;H=stage.clientHeight;cv.width=W*dpr;cv.height=H*dpr;glc.width=W*gdpr;glc.height=H*gdpr;fogC.width=Math.ceil(W/3);fogC.height=Math.ceil(H/3);PXb=clamp(Math.min(W,H)/100,3,8)*O.zoom;PX=PXb;try{resize3D()}catch(e){}}
@@ -872,14 +872,14 @@ function broadside(){if(S.sunk)return;if(Wd.t<gunCd){toast('Reloading… '+Math.
     if(Math.abs(al)<L*.5+6&&Math.abs(lat)>5&&Math.abs(lat)<170){o.sinkIn=Math.abs(lat)/105+.3;hits.push(o.name)}}
   toast(hits.length?'Broadside! '+hits.join(', ')+(hits.length>1?' are':' is')+' hit':mode==='fleet'?'Broadside! Nothing in range: get them abeam within 170 m':'Broadside! (sinking only counts in a fleet race)')}
 $('kiteBtn').onclick=$('tKite').onclick=()=>{if(!(S&&WAR[S.type]))kite()};
-for(const[id,sd] of [['kiteBtn',-1],['tKite',-1],['stbdBtn',1],['tStbd',1]]){const el=$(id);el.addEventListener('pointerdown',e=>{if(S&&WAR[S.type]){e.preventDefault();aimStart(sd);if(AIM.sd===sd){AIM.y0=e.clientY;AIM.e0=S.elev??.5;try{el.setPointerCapture(e.pointerId)}catch(x){}}}});
+for(const[id,sd] of [['kiteBtn',-1],['tKite',-1],['stbdBtn',1],['tStbd',1],['chaseBtn',2],['tChase',2]]){const el=$(id);el.addEventListener('pointerdown',e=>{if(S&&WAR[S.type]){e.preventDefault();aimStart(sd);if(AIM.sd===sd){AIM.y0=e.clientY;AIM.e0=S.elev??.5;try{el.setPointerCapture(e.pointerId)}catch(x){}}}});
   el.addEventListener('pointermove',e=>{if(AIM.sd!==sd||AIM.y0==null)return;const dy=AIM.y0-e.clientY;if(Math.abs(dy)>6){S.elev=clamp(AIM.e0+dy/140,0,1);AIM.man=true}});   // hold and drag up or down to raise or lower the guns
   for(const ev of['pointerup','pointercancel'])el.addEventListener(ev,()=>{AIM.y0=null;if(AIM.sd===sd)aimEnd(sd)})}
 
 /* ----- input ----- */
 const map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const k=map[e.code];if(k){K[k]=true;e.preventDefault()}else if((e.code==='Space'||e.code==='Escape')&&(started||menuOpen())){e.preventDefault();if(menuOpen()){if(menuPause)closeMenu()}else openMenu(true)}else if(e.code==='KeyE'&&!e.repeat){if(S&&WAR[S.type])aimStart(1);else kite()}else if(e.code==='KeyQ'&&!e.repeat&&S&&WAR[S.type]){aimStart(-1)}});
-addEventListener('keyup',e=>{const k=map[e.code];if(k)K[k]=false;if(e.code==='KeyQ')aimEnd(-1);else if(e.code==='KeyE')aimEnd(1)});
+addEventListener('keyup',e=>{const k=map[e.code];if(k)K[k]=false;if(e.code==='KeyQ')aimEnd(-1);else if(e.code==='KeyE')aimEnd(1);else if(e.code==='KeyR')aimEnd(2)});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();K[k]=true});for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>K[k]=false)}
 
@@ -1393,10 +1393,10 @@ function hud(){lessonHud();
   const sb=$('stbdBtn'),ts=$('tStbd');sb.style.display=ts.style.display=WAR[S.type]?'':'none';
   {const am=WAR[S.type]&&(mode==='pirate'||mode==='fleet');$('ammoBtn').style.display=$('tAmmo').style.display=am?'':'none';if(am){$('ammoBtn').textContent='Ammo: '+(S.ammo==='chain'?'chain shot':S.ammo==='grape'?'grapeshot':'round shot')+' (C)';$('tAmmo').textContent=S.ammo==='chain'?'Chain':S.ammo==='grape'?'Grape':'Round'}
    const pp=WAR[S.type]&&mode==='pirate';$('pumpBtn').style.display=pp?'':'none';$('tPump').style.display=pp&&(!SMALL.matches||S.pump||(S.leak||0)>0||(S.flood||0)>.01)?'':'none';if(pp){$('pumpBtn').textContent=S.pump?'Pumping… (P to stop)':'Man the pumps (P)';$('pumpBtn').classList.toggle('on',!!S.pump);$('tPump').classList.toggle('on',!!S.pump);$('tPump').innerHTML=S.pump?'Pumps<br>on':'Pumps';const sb2=$('stunBtn'),ts2=$('tStun'),sec2=v=>Math.ceil(v/C.timeScale)+' s';sb2.textContent=S.stun>0?"Take in stun'sls (T) · "+sec2(S.stun):S.stunCd>0?"Re-rigging stun'sls… "+sec2(S.stunCd):"Set the stun'sls (T)";ts2.innerHTML=S.stun>0?'Take in<br>'+sec2(S.stun):S.stunCd>0?'Rig<br>'+sec2(S.stunCd):'Stun\'sls';sb2.classList.toggle('on',S.stun>0);ts2.classList.toggle('on',S.stun>0)}
-   $('stunBtn').style.display=$('tStun').style.display=$('chaseBtn').style.display=$('tChase').style.display=pp?'':'none';if(pp){const rc=(S.cdC||0)-Wd.t;$('chaseBtn').textContent=rc>0?'Bow chasers reloading… '+Math.ceil(rc/C.timeScale)+' s':'Fire bow chasers (R)';$('tChase').innerHTML=rc>0?'Bow<br>'+Math.ceil(rc/C.timeScale)+' s':'Bow<br>guns';$('chaseBtn').classList.toggle('on',rc<=0);$('tChase').classList.toggle('on',rc<=0)}}
+   $('stunBtn').style.display=$('tStun').style.display=$('chaseBtn').style.display=$('tChase').style.display=pp?'':'none';if(pp){const rc=(S.cdC||0)-Wd.t;$('chaseBtn').textContent=rc>0?'Bow chasers reloading… '+Math.ceil(rc/C.timeScale)+' s':'Fire bow chasers (R)';$('tChase').innerHTML=rc>0?'Bow<br>'+Math.ceil(rc/C.timeScale)+' s':'Fire<br>bow';$('chaseBtn').classList.toggle('on',rc<=0);$('tChase').classList.toggle('on',rc<=0)}}
   {const pb=mode==='pirate'&&WAR[S.type]&&!!PI,bb=$('boardBtn'),tb=$('tBoard'),fb=$('fleetBtn'),tf=$('tFleet'),nf=pb?fleetOf().length:0;bb.style.display=tb.style.display=pb?'':'none';fb.style.display=tf.style.display=nf?'':'none';{const cb=$('cmdBtn'),tc=$('tCmd'),nx=nf?nextCmd():null;cb.style.display=tc.style.display=nx?'':'none';if(nx)cb.textContent='Take command of '+nx.name+' (N)'}
    if(pb){const B=PI.board,t=B?null:boardTarget(),ok=!!t&&relKn(t,S)<=5,cd=PI.boardCd-Wd.t;bb.classList.toggle('on',!!B||ok);tb.classList.toggle('on',!!B||ok);
-     const dk=!B&&PORTUI.near,rk=!B&&!dk&&PORTUI.raid,gk=!B&&!dk&&!rk&&digNear();if(dk||rk||gk){const ok=S.u<6.5;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
+     const gk=!B&&digNear(),dk=!B&&!gk&&PORTUI.near,rk=!B&&!dk&&!gk&&PORTUI.raid;if(dk||rk||gk){const ok=S.u<6.5;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
      bb.textContent=B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':gk?(PI.dig?'Digging… '+Math.round(PI.dig.t/6*100)+'%':'Dig for treasure (B)'):cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
      tb.innerHTML=B?'Melee':dk?'Dock':rk?'Raid':gk?'Dig':'Board';
      if(nf){fb.textContent='Fleet of '+nf+': '+(PI.order==='attack'?'engage at will':'follow me')+' (F)';tf.innerHTML='Fleet<br>'+(PI.order==='attack'?'attack':'follow')}}}
@@ -1493,7 +1493,7 @@ void main(){vec3 p=position;float d=length(p.xz);vec2 x0=p.xz+uOff;vec3 q=vec3(x
   for(int i=0;i<12;i++){vec4 a=uWa[i],b=uWb[i];float A=1.-smoothstep(uFd.x*b.w,uFd.y*b.w,d),f=a.z*dot(a.xy,x0)-b.x*uT+b.y;q.xz+=a.xy*(b.z*A*cos(f));q.y+=a.w*A*sin(f);}
   vRg=vec2(0.);if(uRg.w>0.){float pp=dot(q.xz-uRg2.xy,uRg.xy)-uRg.z,ww=uRg2.z*.55,e=exp(-pp*pp/(ww*ww)),kk=6.2832/uRg2.z,cs=cos(kk*pp);q.y+=uRg.w*e*cs;float dh=uRg.w*e*(-2.*pp/(ww*ww)*cs-kk*sin(kk*pp));vRg=uRg.xy*dh;}
   vW=q;vP0=x0;vH=q.y;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`;
-const SEA_FS=`uniform vec3 uSunC;uniform float uT,uTws,uCloud,uFogDen,uAmp,uLight,uSpec,uQt;uniform vec4 uWa[12],uWb[12],uDw[10],uWk[4],uWk2[4];uniform vec4 uHA[8],uHB[8],uHC[8];uniform vec3 uFogCol,uSun,uSkyTop,uSkyHor;uniform vec4 uPuff[12];uniform vec4 uIsl[12];uniform vec2 uWd2;
+const SEA_FS=`uniform vec3 uSunC,uSeaT,uShT;uniform float uT,uTws,uCloud,uFogDen,uAmp,uLight,uSpec,uQt;uniform vec4 uWa[12],uWb[12],uDw[10],uWk[4],uWk2[4];uniform vec4 uHA[8],uHB[8],uHC[8];uniform vec3 uFogCol,uSun,uSkyTop,uSkyHor;uniform vec4 uPuff[12];uniform vec4 uIsl[12];uniform vec2 uWd2;
 varying vec3 vW;varying vec2 vP0;varying vec2 vRg;varying float vH;
 ${NOISE}${CLOUDS}${WORLEY}
 // Kelvin wake of a moving hull: divergent waves feathering along the 19.5 degree cusp lines, transverse waves across the track,
@@ -1561,7 +1561,7 @@ void main(){
   float fres=.02+.98*pow(1.-max(dot(N,V),0.),5.);
   vec3 R=reflect(-V,N);R.y=abs(R.y);
   vec3 sky=mix(uSkyHor,uSkyTop,pow(clamp(R.y,0.,1.),.45));sky=mix(sky,cloudCol(R,uSkyHor,normalize(uSun),uSpec,uCloud),cloudAt(R,uCloud,uWd2,uT)*.85);
-  vec3 deep=mix(vec3(.012,.07,.19),vec3(.035,.085,.11),uCloud)*uLight,scat=mix(vec3(.02,.4,.44),vec3(.09,.24,.27),uCloud)*uLight;
+  vec3 deep=mix(vec3(.012,.07,.19),vec3(.035,.085,.11),uCloud)*uLight*uSeaT,scat=mix(vec3(.02,.4,.44),vec3(.09,.24,.27),uCloud)*uLight*uSeaT;
   float crest=clamp(vH/max(uAmp,.05)*.6+.5,0.,1.);
   vec3 Ls=normalize(uSun);
   // light scattering through thin wave peaks toward the viewer (deep vs sub-surface colour by view, sun and a peak mask)
@@ -1601,13 +1601,13 @@ void main(){
   // DEPTH HOOK (for the depth / reef / shoal system): extDepth(p) returns water depth in metres at world point p, or a negative
   // number when unknown. Replace its body (e.g. sample a depth texture uniform) and the sea tints itself: shoals turn turquoise over
   // sand, very shallow water shows the sand, deep water darkens. Default: unknown everywhere, so nothing changes.
-  {float dd=extDepth(p);if(dd>=0.){float shw=1.-smoothstep(1.,18.,dd);vec3 sc0=mix(vec3(.05,.56,.6),vec3(.58,.86,.76),1.-smoothstep(.4,5.,dd))*(.3+.7*uLight);col=mix(col,sc0,shw*.68*(1.-fres*.6));col*=mix(1.,.82,smoothstep(40.,140.,dd));col=mix(col,fc,(1.-smoothstep(.3,1.7,dd))*.42*(.55+.45*sin(uT*1.4+p.x*.21+p.y*.17)));}}
+  {float dd=extDepth(p);if(dd>=0.){float shw=1.-smoothstep(1.,18.,dd);vec3 sc0=mix(vec3(.05,.56,.6),vec3(.58,.86,.76),1.-smoothstep(.4,5.,dd))*(.3+.7*uLight)*uShT;col=mix(col,sc0,shw*.68*(1.-fres*.6));col*=mix(1.,.82,smoothstep(40.,140.,dd));col=mix(col,fc,(1.-smoothstep(.3,1.7,dd))*.42*(.55+.45*sin(uT*1.4+p.x*.21+p.y*.17)));}}
   float shl=0.,srf=0.;{float dS=1e5;for(int i=0;i<12;i++){vec4 q=uIsl[i];if(q.w<.5)continue;vec2 dv=p-q.xy;float dl=length(dv);if(dl>q.z*1.25+260.)continue;float cd=q.w-1.,c1=mod(cd,64.),c2=mod(floor(cd/64.),64.),c3=mod(floor(cd/4096.),64.),c4=floor(cd/262144.),th=atan(dv.y,dv.x);float rr=q.z*(1.+(.08+mod(c4,8.)/7.*.06)*sin(2.*th+c1/64.*6.2832)+(.05+floor(c4/8.)/7.*.05)*sin(3.*th+c2/64.*6.2832)+.03*sin(5.*th+c3/64.*6.2832));dS=min(dS,dl-rr);}
   if(dS<200.){float n1=fbm(p*.05),dep=clamp(dS/55.+(n1-.5)*.4,0.,1.),sh=1.-smoothstep(.0,1.,dS/200.);
     vec3 sc=dep<.22?mix(vec3(.62,.9,.82),vec3(.1,.74,.74),dep/.22):mix(vec3(.1,.74,.74),vec3(.02,.42,.56),smoothstep(.22,1.,dep));
     vec2 cp=p*.32;float ca=pow(1.-abs(noise(cp+vec2(uT*.31,uT*.17))-noise(cp*1.37-vec2(uT*.23,-uT*.29))),7.);sc+=vec3(.3,.34,.3)*ca*(1.-dep)*(1.-dep);
     float rf=smoothstep(.56,.7,fbm(p*.04+7.3))*smoothstep(.12,.3,dep)*(1.-smoothstep(.55,.9,dep));sc=mix(sc,vec3(.09,.33,.33),rf*.6);
-    col=mix(col,sc*(.28+.72*uLight),clamp(pow(sh,1.6)*.95*(1.-smoothstep(.85,1.,dep)*.5),0.,.72));
+    col=mix(col,sc*uShT*(.28+.72*uLight),clamp(pow(sh,1.6)*.95*(1.-smoothstep(.85,1.,dep)*.5),0.,.72));
     float fz=fbm(p*.8+vec2(uT*.2,-uT*.13)),lines=smoothstep(.72,.95,sin(dS*.85+uT*2.1+n1*7.)*.5+.5)*(1.-smoothstep(3.,16.,dS))*smoothstep(-1.5,1.,dS),wash=(1.-smoothstep(0.,5.5,dS+fz*2.))*smoothstep(.3,.55,fz+.25);
     float rb=smoothstep(.62,.8,fbm(p*.04+7.3))*smoothstep(.15,.25,dep)*(1.-smoothstep(.3,.4,dep))*smoothstep(.55,.75,sin(dS*.5+uT*1.6)*.5+.5);
     col=mix(col,vec3(.96,.98,1.)*(.3+.7*uLight),clamp(max(lines*(.45+.55*fz),wash)+rb*.5,0.,.95));}}
@@ -1659,7 +1659,7 @@ function init3D(){
     fragmentShader:`uniform vec3 uTop,uHor,uSun;uniform float uSunI,uL,uCl,uT;uniform vec2 uWd;varying vec3 vP;${NOISE}${CLOUDS}void main(){float h=clamp(vP.y,0.,1.);vec3 c=mix(uHor,uTop,pow(h,.55));float s=max(dot(vP,uSun),0.);c+=vec3(1.,.9,.75)*(pow(s,300.)*6.+pow(s,8.)*.3)*uSunI;c=mix(c,cloudCol(vP,uHor,uSun,uSunI,uCl),cloudAt(vP,uCl,uWd,uT)*.9);
       if(vP.y<0.)c=mix(uHor*.55,vec3(.015,.05,.09)*uL,smoothstep(0.,-.25,vP.y));gl_FragColor=vec4(c,1.);}`})));
   r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;const sm2=LOG()?1024:2048;sun.shadow.mapSize.set(sm2,sm2);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.camera.near=1;sun.shadow.camera.far=900;sc.add(sun.target);
-  const seaU={uRfA:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfB:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfN:{value:0},uT:{value:0},uWa:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uWb:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uDw:{value:[...Array(NDW)].map(()=>new THREE.Vector4())},uFd:{value:new THREE.Vector2(4.2,6.5)},uQt:{value:.5},uWk:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uWk2:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uOff:{value:new THREE.Vector2()},uTws:{value:13},uCloud:{value:0},uFogDen:{value:.001},uAmp:{value:.4},
+  const seaU={uSeaT:{value:new THREE.Color(1,1,1)},uShT:{value:new THREE.Color(1,1,1)},uRfA:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfB:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfN:{value:0},uT:{value:0},uWa:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uWb:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uDw:{value:[...Array(NDW)].map(()=>new THREE.Vector4())},uFd:{value:new THREE.Vector2(4.2,6.5)},uQt:{value:.5},uWk:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uWk2:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uOff:{value:new THREE.Vector2()},uTws:{value:13},uCloud:{value:0},uFogDen:{value:.001},uAmp:{value:.4},
     uFogCol:{value:sRGB(.75,.82,.86)},uSun:{value:SUN},uSkyTop:{value:sRGB(.3,.52,.8)},uSkyHor:{value:sRGB(.72,.83,.9)},uPuff:{value:[...Array(12)].map(()=>new THREE.Vector4())},uIsl:{value:[...Array(12)].map(()=>new THREE.Vector4())},uWd2:{value:new THREE.Vector2()},uRg:{value:new THREE.Vector4()},uRg2:{value:new THREE.Vector3(0,0,60)},uLight:{value:1},uSpec:{value:1},uSunC:{value:new THREE.Color(1,.94,.86)},uHA:{value:[...Array(8)].map(()=>new THREE.Vector4())},uHB:{value:[...Array(8)].map(()=>new THREE.Vector4())},uHC:{value:[...Array(8)].map(()=>new THREE.Vector4())}};
   const wvF=LOG()?{f0:2.6,f1:4}:{f0:4.2,f1:6.5};seaU.uFd.value.set(wvF.f0,wvF.f1);
   const sea=new THREE.Mesh(LOG()?radialGrid(205,180,.3,1.047):radialGrid(320,300,.25,1.03),new THREE.ShaderMaterial({uniforms:seaU,vertexShader:SEA_VS,fragmentShader:SEA_FS,side:THREE.DoubleSide,defines:LOG()?{LOWQ:1}:{}}));
@@ -2623,7 +2623,7 @@ function farIsles(){const pos=[],idx=[];let s=PI&&PI.isl[0]?(Math.floor(PI.isl[0
 // LAND: end
 // rule the per-island look: peak, an off-centre summit, a cliff coast, a village with a jetty, flattened ground under forts
 function islK(I){if(I.k)return I.k;const f=k=>{const s=Math.sin(I.seed*k)*43758.5453;return s-Math.floor(s)};
-  const forts=PI?PI.forts.filter(t=>t.isl===I):[],K={o:I.seed%97,peak:Math.min(42,I.r*.32)*(.6+.6*f(1.3)),pa:f(2.7)*6.2832,bf:.86-.04*f(3.1),forts};
+  const forts=PI?PI.forts.filter(t=>t.isl===I):[],K={o:I.seed%97,peak:Math.min(42*EV().peak,I.r*.32*EV().peak)*(.6+.6*f(1.3)),pa:f(2.7)*6.2832,bf:.86-.04*f(3.1),forts};
   K.cliff=I.r>38&&f(4.4)<.8;K.ca=f(5.9)*6.2832;K.cw=.45+.5*f(6.1);K.ch=6+Math.min(16,I.r*.12)*(.6+.6*f(7.3));
   for(const t of forts)if(Math.abs(wrapA(t.a-K.ca))<K.cw+.5)K.ca=wrapA(t.a+Math.PI);
   if(I.port&&Math.abs(wrapA(I.port.a-K.ca))<K.cw+.7)K.ca=wrapA(I.port.a+Math.PI);
@@ -2637,7 +2637,7 @@ function islH(I,x,z){const K=islK(I),dx=x-I.x,dz=z-I.y,th=Math.atan2(dz,dx),f=Ma
   for(const q of K.kn){const d=Math.hypot(x-q.x,z-q.z)/q.r;if(d<1.2){const b=clamp(1.15-d,0,1),hk=1.45+q.h*Math.pow(sstep(0,.5,b),1.5)*(.8+.4*n2);if(hk>h)h=hk}}
   if(K.cliff){const cm=sstep(K.cw,K.cw*.78,Math.abs(wrapA(th-K.ca)));if(cm>0){const ch=K.ch*(.7+.6*n),hc=f>=1?-1.5-(f-1)*I.r*.45:terrace(ch*sstep(1,.972,f)+(f<.972?Math.max(0,h-1.45)*.8:0)+n2*2.5*sstep(1,.96,f));h=h*(1-cm)+hc*cm}}
   for(const t of K.forts){const fl=sstep(16,10,Math.hypot(x-t.x,z-t.y));h=h*(1-fl)+1.1*fl}
-  if(K.vil){const fl=sstep(16,8,Math.hypot(x-K.vx,z-K.vz));h=h*(1-fl)+Math.max(1.3,Math.min(h,2.2))*fl}
+  if(K.vil){const vr=I.port?{small:1.4,medium:2,large:2.7}[I.port.size||'small']:1,fl=sstep(16*vr,8*vr,Math.hypot(x-K.vx,z-K.vz));h=h*(1-fl)+Math.max(1.3,Math.min(h,2.2))*fl}
   return h}
 function islandMesh(I){const K=islK(I),NR=IQ.nr,NA=Math.round(clamp(I.r*2,Math.min(96,IQ.na),IQ.na)),F1=1.3,pos=[],cols=[],idx=[],uv=[],fs=[];
   const fOf=u=>u<.55?u/.55*.8:.8+(u-.55)/.45*(F1-.8);
@@ -2648,12 +2648,12 @@ function islandMesh(I){const K=islK(I),NR=IQ.nr,NA=Math.round(clamp(I.r*2,Math.m
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const Nn=g.attributes.normal.array,c=new THREE.Color(),cB=new THREE.Color(),C=k=>cB.set(k);
   for(let v=0;v<pos.length/3;v++){const x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2],ny=Nn[v*3+1],n=vfbm(x*.09,z*.09,3),n3=vnoise(x*.35,z*.35),st=1-ny;
-    if(y<.12)c.set('#bba273').lerp(C('#d6c497'),clamp((y+.6)/.7,0,1));
-    else{c.set('#f2dfb2').lerp(C('#d8bf8e'),n);const gr=sstep(1.25+n*1.4,2.3+n*1.4,y);
-      if(gr>0){const fo=vfbm(x*.03+K.o,z*.03,3),jung=sstep(.34,.5,fo+y*.01);cB.set('#9bbf52').lerp(C('#5f9a3a'),clamp(n*1.4,0,1)).lerp(C('#33702a'),clamp(jung*.9+(n3-.5)*.3,0,1)).lerp(C('#5a5a34'),clamp((n3-.82)*3,0,.35));c.lerp(cB,gr)}}
+    if(y<.12)c.set(EV().wet[0]).lerp(C(EV().wet[1]),clamp((y+.6)/.7,0,1));
+    else{c.set(EV().sand[0]).lerp(C(EV().sand[1]),n);const gr=sstep(1.25+n*1.4,2.3+n*1.4,y);
+      if(gr>0){const fo=vfbm(x*.03+K.o,z*.03,3),jung=sstep(.34,.5,fo+y*.01);cB.set(EV().grass[0]).lerp(C(EV().grass[1]),clamp(n*1.4,0,1)).lerp(C(EV().grass[2]),clamp(jung*.9+(n3-.5)*.3,0,1)).lerp(C(EV().grass[3]),clamp((n3-.82)*3,0,.35));c.lerp(cB,gr)}}
     const fv=fs[v],thv=Math.atan2(z-I.y,x-I.x),cm=K.cliff?sstep(K.cw,K.cw*.78,Math.abs(wrapA(thv-K.ca))):0,face=cm*sstep(.86,.93,fv)*(fv<1.02?1:0)*sstep(.3,1.2,y);
     const rk=Math.max(clamp((st-.68)/.22,0,1)*sstep(.4,1.2,y)*(y>3?.85:1),face,(y>K.peak*.9&&K.peak>24?.5:0)*clamp((st-.3)/.2,0,1));
-    if(rk>0){const band=.5+.5*Math.sin(y*2.3+n3*2.5);cB.set('#c4b79c').lerp(C('#8a7f6c'),band*.7+n3*.3);if(y<2.2)cB.lerp(C('#5d564a'),clamp((2.2-y)/1.6,0,1)*.7);c.lerp(cB,clamp(rk,0,1))}
+    if(rk>0){const band=.5+.5*Math.sin(y*2.3+n3*2.5);cB.set(EV().rock[0]).lerp(C(EV().rock[1]),band*.7+n3*.3);if(y<2.2)cB.lerp(C(EV().rock[2]),clamp((2.2-y)/1.6,0,1)*.7);c.lerp(cB,clamp(rk,0,1))}
     cols.push(c.r,c.g,c.b)}
   g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
   const m=new THREE.Mesh(g,ISLM.t||(ISLM.t=terrMat({vc:true})));m.frustumCulled=true;return m}
@@ -2697,15 +2697,16 @@ function islScenery(g){const G=islGeos(),pal=[],bus=[],rks=[],trs=[],parts=[],rn
   const slopeAt=(I,x,z)=>{const e=1.5;return Math.hypot(islH(I,x+e,z)-islH(I,x-e,z),islH(I,x,z+e)-islH(I,x,z-e))/(2*e)};
   let wreckDone=false;
   for(const I of PI.isl){const K=islK(I),R=rnd0(I.seed),pt=(f,th)=>{const r=islR(I,th)*f;return[I.x+Math.cos(th)*r,I.y+Math.sin(th)*r]},inCliff=th=>K.cliff&&Math.abs(wrapA(th-K.ca))<K.cw,nearFort=(x,z,d)=>K.forts.some(t=>Math.hypot(x-t.x,z-t.y)<d)||(K.vil&&Math.hypot(x-K.vx,z-K.vz)<d*.8);
-    const np=Math.round((I.r*.45+3)*IQ.veg);
+    const np=Math.round((I.r*.45+3)*IQ.veg*EV().palm);
     for(let k=0,t=0;k<np&&t<np*6;t++){const beach=R()<.65,th=R()*6.2832,f=beach?.8+R()*.12:.25+R()*.52;if(beach&&inCliff(th))continue;const[x,z]=pt(f,th),y=islH(I,x,z);if(y<.6||slopeAt(I,x,z)>.5||nearFort(x,z,14))continue;
       pal.push(Object.assign([x,y-.2,z,-th+(R()-.5)*1.1,.8+R()*.45],{c:R()}));k++;if(beach&&R()<.5){const a2=R()*6.28,d2=2.5+R()*3,x2=x+Math.cos(a2)*d2,z2=z+Math.sin(a2)*d2,y2=islH(I,x2,z2);if(y2>.6&&!nearFort(x2,z2,14)){pal.push(Object.assign([x2,y2-.2,z2,-th+(R()-.5)*1.6,.65+R()*.5],{c:R()}));k++}}}
-    const nb=Math.round((I.r*5+6)*IQ.veg);   // dense jungle in patches, thinning to scrub at the beach and clearings
+    const nb=Math.round((I.r*5+6)*IQ.veg*EV().bush);   // dense jungle in patches, thinning to scrub at the beach and clearings
     for(let k=0,t=0;k<nb&&t<nb*5;t++){const th=R()*6.2832,f=Math.sqrt(R())*.86,[x,z]=pt(f,th),y=islH(I,x,z),fo=vfbm(x*.03+K.o,z*.03,3);if(y<1.9||fo<.33-y*.012||slopeAt(I,x,z)>.75||nearFort(x,z,12))continue;
-      const s=(1.8+R()*3.2)*(.7+fo*.8)*(y<3?.6:1);if(y>2.6&&fo>.4&&R()<.42&&slopeAt(I,x,z)<.6)trs.push([x,y-.3,z,R()*6.3,(.75+R()*.6)*(.8+fo*.5),R()]);else bus.push([x,y+s*.12,z,R()*6.3,s,s*(.75+R()*.55),R()]);k++}
-    const nr=Math.round((K.cliff?22+I.r*.45:7)+I.r*.12);
+      const s=(1.8+R()*3.2)*(.7+fo*.8)*(y<3?.6:1);if(y>2.6&&fo>.4&&R()<EV().treeP&&slopeAt(I,x,z)<.6)trs.push([x,y-.3,z,R()*6.3,(.75+R()*.6)*(.8+fo*.5),R()]);else bus.push([x,y+s*.12,z,R()*6.3,s,s*(.75+R()*.55),R()]);k++}
+    const nr=Math.round(((K.cliff?22+I.r*.45:7)+I.r*.12)*EV().rocks);
     for(let k=0;k<nr;k++){let th,f;if(K.cliff&&k<nr*.75){th=K.ca+(R()-.5)*2*K.cw*.9;f=.99+R()*.09}else{th=R()*6.2832;f=R()<.5?1+R()*.12:.84+R()*.12}const[x,z]=pt(f,th);if(nearFort(x,z,13))continue;const y=islH(I,x,z),s=f>1?.9+R()*(K.cliff?3.6:2.4):1.4+R()*(K.cliff&&f>.92&&f<1?4.5:3.2);rks.push([x,Math.max(y,-1.2)+s*.1,z,R()*6.3,s*(.9+R()*.6),s*(.6+R()*.6),s,R()])}
     if(K.vil){const a=K.va,ox=Math.cos(a),oz=Math.sin(a),px=-oz,pz=ox,nh=I.r>80?4:3;
+      if(EV().vil!=='huts')town(parts,I,K,R,a,ox,oz,px,pz,false);else{town(parts,I,K,R,a,ox,oz,px,pz,true);
       for(let k=0;k<nh;k++){const off=(k-(nh-1)/2)*7.5+(R()-.5)*2,back=-2-R()*6,x=K.vx+px*off+ox*back,z=K.vz+pz*off+oz*back,y=islH(I,x,z)-.1,ry=-a+R()*.6;
         parts.push([new THREE.CylinderGeometry(2,2.15,2.3,9),MX(x,y+1.15,z,ry),'#a07c50'],[new THREE.ConeGeometry(3.1,2.7,9),MX(x,y+3.6,z,ry),'#caa45f'],[new THREE.ConeGeometry(1.2,1.1,9),MX(x,y+5.05,z,ry),'#b08d4e'],
           [new THREE.BoxGeometry(.9,1.6,.2),MX(x+ox*2.05,y+.8,z+oz*2.05,-a+Math.PI/2),'#2b2117']);
@@ -2716,7 +2717,7 @@ function islScenery(g){const G=islGeos(),pal=[],bus=[],rks=[],trs=[],parts=[],rn
         parts.push([boxU(W+.6,.18,D+.6,2),MX(x,fl,z,ry),'#8a6a44'],[boxU(W,2.4,D,2),MX(x,fl+1.3,z,ry),'#9c7d56']);
         const roof=new THREE.CylinderGeometry(.3,1,1,4,1);roof.rotateY(Math.PI/4);parts.push([roof,MX(x,fl+3.55,z,ry,(W+1.8)*.71,2.5,(D+1.8)*.71),'#b89455']);
         {const[dx,dz]=at(0,D/2+.03);parts.push([new THREE.BoxGeometry(1,1.7,.1),MX(dx,fl+.95,dz,ry),'#2b2117'])}
-        for(const s2 of[-1,1]){const[wx,wz]=at(s2*W*.3,D/2+.03);parts.push([new THREE.BoxGeometry(.8,.6,.1),MX(wx,fl+1.55,wz,ry),'#1e1812'])}}
+        for(const s2 of[-1,1]){const[wx,wz]=at(s2*W*.3,D/2+.03);parts.push([new THREE.BoxGeometry(.8,.6,.1),MX(wx,fl+1.55,wz,ry),'#1e1812'])}}}
       // jetty out from the beach on piles
       const R0=islR(I,a),j0=R0*.94,jlr=16+R()*8,jl=I.port?I.port.jl:jlr,jx=I.x+ox*(j0+jl/2),jz=I.y+oz*(j0+jl/2);
       parts.push([boxU(jl,.28,2.4,2),MX(jx,1.05,jz,-a),'#9a7a52']);
@@ -2738,13 +2739,13 @@ function islScenery(g){const G=islGeos(),pal=[],bus=[],rks=[],trs=[],parts=[],rn
   const tm=swayMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}),.35,false),fm=swayMat(new THREE.MeshStandardMaterial({map:frondTex,vertexColors:true,alphaTest:.45,side:THREE.DoubleSide,roughness:.75,color:'#d9f0b0'}),.35,true);
   const PY=new THREE.Color('#d8c070'),PD=new THREE.Color('#8fae78'),setPalm=(e,o,cc)=>{o.position.set(e[0],e[1],e[2]);o.rotation.set(0,e[3],0);o.scale.setScalar(e[4]);cc.setRGB(1,1,1).lerp(e.c<.5?PY:PD,Math.abs(e.c-.5)*1.3)};
   inst(G.trunkG,tm,pal,setPalm);inst(G.frond,fm,pal,setPalm);
-  const bushM=swayMat(new THREE.MeshStandardMaterial({map:leafTex,vertexColors:true,roughness:.85}),.06,false),BC=['#7fb35a','#95c463','#6a9a4c','#a8c96a','#78a856'];
+  const bushM=swayMat(new THREE.MeshStandardMaterial({map:leafTex,vertexColors:true,roughness:.85}),.06,false),BC=EV().BC;
   const bm=new THREE.InstancedMesh(G.bush,bushM,Math.max(1,bus.length));bm.count=bus.length;bus.forEach((e,i)=>{dm.position.set(e[0],e[1],e[2]);dm.rotation.set(0,e[3],0);dm.scale.set(e[4],e[5],e[4]*(.8+e[6]*.4));dm.updateMatrix();bm.setMatrixAt(i,dm.matrix);bm.setColorAt(i,col.set(BC[(e[6]*5)|0]))});bm.frustumCulled=false;g.add(bm);
-  if(trs.length){const TC=['#ffffff','#e4eed2','#cfe0b0','#f6ecb8','#b8cca0'],tt=new THREE.InstancedMesh(G.treeT,ISLM.tt||(ISLM.tt=new THREE.MeshStandardMaterial({vertexColors:true,map:islTex,roughness:.9})),trs.length),
+  if(EV().tree!=='broad'&&trs.length)conifers(g,trs,EV().tree);else if(trs.length){const TC=['#ffffff','#e4eed2','#cfe0b0','#f6ecb8','#b8cca0'],tt=new THREE.InstancedMesh(G.treeT,ISLM.tt||(ISLM.tt=new THREE.MeshStandardMaterial({vertexColors:true,map:islTex,roughness:.9})),trs.length),
     tc=new THREE.InstancedMesh(G.treeC,ISLM.tc||(ISLM.tc=swayMat(new THREE.MeshStandardMaterial({map:leafTex,vertexColors:true,roughness:.85,color:'#e6f0cc'}),.12,false)),trs.length);
     trs.forEach((e,i)=>{dm.position.set(e[0],e[1],e[2]);dm.rotation.set(0,e[3],0);dm.scale.set(e[4],e[4]*(.85+e[5]*.3),e[4]);dm.updateMatrix();tt.setMatrixAt(i,dm.matrix);tc.setMatrixAt(i,dm.matrix);tc.setColorAt(i,col.set(TC[(e[5]*5)|0]))});tt.frustumCulled=tc.frustumCulled=false;g.add(tt,tc)}
   const rm=new THREE.InstancedMesh(G.rock,(ISLM.r||(ISLM.r=terrMat({rock:true}))),Math.max(1,rks.length));rm.count=rks.length;
-  rks.forEach((e,i)=>{dm.position.set(e[0],e[1],e[2]);dm.rotation.set(e[7]*.5,e[3],e[7]*.3);dm.scale.set(e[4],e[5],e[6]);dm.updateMatrix();rm.setMatrixAt(i,dm.matrix);rm.setColorAt(i,col.set('#d0c6b2').lerp(new THREE.Color('#948a78'),e[7]))});rm.frustumCulled=false;g.add(rm);
+  rks.forEach((e,i)=>{dm.position.set(e[0],e[1],e[2]);dm.rotation.set(e[7]*.5,e[3],e[7]*.3);dm.scale.set(e[4],e[5],e[6]);dm.updateMatrix();rm.setMatrixAt(i,dm.matrix);rm.setColorAt(i,col.set(EV().rockI[0]).lerp(new THREE.Color(EV().rockI[1]),e[7]))});rm.frustumCulled=false;g.add(rm);
   if(parts.length)g.add(new THREE.Mesh(mergeParts(parts),new THREE.MeshStandardMaterial({vertexColors:true,map:islTex,roughness:.88,side:THREE.DoubleSide})))}
 // coastal fort: sloped stone glacis, curtain walls with merlons, round corner bastions, a keep, guns facing the sea, a jetty
 function fortMesh(f){const g=new THREE.Group(),lo=[],up=[],wd=[],S1='#ece2ca',S2='#dbcfb2',S3='#bcae90',IR='#2a2724';
@@ -2790,7 +2791,7 @@ function updPirate3(rt){const t3=T3;if(t3.pirRef!==PI)buildPirate3();ISLU.uTime.
   for(const t of PI.tre){let o=t3.lootObj.get(t);if(t.got){if(o){t3.pirG.remove(o);t3.lootObj.delete(t)}continue}
     if(!o){o=lootMesh(t);t3.lootObj.set(t,o);t3.pirG.add(o)}const h=waveAt(t3.WV,t.x,t.y,rt);o.position.set(t.x,h+.1,t.y);o.rotation.set(Math.sin(rt*1.3+t.ph)*.15,rt*.3+t.ph,Math.cos(rt*1.1+t.ph)*.15);
     if(o.userData.spin)o.userData.spin.rotation.y=rt*2;o.userData.glow.scale.setScalar(1+.15*Math.sin(rt*4+t.ph))}
-  portAnim3(rt);updSea3(rt);treasure3(rt);
+  portAnim3(rt);updSea3(rt);treasure3(rt);local3(rt);
   for(const f of PI.forts){const u=f.o3&&f.o3.userData;if(!u)continue;
     if(f.dead&&!u.ruined){u.ruined=true;u.upper.visible=false;u.fl.visible=false;u.base.scale.y=.62;u.base.material=u.base.material.clone();u.base.material.color.setHex(0x6e665c)}
     if(!u.ruined){const P=u.fl.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,Math.sin(rt*5-x*2+f.a)*.16*x/3.2)}P.needsUpdate=true}}}
@@ -2810,16 +2811,16 @@ function render3D(rt){
   for(const o of t3.courseG.children)if(o.userData.x!==undefined){const h=waveAt(t3.WV,o.userData.x,o.userData.z,rt);o.position.set(o.userData.x,h*.9-.2,o.userData.z)}
   camUpdate(rt,dt);cam.x=S.x;cam.y=S.y;
   // weather and light
-  const cl=Math.min(1,C.clouds+envP.rain*.5),fogK=clamp(1-(envP.vis-30)/400,0,1);
+  const cl=clamp(Math.min(1,C.clouds+envP.rain*.5),EV().cl[0],EV().cl[1]),fogK=clamp(1-(envP.vis-30)/400,0,1);
   const top=[.26+.28*cl,.5+.06*cl,.82-.22*cl],hor=[.72-.02*cl,.82-.09*cl,.9-.15*cl],fogc=envP.fog>envP.rain?[.8,.83,.85]:[.55+.2*(1-cl),.62+.18*(1-cl),.68+.18*(1-cl)];
-  const mix3=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),topF=mix3(top,fogc,fogK),horF=mix3(hor,fogc,Math.max(fogK,.15)),TD=todNow();for(let i=0;i<3;i++){topF[i]*=TD.top[i];horF[i]*=TD.hor[i]}
+  const mix3=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),topF=mix3(top,fogc,fogK),horF=mix3(hor,fogc,Math.max(fogK,.15)),TD=todNow();for(let i=0;i<3;i++){topF[i]*=TD.top[i]*EV().sky[i];horF[i]*=TD.hor[i]*EV().hor[i]}
   t3.skyU.uCl.value=cl;t3.skyU.uT.value=rt;t3.skyU.uWd.value.set(-Math.sin(Wd.mwf),Math.cos(Wd.mwf));t3.skyU.uTop.value.setRGB(...topF,THREE.SRGBColorSpace);t3.skyU.uHor.value.setRGB(...horF,THREE.SRGBColorSpace);t3.skyU.uSunI.value=(1-cl*.9)*(1-fogK);
-  const den=Math.max(.0008+.0012*cl,envP.vis<1500?1.6/envP.vis:0);t3.sc.fog.density=den;t3.sc.fog.color.setRGB(...horF,THREE.SRGBColorSpace);
-  t3.sun.intensity=2.6*(1-cl*.65)*TD.si;t3.hemi.intensity=(.55+cl*.3)*(.25+.75*TD.L);t3.sun.color.setRGB(...TD.sun);t3.SUN.copy(TD.dir);t3.sun.position.copy(TD.dir).multiplyScalar(300).add(V3(S.x,0,S.y));t3.sun.target.position.set(S.x,0,S.y);t3.sun.target.updateMatrixWorld();
+  const den=Math.max(.0008+.0012*cl,envP.vis<1500?1.6/envP.vis:0);t3.sc.fog.density=den*EV().fog;t3.sc.fog.color.setRGB(...horF,THREE.SRGBColorSpace);
+  t3.sun.intensity=2.6*(1-cl*.65)*TD.si*EV().sun;t3.hemi.intensity=(.55+cl*.3)*(.25+.75*TD.L);t3.sun.color.setRGB(...TD.sun);t3.SUN.copy(TD.dir);t3.sun.position.copy(TD.dir).multiplyScalar(300).add(V3(S.x,0,S.y));t3.sun.target.position.set(S.x,0,S.y);t3.sun.target.updateMatrixWorld();
   {const TT=TYPES[S.type]||TYPES.yacht,e=Math.max(TT.len,TT.mast)*.75+3,sc2=t3.sun.shadow.camera;if(sc2.right!==e){sc2.left=sc2.bottom=-e;sc2.right=sc2.top=e;sc2.updateProjectionMatrix()}}
   if(rt-t3.envT>(LOG()?6:3)||rt<t3.envT){t3.envT=rt;t3.envU.uL.value=TD.L;t3.envU.uSunI.value=.4*TD.si*(1-cl*.85);const nrt=t3.pmrem.fromScene(t3.envSc,0,.1,200);t3.sc.environment=nrt.texture;if(t3.envRT)t3.envRT.dispose();t3.envRT=nrt}t3.skyU.uSunI.value*=TD.disc;t3.skyU.uNight.value=TD.n*(1-cl*.8);t3.skyU.uSunC.value.setRGB(...TD.sun);t3.seaU.uSunC.value.setRGB(...TD.sun);
   if(SUNGLARE){const sv=t3.SUN,vis=clamp(sv.y*12+.6,0,1)*(1-cl*.9)*(1-fogK),low=1-clamp(sv.y/.5,0,1);SUNGLARE.position.copy(t3.cam.position).addScaledVector(sv,2400);const z=2400*(.16+.12*low)*(TD.n>.5?.45:1);SUNGLARE.scale.set(z,z,1);SUNGLARE.material.color.setRGB(TD.sun[0],TD.sun[1]*.97,TD.sun[2]*.92);SUNGLARE.material.opacity=vis*(TD.n>.5?.25:.55)*TD.si;SUNGLARE.visible=vis>.01}t3.seaU.uLight.value=TD.L;t3.seaU.uSpec.value=TD.si*(1-cl*.85)*(window.__specK===undefined?1:window.__specK);
-  const U=t3.seaU,WV=t3.WV;U.uT.value=rt;for(let i=0;i<NWV;i++){U.uWa.value[i].fromArray(WV.a,i*4);U.uWb.value[i].fromArray(WV.b,i*4)}for(let j=0;j<NDW;j++)U.uDw.value[j].fromArray(WV.dw,j*4);U.uQt.value=WV.Qt;
+  const U=t3.seaU,WV=t3.WV;U.uSeaT.value.setRGB(...EV().sea);U.uShT.value.setRGB(...EV().sh);U.uT.value=rt;for(let i=0;i<NWV;i++){U.uWa.value[i].fromArray(WV.a,i*4);U.uWb.value[i].fromArray(WV.b,i*4)}for(let j=0;j<NDW;j++)U.uDw.value[j].fromArray(WV.dw,j*4);U.uQt.value=WV.Qt;
   {const cp=t3.cam.position,Lw=[];for(const [b,o] of t3.boatObj){if(!o.grp.visible||b.sunk)continue;Lw.push([Math.hypot(b.x-cp.x,b.y-cp.z),b,o])}Lw.sort((a,c)=>a[0]-c[0]);
    for(let i=0;i<4;i++){const e=Lw[i];if(!e||e[0]>700){U.uWk.value[i].set(0,0,0,0);continue}const b=e[1],o=e[2],TT=TYPES[b.type]||TYPES.yacht;   // boats leave Kelvin wakes; a flying foiler barely touches the water
      U.uWk.value[i].set(b.x,b.y,b.h,Math.max(0,b.u||0)*.5144);U.uWk2.value[i].set(TT.len,TT.beam,1-.85*(o.fly||0),0)}}U.uOff.value.set(WV.cx,WV.cz);
@@ -2922,7 +2923,7 @@ let PI=null,fxq=[];
 // island outline radius at angle th (a lumpy circle)
 function islR(I,th){let r=I.r;for(const[k,a,p] of I.h)r+=I.r*a*Math.sin(k*th+p);return r}
 function inIsland(x,y,pad){if(!PI)return null;for(const I of PI.isl){const dx=x-I.x,dy=y-I.y,d=Math.hypot(dx,dy);if(d>I.r*1.5+pad)continue;if(d<islR(I,Math.atan2(dy,dx))+pad)return I}return null}
-function genPirate(){
+function genPirate(){ENV_ACT=BS?ENV:'carib';
   const isl=[],rnd=Math.random;
   for(let t=0;isl.length<11&&t<400;t++){const r=isl.length<3?70+rnd()*60:22+rnd()*55,a=rnd()*6.283,d=180+rnd()*900,x=Math.cos(a)*d,y=Math.sin(a)*d;
     if(isl.some(I=>Math.hypot(I.x-x,I.y-y)<I.r+r+90))continue;
@@ -3020,13 +3021,13 @@ function pirAI(b,rd){if(b.fleet)return fleetAI(b,rd);if(b.merchant)return merchA
     if(lat>10&&Math.abs(al)<lat*.45+12){b[k]=Wd.t+42+(1-sk)*20;fireSide(b,sd)}}
   if(dP<270&&(b.cdC||0)<Wd.t&&!b.tutT){const fx=Math.sin(b.h),fy=-Math.cos(b.h),dx=T0.x-b.x,dy=T0.y-b.y,al=dx*fx+dy*fy,lat=Math.abs(dx*Math.cos(b.h)+dy*Math.sin(b.h));if(al>25&&lat<al*.3+8){b.cdC=Wd.t+15+(1-sk)*10;npcChase(b,T0)}}
   return{rudder:clamp(err/(14*D),-1,1)*(.45+.3*sk)}}
-function pirateTick(rd,dt){if(!PI||PI.over)return;portTick(rd,dt);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);seaTick(rd);raidTick(rd);raidPanel();merchTick(rd);digTick(rd);if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
+function pirateTick(rd,dt){if(!PI||PI.over)return;diffScale();fleetChip();portTick(rd,dt);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);seaTick(rd);raidTick(rd);raidPanel();merchTick(rd);digTick(rd);craftTick(rd);if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
   {const bt=PI.board?null:boardTarget();if(bt&&bt!==PI.hintT){PI.hintT=bt;toast('Alongside '+bt.name+': press B (or Board) to send your boarders over')}if(!bt&&PI.hintT&&dist(PI.hintT,S)>BOARD_R+20)PI.hintT=null}
   for(const q of fxq)q.t-=rd;const due=fxq.filter(q=>q.t<=0);fxq=fxq.filter(q=>q.t>0);due.forEach(q=>q.f());
   // running aground
   for(const b of boats){if(b.sunk||b.docked||b.anch)continue;const P=hullPoly(b);for(const I of PI.isl){if(Math.hypot(b.x-I.x,b.y-I.y)>I.r*1.4+25)continue;let pen=0,nx=0,ny=0;
       for(const v of P){const dx=v.x-I.x,dy=v.y-I.y,d=Math.hypot(dx,dy)||1,R0=islR(I,Math.atan2(dy,dx));if(d<R0&&R0-d>pen){pen=R0-d;nx=dx/d;ny=dy/d}}
-      if(pen>0){b.x+=nx*(pen+.3);b.y+=ny*(pen+.3);b.u*=.5;if(b===S&&Wd.t>(S.agCd||0)){S.agCd=Wd.t+12;S.hull=Math.max(0,S.hull-6);toast('Aground! Hull at '+Math.round(S.hull)+'%');shake=.4;if(S.hull<=0&&!S.sunk){S.sunk=true;S.sinkT=0;lootLoss(S);fxq.push({t:4,f:()=>pirateOver(false)})}}}}}
+      if(pen>0){b.x+=nx*(pen+.3);b.y+=ny*(pen+.3);b.u*=.5;if(b===S&&Wd.t>(S.agCd||0)){S.agCd=Wd.t+12;S.hull=Math.max(0,S.hull-6);diffScale();toast('Aground! Hull at '+Math.round(S.hull)+'%');shake=.4;if(S.hull<=0&&!S.sunk){S.sunk=true;S.sinkT=0;lootLoss(S);fxq.push({t:4,f:()=>pirateOver(false)})}}}}}
   // treasure pickup
   for(const t of PI.tre){if(t.got)continue;const fx=Math.sin(S.h),fy=-Math.cos(S.h),al=clamp((t.x-S.x)*fx+(t.y-S.y)*fy,-18,18),d=Math.hypot(S.x+fx*al-t.x,S.y+fy*al-t.y);
     if(d<9&&!S.sunk&&t.t==='map'){t.got=true;mpGot(t);mapPiece('A message in a bottle');continue}
@@ -3050,30 +3051,30 @@ function crewOf(b){if(b.crew===undefined)b.crew=crewMax(b);return b.crew}
 const vz0=(am,e)=>am==='grape'?1.2+e*5:2+e*9;
 const armorK=()=>PI&&PI.up?1-.2*(PI.up.armor||0):1;
 const gunsOf=b=>Math.round((TYPES[b.type].guns||15)*(b.gunK||1));
-function gunAt(sh,side,i,NG){const L=TYPES[sh.type].len,fx=Math.sin(sh.h),fy=-Math.cos(sh.h),rx=Math.cos(sh.h)*side,ry=Math.sin(sh.h)*side,a=L*.36-i*L*.72/Math.max(1,NG-1),w=hbFor(sh.type,clamp(.5-a/L,0,1))+.4;return{x:sh.x+fx*a+rx*w,y:sh.y+fy*a+ry*w,z:L>30?2.5+(i%2)*1.7:L>18?2.4:1.8,rx,ry}}
+function gunAt(sh,side,i,NG){if(side===2){const L=TYPES[sh.type].len,fx=Math.sin(sh.h),fy=-Math.cos(sh.h),rx=Math.cos(sh.h),ry=Math.sin(sh.h),o=i?.9:-.9;return{x:sh.x+fx*L*.47+rx*o,y:sh.y+fy*L*.47+ry*o,z:L>30?3.6:L>18?2.6:2,rx:fx,ry:fy}}const L=TYPES[sh.type].len,fx=Math.sin(sh.h),fy=-Math.cos(sh.h),rx=Math.cos(sh.h)*side,ry=Math.sin(sh.h)*side,a=L*.36-i*L*.72/Math.max(1,NG-1),w=hbFor(sh.type,clamp(.5-a/L,0,1))+.4;return{x:sh.x+fx*a+rx*w,y:sh.y+fy*a+ry*w,z:L>30?2.5+(i%2)*1.7:L>18?2.4:1.8,rx,ry}}
 function hullTop(o){const L=TYPES[o.type].len;return L>30?9:L>20?6.5:4.2}
 function inHull(o,x,y,z){if(z>hullTop(o)*(o.legend?1.15:1)||z<-1.5)return false;const sc=o.legend?1.15:1,L=TYPES[o.type].len*sc,dx=x-o.x,dy=y-o.y,al=dx*Math.sin(o.h)-dy*Math.cos(o.h);if(Math.abs(al)>L/2)return false;const lat=dx*Math.cos(o.h)+dy*Math.sin(o.h);return Math.abs(lat)<hbFor(o.type,clamp(.5-al/L,0,1))*sc+.4}
-function aimTraj(sd,i,NG,pts,level){const g=gunAt(S,sd,i,NG),am=S.ammo||'round',v=AMV[am];let x=g.x,y=g.y,z=g.z,vx=g.rx*v+S.vx,vy=g.ry*v+S.vy,vz=vz0(am,S.elev??.5)+(level?0:deckRoll(S,sd)*45),hit=null;const dt=1/30;
+function aimTraj(sd,i,NG,pts,level){const g=gunAt(S,sd,i,NG),am=S.ammo||'round',v=AMV[am];let x=g.x,y=g.y,z=g.z,vx=g.rx*v+S.vx,vy=g.ry*v+S.vy,vz=vz0(am,S.elev??.5)+(level||sd===2?0:deckRoll(S,sd)*45),hit=null;const dt=1/30;
   if(pts)pts.length=0;for(let k=0;k<150;k++){if(pts)pts.push(x,z,y);x+=vx*dt;y+=vy*dt;vz-=9.81*1.6*dt;z+=vz*dt;if(!hit&&!level)for(const o of boats)if(o.navy&&!o.sunk&&Math.abs(o.x-x)<45&&Math.abs(o.y-y)<45&&inHull(o,x,y,z)){hit=o;break}if(z<=0||hit)break}
   if(pts)pts.push(x,Math.max(0,z),y);return{x,y,hit}}
-function autoElev(sd){let bd=1e9;for(const o of boats){if(!o.navy||o.sunk)continue;const dx=o.x-S.x,dy=o.y-S.y,lat=(dx*Math.cos(S.h)+dy*Math.sin(S.h))*sd,al=dx*Math.sin(S.h)-dy*Math.cos(S.h);if(lat<8||lat>260||Math.abs(al)>lat*.6+20)continue;bd=Math.min(bd,lat)}
+function autoElev(sd){if(sd===2){const fx=Math.sin(S.h),fy=-Math.cos(S.h),rx=Math.cos(S.h),ry=Math.sin(S.h);let bd=1e9;for(const o of boats){if(!o.navy||o.sunk)continue;const dx=o.x-S.x,dy=o.y-S.y,al=dx*fx+dy*fy,lat=Math.abs(dx*rx+dy*ry);if(al>10&&al<320&&lat<al*.45+12)bd=Math.min(bd,al)}if(bd>1e8)return;let be=.5,err=1e9;for(let e=0;e<=1.001;e+=.04){S.elev=e;const r=aimTraj(2,0,2,null,true),d=Math.abs((r.x-S.x)*fx+(r.y-S.y)*fy-bd);if(d<err){err=d;be=e}}S.elev=be;return}let bd=1e9;for(const o of boats){if(!o.navy||o.sunk)continue;const dx=o.x-S.x,dy=o.y-S.y,lat=(dx*Math.cos(S.h)+dy*Math.sin(S.h))*sd,al=dx*Math.sin(S.h)-dy*Math.cos(S.h);if(lat<8||lat>260||Math.abs(al)>lat*.6+20)continue;bd=Math.min(bd,lat)}
   if(bd>1e8)return;let be=.5,err=1e9;for(let e=0;e<=1.001;e+=.04){S.elev=e;const r=aimTraj(sd,1,3,null,true),d=Math.abs(((r.x-S.x)*Math.cos(S.h)+(r.y-S.y)*Math.sin(S.h))*sd-bd);if(d<err){err=d;be=e}}S.elev=be}
-function aimStart(sd){if(!S||!started||!WAR[S.type]||S.sunk)return;if(mode!=='pirate'){firePlayer(sd);return}const k=sd<0?'cdP':'cdS';if((S[k]||0)>Wd.t){firePlayer(sd);return}
+function aimStart(sd){if(!S||!started||!WAR[S.type]||S.sunk)return;if(sd===2&&(mode!=='pirate'||!PI))return;if(mode!=='pirate'){firePlayer(sd);return}const k=sd<0?'cdP':sd===2?'cdC':'cdS';if((S[k]||0)>Wd.t||(sd===2&&(S.inPort||S.docked))){sd===2?chaseFire():firePlayer(sd);return}
   AIM.sd=sd;AIM.man=false;AIM.t=0;autoElev(sd)}
-function aimEnd(sd){if(AIM.sd!==sd)return;AIM.sd=0;firePlayer(sd)}
+function aimEnd(sd){if(AIM.sd!==sd)return;AIM.sd=0;sd===2?chaseFire(true):firePlayer(sd)}
 function aimTick(rd){if(!AIM.sd)return;if(!S||S.sunk||!started){AIM.sd=0;return}AIM.t+=rd;if(K.up||K.down){S.elev=clamp((S.elev??.5)+((K.up?1:0)-(K.down?1:0))*.45*rd,0,1);AIM.man=true}else if(!AIM.man&&(AIM.t%1.2)<rd)autoElev(AIM.sd)}
-function aimRange(){const r=aimTraj(AIM.sd||1,1,3,null,false);return Math.round(Math.hypot(r.x-S.x,r.y-S.y))}
+function aimRange(){const r=aimTraj(AIM.sd||1,AIM.sd===2?0:1,AIM.sd===2?2:3,null,false);return Math.round(Math.hypot(r.x-S.x,r.y-S.y))}
 function aim3D(){const t3=T3;if(!t3.aim){const g=new THREE.Group();t3.sc.add(g);const L=[];for(let i=0;i<5;i++){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(160*3),3));
     const l=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffd27a,transparent:true,opacity:.9,depthWrite:false,fog:false}));l.frustumCulled=false;g.add(l);
     const m=new THREE.Mesh(new THREE.RingGeometry(1.3,2.2,24),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false,fog:false}));m.rotation.x=-Math.PI/2;g.add(m);L.push({l,m})}t3.aim={g,L,pts:[]}}
-  const A=t3.aim;A.g.visible=!!AIM.sd&&!!S&&!S.sunk;if(!A.g.visible)return;const NG=gunsOf(S);
+  const A=t3.aim;A.g.visible=!!AIM.sd&&!!S&&!S.sunk;if(!A.g.visible)return;const NG=AIM.sd===2?2:gunsOf(S);
   A.L.forEach((e,j)=>{const i=Math.round(j*(NG-1)/4),r=aimTraj(AIM.sd,i,NG,A.pts,false),P=e.l.geometry.attributes.position,n=Math.min(160,A.pts.length/3);for(let k=0;k<n;k++)P.setXYZ(k,A.pts[k*3],A.pts[k*3+1],A.pts[k*3+2]);P.needsUpdate=true;e.l.geometry.setDrawRange(0,n);
     const c=r.hit?0x6dfc9c:0xffd27a;e.l.visible=false;e.m.material.color.setHex(c);e.m.position.set(r.x,.5,r.y)})}
-function aimOverlay(proj){if(!AIM.sd||!S||S.sunk||mode!=='pirate')return;const NG=gunsOf(S),pts=[];cx.save();cx.lineCap='round';
+function aimOverlay(proj){if(!AIM.sd||!S||S.sunk||mode!=='pirate')return;const NG=AIM.sd===2?2:gunsOf(S),pts=[];cx.save();cx.lineCap='round';
   for(let j=0;j<5;j++){const i=Math.round(j*(NG-1)/4),r=aimTraj(AIM.sd,i,NG,pts,false),col=r.hit?'109,252,156':'255,210,122';cx.setLineDash([10,7]);cx.lineWidth=3;cx.strokeStyle=`rgba(${col},.95)`;cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=3;cx.beginPath();let st=false;
     for(let k=0;k<pts.length;k+=9){const q=proj(pts[k],pts[k+1],pts[k+2]);if(!q.on){st=false;continue}if(!st){cx.moveTo(q.x,q.y);st=true}else cx.lineTo(q.x,q.y)}const q=proj(r.x,.4,r.y);if(q.on&&st)cx.lineTo(q.x,q.y);cx.stroke();
     if(q.on){cx.setLineDash([]);cx.lineWidth=2.5;cx.beginPath();cx.ellipse(q.x,q.y,9,4.5,0,0,7);cx.stroke()}}cx.restore()}
-function aim2D(sx,sy){if(!AIM.sd||!S||S.sunk||mode!=='pirate')return;const NG=gunsOf(S),pts=[];cx.save();cx.setLineDash([6,4]);cx.lineWidth=2;
+function aim2D(sx,sy){if(!AIM.sd||!S||S.sunk||mode!=='pirate')return;const NG=AIM.sd===2?2:gunsOf(S),pts=[];cx.save();cx.setLineDash([6,4]);cx.lineWidth=2;
   for(let j=0;j<5;j++){const i=Math.round(j*(NG-1)/4),r=aimTraj(AIM.sd,i,NG,pts,false);cx.strokeStyle=r.hit?'#6dfc9c':'#ffd27a';cx.beginPath();cx.moveTo(sx(pts[0]),sy(pts[2]));cx.lineTo(sx(r.x),sy(r.y));cx.stroke();cx.beginPath();cx.arc(sx(r.x),sy(r.y),5,0,7);cx.stroke()}cx.restore()}
 // a broadside is resolved when its last ball has landed: count the balls that struck each hull
 function volleyDone(G){if(!PI)return;const msgs=[];let grape=0;
@@ -3244,10 +3245,10 @@ function stun3D(){for(const[b,o] of T3.boatObj){if(!WAR[b.type])continue;const o
     if(o.runSq){o.runSq.visible=R0.k>0;o.runSq.rotation.y=-b.bs*(90-b.boom)*.55*D;o.runSq.children[1].scale.y=Math.max(.001,e(ks));o.runSq.children[1].position.y=-(o.runSq.children[1].geometry.parameters.height*e(ks))/2-.1;o.runSq.children[1].scale.z=(.25+.75*b.eff)}
     for(const sd of R0.sides){sd.G.visible=R0.k>0;sd.G.scale.x=Math.max(.001,e(kb));sd.pv.scale.y=Math.max(.001,e(ks));sd.pv.scale.z=sd.sm.scale.z}}}
 /* ===== Bow chasers: two long guns in the bow (R) for firing on a ship you are chasing ===== */
-function chaseFire(){if(!S||!started||!WAR[S.type]||S.sunk||mode!=='pirate'||!PI)return;if(S.inPort||S.docked){toast('Harbour rules: no firing in port');return}S.safeT=0;if((S.cdC||0)>Wd.t){toast('Bow chasers reloading… '+Math.ceil((S.cdC-Wd.t)/C.timeScale)+' s');return}
+function chaseFire(aimed){if(!S||!started||!WAR[S.type]||S.sunk||mode!=='pirate'||!PI)return;if(S.inPort||S.docked){toast('Harbour rules: no firing in port');return}S.safeT=0;if((S.cdC||0)>Wd.t){toast('Bow chasers reloading… '+Math.ceil((S.cdC-Wd.t)/C.timeScale)+' s');return}
   S.cdC=Wd.t+9*(PI.up?1-.2*(PI.up.reload||0):1);const fx=Math.sin(S.h),fy=-Math.cos(S.h),rx=Math.cos(S.h),ry=Math.sin(S.h),L=TYPES[S.type].len,am=S.ammo==='chain'?'chain':'round',v=AMV[am];
   let bd=160;for(const o of boats){if(!o.navy||o.sunk)continue;const dx=o.x-S.x,dy=o.y-S.y,al=dx*fx+dy*fy,lat=Math.abs(dx*rx+dy*ry);if(al>10&&al<320&&lat<al*.45+12)bd=Math.min(bd,al)}
-  const z0=L>30?3.6:L>18?2.6:2,tF=bd/v,vz=(9.81*1.6*tF*tF/2-z0)/tF,G={am,n:2,left:2,hit:new Map(),fort:new Map(),land:[],x:S.x,y:S.y,chase:true};
+  const z0=L>30?3.6:L>18?2.6:2,tF=bd/v,vz=aimed?vz0(am,S.elev??.5):(9.81*1.6*tF*tF/2-z0)/tF,G={am,n:2,left:2,hit:new Map(),fort:new Map(),land:[],x:S.x,y:S.y,chase:true};
   for(const sd of[-1,1]){const px=S.x+fx*L*.47+rx*sd*.9,py=S.y+fy*L*.47+ry*sd*.9,sp=(Math.random()-.5)*5;shots.push({x:px,y:py,z:z0,vx:fx*v+rx*sp+S.vx,vy:fy*v+ry*sp+S.vy,vz:vz+(Math.random()-.5)*1.4,own:G});
     gunSmoke.push({x:px+fx*2,y:py+fy*2,z:3,vx:fx*6,vy:fy*6,r:1.2,a:0,l:5});flashes.push({x:px+fx*1.6,y:py+fy*1.6,z:z0,a:0,l:.16})}
   SND.guns(0,2);shake=.3;if(PI.tut)PI.tut.chT=(PI.tut.chT||0)+1;if(MP.on&&S.nid)mpEv({k:'chase',id:S.nid})}
@@ -3364,7 +3365,7 @@ const fleetOf=()=>boats.filter(b=>b.fleet&&!b.sunk);
 const relKn=(a,b)=>Math.hypot(a.vx-b.vx,a.vy-b.vy)/KT;
 function nearestNavy(from){let best=null,bd=1e9;for(const b of boats){if(!b.navy||b.sunk||b.rival||b.heldBy)continue;const d=dist(b,from);if(d<bd){bd=d;best=b}}return best}
 function boardTarget(){if(mode!=='pirate'||!PI||!S||S.sunk||!WAR[S.type])return null;const n=nearestNavy(S);return n&&dist(n,S)<BOARD_R?n:null}
-function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;if(portTryDock())return;if(portTryRaid())return;if(digTry())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
+function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;if(digTry())return;if(portTryDock())return;if(portTryRaid())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
   if(Wd.t<PI.boardCd){toast('Your crew are regrouping… '+Math.ceil((PI.boardCd-Wd.t)/C.timeScale)+' s');return}
   const t=boardTarget();if(!t){const n=nearestNavy(S);toast(n?'Get alongside '+n.name+' to board her: within '+BOARD_R+' m (she is '+Math.round(dist(n,S))+' m off)':'No navy ships left to board');return}
   const rv=relKn(t,S);if(rv>6){toast('Match her speed to board: you are '+rv.toFixed(1)+' kn apart (need under 6)');return}
@@ -3448,7 +3449,8 @@ function fleetAI(b,rd){const TT=TYPES[b.type],sk=Math.max(.75,b.skill),wfP=b.wf,
   for(const o of boats){if(!o.navy||o.sunk||o.struck)continue;if(Math.min(dist(o,S),att?dist(o,b):1e9)>(att?650:320))continue;const d=dist(o,b);if(d<fd){fd=d;foe=o}}
   if(!foe)for(const f of PI.forts){if(f.dead||f.friend)continue;if(Math.min(dist(f,S),att?dist(f,b):1e9)>(att?450:260))continue;const d=dist(f,b);if(d<fd){fd=d;foe=f}}
   let wp,sheetT=clamp((b.opt-5)/83,0,1),hold=null;
-  if(foe&&!S.sunk){
+  if(PI.raid&&!S.sunk&&Math.hypot(b.x-PI.raid.p.x,b.y-PI.raid.p.y)<650){const A=PI.raid.p.anc[(k+1)%PI.raid.p.anc.length];foe=null;wp={x:A.x,y:A.y};sheetT=Math.min(sheetT,.55)}
+  if(wp){}else if(foe&&!S.sunk){
     if(foe.h!==undefined){const frx=Math.cos(foe.h),fry=Math.sin(foe.h),sd=((b.x-foe.x)*frx+(b.y-foe.y)*fry)>0?1:-1;wp={x:foe.x+frx*sd*90,y:foe.y+fry*sd*90}}
     else{const a=Math.atan2(b.y-foe.y,b.x-foe.x)+.8;wp={x:foe.x+Math.cos(a)*120,y:foe.y+Math.sin(a)*120}}}
   else{
@@ -3501,13 +3503,13 @@ function pirateTarget(){if(!PI)return null;let best=null,bd=1e9;for(const t of P
 function drawPirate2D(sx,sy,rt){if(!PI)return;reefs2D(sx,sy,rt);
   for(const I of PI.isl){const X=sx(I.x),Y=sy(I.y);if(X<-I.r*PX*1.6||X>W+I.r*PX*1.6||Y<-I.r*PX*1.6||Y>H+I.r*PX*1.6)continue;
     const path=(k,pad)=>{cx.beginPath();for(let i=0;i<=64;i++){const th=i/64*6.2832,r=(islR(I,th)+pad)*k*PX;i?cx.lineTo(X+Math.cos(th)*r,Y+Math.sin(th)*r):cx.moveTo(X+Math.cos(th)*r,Y+Math.sin(th)*r)}cx.closePath()};
-    path(1,26);cx.fillStyle='rgba(80,200,200,.22)';cx.fill();path(1,10);cx.fillStyle='rgba(110,215,205,.3)';cx.fill();
+    path(1,26);cx.fillStyle=EV().d2s[0];cx.fill();path(1,10);cx.fillStyle=EV().d2s[1];cx.fill();
     path(1,2);cx.strokeStyle='rgba(255,255,255,.6)';cx.lineWidth=2;cx.stroke();
-    path(1,0);cx.fillStyle='#e2cf98';cx.fill();path(.78,0);cx.fillStyle='#5f8a44';cx.fill();path(.45,0);cx.fillStyle='#486b34';cx.fill();
+    path(1,0);cx.fillStyle=EV().d2[0];cx.fill();path(.78,0);cx.fillStyle=EV().d2[1];cx.fill();path(.45,0);cx.fillStyle=EV().d2[2];cx.fill();
     if(I.r>60){path(.2,0);cx.fillStyle='#7b7468';cx.fill()}
     for(let i=0;i<I.palms;i++){const th=I.seed+i*2.4,rr=islR(I,th)*(.55+.2*Math.sin(i*1.7)),px=X+Math.cos(th)*rr*PX,py=Y+Math.sin(th)*rr*PX;cx.strokeStyle='#2f5a22';cx.lineWidth=Math.max(1.5,PX*.5);cx.beginPath();
       for(let j=0;j<5;j++){const a=j*1.26+i;cx.moveTo(px,py);cx.lineTo(px+Math.cos(a)*PX*3,py+Math.sin(a)*PX*3)}cx.stroke()}}
-  port2D(cx,sx,sy);seaLife2D(sx,sy,rt);treasure2D(sx,sy,rt);
+  port2D(cx,sx,sy);seaLife2D(sx,sy,rt);craft2D(sx,sy);wild2D(sx,sy);treasure2D(sx,sy,rt);
   for(const f of PI.forts){const X=sx(f.x),Y=sy(f.y);cx.save();cx.translate(X,Y);cx.rotate(f.a);
     cx.fillStyle='#7a5a38';cx.fillRect(PX*4,-PX*2,PX*24,PX*4);cx.fillStyle=f.dead?'#3a3532':'#9a958c';cx.fillRect(-PX*7,-PX*7,PX*14,PX*14);cx.strokeStyle='#4a4640';cx.lineWidth=2;cx.strokeRect(-PX*7,-PX*7,PX*14,PX*14);
     if(!f.dead){cx.fillStyle='#222';for(let i=-1;i<=1;i++)cx.fillRect(PX*6,i*PX*4-PX*.6,PX*3,PX*1.2)}cx.restore();
@@ -3761,7 +3763,7 @@ function rwStep(rd){RW.acc+=rd;if(RW.acc<1/14)return;RW.acc=0;if(!RW.buf.length)
   if(GHO.rec){GHO.rec.d.length=s.gl;GHO.rec.sp.length=s.gs;GHO.rec.lt=-1e9}if(SC&&s.sc)Object.assign(SC,s.sc);
   if(R.state==='pre'||R.state==='racing')R.rewound=true;spray.length=0;RW.n=0;shake=0;envP=envAt(Wd,S.x,S.y)}
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;
-  if(e.code==='KeyR'){e.preventDefault();if(!e.repeat){if(mode==='pirate')chaseFire();else if(rewindOK())RW.held=true;else if(started&&mode!=='pirate'&&!O.rewind)toast('Rewind is off: turn it on in Settings')}}
+  if(e.code==='KeyR'){e.preventDefault();if(!e.repeat){if(mode==='pirate')aimStart(2);else if(rewindOK())RW.held=true;else if(started&&mode!=='pirate'&&!O.rewind)toast('Rewind is off: turn it on in Settings')}}
   else if(e.code==='KeyC'&&!e.repeat)toggleAmmo();
   else if(e.code==='KeyB'&&!e.repeat)boardPlayer();
   else if(e.code==='KeyF'&&!e.repeat)fleetOrder();
@@ -3826,8 +3828,8 @@ function postSetup(){ghostSetup();if(course&&R.state==='pre')SND.horn(.8);
 /* ===== Broadsides: deck roll, ammunition, damage ===== */
 function deckRoll(b,side){const WV=T3?T3.WV:waveSet(),t=performance.now()/1000,rx=Math.cos(b.h)*side,ry=Math.sin(b.h)*side,B=TYPES[b.type].beam*.4;return(waveAt(WV,b.x+rx*B,b.y+ry*B,t)-waveAt(WV,b.x-rx*B,b.y-ry*B,t))/(2*B)}
 function toggleAmmo(){if(!S||!WAR[S.type]||!started)return;const nx={round:'chain',chain:mode==='pirate'?'grape':'round',grape:'round'};S.ammo=nx[S.ammo||'round'];toast(S.ammo==='chain'?'Chain shot loaded: shreds rigging and brings masts down. Shorter range':S.ammo==='grape'?'Grapeshot loaded: cuts down her crew before you board. Short range':'Round shot loaded: holes the hull')}
-$('rfGo').onclick=closeRefit;$('ptGo').onclick=castOff;$('pcGo').onclick=()=>{$('portCall').hidden=true;closeRefit()};for(const b of document.querySelectorAll('#ptTabs button'))b.onclick=()=>{PORTUI.tab=b.dataset.t;portDraw()};$('rpSkip').onclick=()=>{if(PI&&PI.tut&&!PI.tut.wait){PI.tut.wait=0;tutNext()}};$('mlPist').onclick=()=>boardTac('pist');$('mlGren').onclick=()=>boardTac('gren');$('mlRush').onclick=()=>boardTac('rush');$('mlCapt').onclick=()=>boardTac('capt');$('ammoBtn').onclick=$('tAmmo').onclick=toggleAmmo;$('pumpBtn').onclick=$('tPump').onclick=togglePump;$('stunBtn').onclick=$('tStun').onclick=setStun;$('chaseBtn').onclick=$('tChase').onclick=chaseFire;$('duHi').onclick=()=>duelIn('hi');$('duLo').onclick=()=>duelIn('lo');$('duLu').onclick=()=>duelIn('lu');$('przJoin').onclick=()=>capture(PI.prize,'join');$('przRep').onclick=()=>capture(PI.prize,'rep');$('przLoot').onclick=()=>capture(PI.prize,'loot');$('boardBtn').onclick=$('tBoard').onclick=boardPlayer;$('fleetBtn').onclick=$('tFleet').onclick=fleetOrder;$('cmdBtn').onclick=$('tCmd').onclick=()=>takeCommand();
-function hullCheck(){if(mode!=='pirate'||!S||S.hull===undefined)return;if(S.hull<=0&&!S.sunk){S.sunk=true;S.sinkT=0;PI.board=null;lootLoss(S);const fl=fleetOf();if(fl.length){let n=fl[0];for(const f of fl)if(dist(f,S)<dist(n,S))n=f;toast('She is going down! You take to the longboat and row for '+n.name);fxq.push({t:2.5,f:()=>{if(!n.sunk&&!PI.over)takeCommand(n);else if(!fleetOf().length)pirateOver(false)}})}else fxq.push({t:4,f:()=>pirateOver(false)})}}
+$('rfGo').onclick=closeRefit;$('ptGo').onclick=castOff;$('pcGo').onclick=()=>{$('portCall').hidden=true;closeRefit()};for(const b of document.querySelectorAll('#ptTabs button'))b.onclick=()=>{PORTUI.tab=b.dataset.t;portDraw()};$('rpSkip').onclick=()=>{if(PI&&PI.tut&&!PI.tut.wait){PI.tut.wait=0;tutNext()}};$('mlPist').onclick=()=>boardTac('pist');$('mlGren').onclick=()=>boardTac('gren');$('mlRush').onclick=()=>boardTac('rush');$('mlCapt').onclick=()=>boardTac('capt');$('ammoBtn').onclick=$('tAmmo').onclick=toggleAmmo;$('pumpBtn').onclick=$('tPump').onclick=togglePump;$('stunBtn').onclick=$('tStun').onclick=setStun;$('duHi').onclick=()=>duelIn('hi');$('duLo').onclick=()=>duelIn('lo');$('duLu').onclick=()=>duelIn('lu');$('przJoin').onclick=()=>capture(PI.prize,'join');$('przRep').onclick=()=>capture(PI.prize,'rep');$('przLoot').onclick=()=>capture(PI.prize,'loot');$('boardBtn').onclick=$('tBoard').onclick=boardPlayer;$('fleetBtn').onclick=$('tFleet').onclick=fleetOrder;$('cmdBtn').onclick=$('tCmd').onclick=()=>takeCommand();
+function hullCheck(){if(mode!=='pirate'||!S||S.hull===undefined)return;diffScale();if(S.hull<=0&&!S.sunk){S.sunk=true;S.sinkT=0;PI.board=null;lootLoss(S);const fl=fleetOf();if(fl.length){let n=fl[0];for(const f of fl)if(dist(f,S)<dist(n,S))n=f;toast('She is going down! You take to the longboat and row for '+n.name);fxq.push({t:2.5,f:()=>{if(!n.sunk&&!PI.over)takeCommand(n);else if(!fleetOf().length)pirateOver(false)}})}else fxq.push({t:4,f:()=>pirateOver(false)})}}
 
 /* ===== Weather drama: lightning, waterspouts, rogue waves, spray ===== */
 const spray=[],flashes=[],LTN=[];
@@ -4233,8 +4235,8 @@ function seaSteer(o,u,rd){let tx=Math.sin(o.h),ty=-Math.cos(o.h);for(const I of 
   for(const p of PI.ports||[]){const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy),R0=(p.R||60)+50;if(d<R0){tx+=dx/d*2;ty+=dy/d*2}}
   const th=Math.atan2(tx,-ty);let dh=((th-o.h+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;o.h+=clamp(dh,-.5*rd,.5*rd);o.x+=Math.sin(o.h)*u*rd;o.y-=Math.cos(o.h)*u*rd}
 function seaTick(rd){if(!PI||!S||!BS)return;if(SEA.ref!==PI)seaInit();
-  while(SEA.wh.length<2){const w={};if(!seaNewWhale(w,S))break;SEA.wh.push(w)}
-  while(SEA.dp.length<2){const d={};if(!seaNewPod(d,S))break;SEA.dp.push(d)}
+  while(SEA.wh.length<EV().whales){const w={};if(!seaNewWhale(w,S))break;SEA.wh.push(w)}
+  while(SEA.dp.length<EV().pods){const d={};if(!seaNewPod(d,S))break;SEA.dp.push(d)}
   // whales: cruise, surface to blow, and now and then hurl themselves clear of the sea
   for(const w of SEA.wh){if(dist(w,S)>750&&w.st!=='breach'){seaNewWhale(w,S);continue}seaSteer(w,w.st==='breach'?w.u*2.5:w.u,rd);w.t+=rd;
     if(w.st==='swim'){w.y3+=(-6-w.y3)*Math.min(1,rd);w.pitch*=.95;w.roll*=.95;w.next-=rd;if(w.next<=0){const r=Math.random();if(r<.45){w.st='breach';w.t=0;w.sp=0}else{w.st='blow';w.t=0;w.blow=0}}}
@@ -4251,7 +4253,7 @@ function seaTick(rd){if(!PI||!S||!BS)return;if(SEA.ref!==PI)seaInit();
     else seaSteer(d,d.u,rd);
     const fx=Math.sin(d.h),fy=-Math.cos(d.h);
     for(const m of d.m){const ox=near?(m.ox>0?1:-1)*(2.5+Math.abs(m.ox)*.35):m.ox,oy=near?m.oy*.6:m.oy;const tx=d.x+Math.cos(d.h)*ox+fx*oy,ty=d.y+Math.sin(d.h)*ox+fy*oy;m.x+=(tx-m.x)*Math.min(1,rd*2);m.y+=(ty-m.y)*Math.min(1,rd*2);m.h=d.h;
-      m.ph+=rd/m.per;if(m.ph>=1){m.ph-=1;m.leap=Math.random()<.18?1:0;if(m.leap&&dist(m,S)<300)splash(m.x,m.y,2)}
+      m.ph+=rd/m.per;if(m.ph>=1){m.ph-=1;m.leap=Math.random()<(EV().porp?0:.18)?1:0;if(m.leap&&dist(m,S)<300)splash(m.x,m.y,2)}
       const q=m.ph;if(m.leap){const a=clamp((q-.1)/.55,0,1);m.y3=a>0&&a<1?-.4+3.2*Math.sin(a*Math.PI):-1.2;m.pitch=a>0&&a<1?Math.cos(a*Math.PI)*.9:0;if(a>=1&&!m.sp2){m.sp2=1;if(dist(m,S)<300)splash(m.x,m.y,3)}if(a<1)m.sp2=0}
       else{const a=clamp((q-.15)/.45,0,1);m.y3=a>0&&a<1?-.9+1.15*Math.sin(a*Math.PI):-1.3;m.pitch=a>0&&a<1?Math.cos(a*Math.PI)*.5:0}}}
   krakenTick(rd);krakenPanel()}
@@ -4348,7 +4350,7 @@ function updSea3(rt){const t3=T3;if(!BS||!PI||SEA.ref!==PI||!t3.pirG)return;
   const place=(o,x,y,yy,h,p,r)=>{o.position.set(x,yy,y);o.rotation.set(p,-h,r,'YXZ')};
   for(const w of SEA.wh){if(!w.o3){w.o3=seaMesh('whale');t3.pirG.add(w.o3)}const vis=w.y3>-5.5&&dist(w,S)<600;w.o3.visible=vis;if(!vis)continue;const wv=waveAt(t3.WV,w.x,w.y,rt);place(w.o3,w.x,w.y,wv+w.y3,w.h,w.pitch,w.roll);
     if(w.o3.userData.fl)w.o3.userData.fl.rotation.x=Math.PI/2+(w.st==='dive'&&w.fl?.9:Math.sin(rt*1.4)*.12)}
-  for(const d of SEA.dp)for(const m of d.m){if(!m.o3){m.o3=seaMesh('dolphin');t3.pirG.add(m.o3)}const vis=m.y3>-1.1&&dist(m,S)<450;m.o3.visible=vis;if(!vis)continue;place(m.o3,m.x,m.y,waveAt(t3.WV,m.x,m.y,rt)+m.y3,m.h,m.pitch,0)}
+  for(const d of SEA.dp)for(const m of d.m){if(!m.o3){m.o3=seaMesh('dolphin');if(EV().porp)m.o3.scale.setScalar(.7);t3.pirG.add(m.o3)}const vis=m.y3>-1.1&&dist(m,S)<450;m.o3.visible=vis;if(!vis)continue;place(m.o3,m.x,m.y,waveAt(t3.WV,m.x,m.y,rt)+m.y3,m.h,m.pitch,0)}
   for(const k of SEA.kr){const on=k.st==='rise'||k.st==='hold'||k.st==='sink';if(!k.o3){if(!on)continue;k.o3=seaMesh('kraken');t3.pirG.add(k.o3)}k.o3.visible=on&&!!k.tgt;if(!k.o3.visible)continue;
     const b=k.tgt,wv=waveAt(t3.WV,k.x,k.y,rt);const body=k.o3.children,yb=wv-6+k.e*6.2+Math.sin(rt*1.3)*.3;for(let i=0;i<6;i++){const c=body[i];if(!c.userData.p0)c.userData.p0=c.position.clone()}
     // the body faces the ship
@@ -4362,8 +4364,8 @@ function updSea3(rt){const t3=T3;if(!BS||!PI||SEA.ref!==PI||!t3.pirG)return;
 /* ===== Raiding a navy harbour: a running fight ashore, fought with four orders like boarding ===== */
 const RSTANCE={wall:{t:'Musketeers line the harbour wall',c:'gren'},sally:{t:'The garrison sallies out along the quay',c:'pist'},gate:{t:'They are holding the fort gate',c:'rush'}};
 const RTACT={pist:{n:'Musket volley',k:.09,m:.12},gren:{n:'Grenadoes',k:.11,m:.17},rush:{n:'Storm the gate',k:.14,m:.19,cost:.05}};
-function raidStart(p,gar,dead){const men=crewOf(S),m0=Math.max(6,Math.round(men*.85));PI.raid={p,gar,dead,m:m0,m0,e:Math.max(6,gar),e0:Math.max(6,gar),mm:1,em:clamp(1-.12*dead,.5,1),cd:1.2,gren:3,st:'wall',stT:3.5,T:0,fx:0,hard:p.naval?.7:1,D:Math.max(1.1,(p.naval?1.8:1.4)-.3*dead)};
-  SND.crunch();shake=.4;toast('Your raiders storm ashore at '+p.name+'! Answer the garrison with the right order (1-4)')}
+function raidStart(p,gar,dead){const men=crewOf(S),own=Math.max(6,Math.round(men*.85)),hp=typeof raidHelpers==='function'?raidHelpers(p):[];let hm=0;for(const b of hp){b.raidHelp=Math.round(crewOf(b)*.6);hm+=b.raidHelp}const m0=own+hm;PI.raid={p,gar,dead,m:m0,m0,own,e:Math.max(6,gar),e0:Math.max(6,gar),mm:1,em:clamp(1-.12*dead,.5,1),cd:1.2,gren:3,st:'wall',stT:3.5,T:0,fx:0,hard:p.naval?.7:1,D:Math.max(1.1,(p.naval?1.8:1.4)-.3*dead)};
+  SND.crunch();shake=.4;toast('Your raiders storm ashore at '+p.name+(hp.length?', with '+hm+' men from '+hp.map(b=>b.name).join(' and '):'')+'! Answer the garrison with the right order (1-4)')}
 function raidTac(a){const B=PI&&PI.raid;if(!B||B.cd>0)return;
   if(a==='capt'){if(B.em>.5){toast('The commandant is behind his redoubt: break the garrison\'s nerve first');return}B.cd=3;const ch=.25+.6*(1-B.em);
     if(Math.random()<ch){B.em=0;B.capt=1;toast('You seize the commandant! He hands over his sword and the keys to the treasury');SND.clang();SND.cheer()}else{B.mm-=.22;B.m-=B.m0*.07;toast('The commandant\'s guard throws you back! Your men falter');SND.clang();SND.hit(0)}return}
@@ -4373,11 +4375,11 @@ function raidTac(a){const B=PI&&PI.raid;if(!B||B.cd>0)return;
   toast((good?'✔ ':'✘ ')+T.n+(good?': '+Math.round(k)+' of the garrison down!':': it barely tells, and the garrison hits back'));if(good){B.st=Object.keys(RSTANCE)[Math.floor(Math.random()*3)];B.stT=3+Math.random()*2}
   const p=B.p;for(let i=0;i<(a==='gren'?4:a==='pist'?10:3);i++){const x=p.qx1+(Math.random()-.5)*30,y=p.qy1+(Math.random()-.5)*30;flashes.push({x,y,z:3+Math.random()*2,a:-Math.random()*.2,l:a==='gren'?.25:.08});if(a==='gren')gunSmoke.push({x,y,z:3,vx:0,vy:0,r:1.6,a:0,l:4})}a==='rush'?SND.clang():SND.guns(80,a==='gren'?3:6)}
 function raidTick(rd){const B=PI.raid;if(!B)return;const p=B.p;
-  if(S.sunk||!inBasin(p,S.x,S.y)&&Math.hypot(S.x-p.x,S.y-p.y)>220){PI.raid=null;p.raidCd=Wd.t+45;toast('You sailed off and left your raiders ashore! The raid on '+p.name+' collapses');S.crew=Math.max(8,crewOf(S)-Math.round(B.m));return}
+  if(S.sunk||!inBasin(p,S.x,S.y)&&Math.hypot(S.x-p.x,S.y-p.y)>220){PI.raid=null;p.raidCd=Wd.t+45;toast('You sailed off and left your raiders ashore! The raid on '+p.name+' collapses');S.crew=Math.max(8,crewOf(S)-Math.round(B.m*B.own/B.m0));for(const b of fleetOf())b.raidHelp=0;return}
   B.T+=rd;B.cd=Math.max(0,B.cd-rd);B.stT-=rd;if(B.stT<=0){B.st=Object.keys(RSTANCE)[Math.floor(Math.random()*3)];B.stT=3.5+Math.random()*2.5}
   if(B.T>1.2){const ex=Math.min(1.8,B.m/Math.max(1,B.e*B.D)),dE=B.e*.032*ex*rd,dM=B.m*.033*(1/ex)*1.2*rd;B.e-=dE;B.m-=dM;B.em-=dE/B.e0*1.2*B.hard;B.mm-=dM/B.m0*1.3}
   B.fx-=rd;if(B.fx<=0){B.fx=.1+Math.random()*.25;const x=p.qx1+(Math.random()-.5)*34,y=p.qy1+(Math.random()-.5)*34;flashes.push({x,y,z:3+Math.random()*2,a:0,l:.07});if(Math.random()<.4)gunSmoke.push({x,y,z:3.5,vx:0,vy:0,r:.8,a:0,l:3});if(Math.random()<.3)SND.guns(160,1)}
-  const won=B.em<=0||B.e<=B.e0*.15,lost=B.mm<=0||B.m<=B.m0*.25;if(!won&&!lost)return;PI.raid=null;$('rfight').hidden=true;raidEnd(p,won,Math.round(B.m0-Math.max(0,B.m)),B.gar,B.dead)}
+  const won=B.em<=0||B.e<=B.e0*.15,lost=B.mm<=0||B.m<=B.m0*.25;if(!won&&!lost)return;PI.raid=null;$('rfight').hidden=true;const lostAll=B.m0-Math.max(0,B.m);for(const b of fleetOf())if(b.raidHelp){b.crew=Math.max(4,crewOf(b)-Math.round(lostAll*b.raidHelp/B.m0));b.raidHelp=0}raidEnd(p,won,Math.round(lostAll*B.own/B.m0),B.gar,B.dead)}
 function raidPanel(){const el=$('rfight'),B=PI&&PI.raid;if(!B||!started){el.hidden=true;return}el.hidden=false;
   const bar=(v,c)=>`<i style="width:${Math.round(clamp(v,0,1)*100)}%;background:${c}"></i>`;
   $('rfT').textContent='Raiding '+B.p.name;$('rfUs').innerHTML=`<span>Your raiders <b>${Math.max(0,Math.round(B.m))}</b></span><em>${bar(B.mm,'#d9a441')}</em>`;$('rfThem').innerHTML=`<span>The garrison <b>${Math.max(0,Math.round(B.e))}</b></span><em>${bar(B.em,'#c0392b')}</em>`;
@@ -4515,6 +4517,123 @@ function tavernDraw(L,btn,k){const m=PI.tmap,need=!m||m.dug||m.pieces<3,c=Math.r
   btn(`<b>Buy a torn map piece · ${c} gold</b><span>${!need?'You already have the whole map: go and dig':m&&!m.dug?'You have '+m.pieces+' of 3 pieces':'The first piece of a new map'}</span>`,!need||purse()<c,()=>{if(!spend(c))return;mapPiece('From the old salt');portDraw()});
   const tr=boats.filter(b=>b.merchant&&!b.sunk&&!b.struck),g=tr.find(b=>b.galleon);
   L.insertAdjacentHTML('beforeend',`<h3>Gossip</h3><p class="note">${g?'They say the '+esc(g.name)+' is crossing the islands to the '+compassDir(g)+' right now, heavy with silver.':'No word of the treasure fleet yet. She sails when the season turns.'} ${tr.length?tr.length+' merchant'+(tr.length>1?'s are':' is')+' at sea.':''}</p>`)}
+/* ===== Difficulty: Easy, Normal and Hard scale the damage your own ship takes from every source ===== */
+let DIFF='normal';try{const v=localStorage.getItem('bs_diff');if(v&&['easy','normal','hard'].includes(v))DIFF=v}catch(e){}
+const DIFFK={easy:.5,normal:.75,hard:1};
+function diffScale(){if(!S||S.hull===undefined||mode!=='pirate')return;const k=DIFFK[DIFF]??.75;
+  if(S._h0!==undefined&&S.hull<S._h0)S.hull=S._h0-(S._h0-S.hull)*k;if(S._l0!==undefined&&(S.leak||0)>S._l0)S.leak=S._l0+((S.leak||0)-S._l0)*k;S._h0=S.hull;S._l0=S.leak||0}
+/* ===== Fleet orders you can always see: a banner that says what your fleet is doing, and switches it when tapped ===== */
+function fleetChip(){const el=$('fleetChip');if(!el)return;const nf=mode==='pirate'&&PI&&S&&!S.sunk&&started?fleetOf().length:0;if(!nf){el.hidden=true;return}el.hidden=false;
+  const att=PI.order==='attack',rd=PI.raid&&fleetOf().some(b=>b.raidHelp);el.className=att?'att':'fol';
+  const tx=rd?'Fleet ashore with you':att?'Fleet: engage at will':'Fleet: follow me',sub=rd?'raiding '+PI.raid.p.name:att?'tap to recall':'tap to attack';
+  if(el.dataset.t!==tx+sub){el.dataset.t=tx+sub;el.innerHTML=`<i>${att?'⚔':'⚑'}</i><b>${tx}</b><small>${nf} ship${nf>1?'s':''} · ${sub} (F)</small>`}}
+(function(){if(typeof BS==='undefined'||!BS)return;const d=document.createElement('button');d.id='fleetChip';d.hidden=true;d.type='button';d.onclick=e=>{e.stopPropagation();fleetOrder()};document.querySelector('main').appendChild(d);
+  const st=document.createElement('style');st.textContent=`#fleetChip{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(10px + var(--st));display:flex;align-items:center;gap:8px;padding:5px 14px 5px 8px;border-radius:20px;
+    font:600 13px 'Barlow Semi Condensed',system-ui,sans-serif;color:#fff3d6;border:2px solid #d9a441;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;pointer-events:auto;white-space:nowrap}
+    #fleetChip[hidden]{display:none}#fleetChip i{font-style:normal;font-size:17px}#fleetChip b{font:400 17px 'Pirata One',Georgia,serif;letter-spacing:.02em}#fleetChip small{opacity:.85;font-size:12px}
+    #fleetChip.fol{background:linear-gradient(#4a3216,#2a1a0a)}#fleetChip.att{background:linear-gradient(#c23a24,#7d1e12)}
+    :root[data-phone] #fleetChip{top:calc(48px + var(--st));padding:3px 10px 3px 6px;gap:6px}:root[data-phone] #fleetChip b{font-size:15px}:root[data-phone] #fleetChip small{display:none}
+    body.inmenu #fleetChip{display:none}`;document.head.appendChild(st)})();
+// fleet ships that are close by land their men with yours when you raid a harbour
+function raidHelpers(p){return fleetOf().filter(b=>!b.sunk&&(inBasin(p,b.x,b.y)||Math.hypot(b.x-p.x,b.y-p.y)<380))}
+/* ===== Credits ===== */
+(function(){if(typeof BS==='undefined'||!BS)return;const h=$('mmHow');if(!h)return;h.insertAdjacentHTML('afterend','<div id="mmCred"><span>Credits</span><p>Edward Dampier<br>Frederick Dampier</p></div>');
+  const st=document.createElement('style');st.textContent=`#mmCred{margin:18px auto 2px;text-align:center;opacity:.78}#mmCred span{display:inline-block;font:400 15px/1 'Pirata One',Georgia,serif;letter-spacing:.12em;color:#7d1e12;padding:0 14px;position:relative}
+    #mmCred span:before,#mmCred span:after{content:'';position:absolute;top:50%;width:36px;border-top:1px solid rgba(125,30,18,.45)}#mmCred span:before{right:100%}#mmCred span:after{left:100%}
+    #mmCred p{margin:6px 0 0;font:italic 15px/1.45 'IM Fell English',Georgia,serif;color:#3e230f}`;document.head.appendChild(st)})();
+/* ===== Waters: Caribbean, Mediterranean, Baltic and Polynesian seas, each with its own islands, towns, light, local craft and sea life ===== */
+const ENVS={
+  carib:{n:'Caribbean',sea:[1,1,1],sh:[1,1,1],sky:[1,1,1],hor:[1,1,1],fog:1,sun:1,cl:[0,1],
+    sand:['#f2dfb2','#d8bf8e'],wet:['#bba273','#d6c497'],grass:['#9bbf52','#5f9a3a','#33702a','#5a5a34'],rock:['#c4b79c','#8a7f6c','#5d564a'],rockI:['#d0c6b2','#948a78'],
+    d2:['#e2cf98','#5f8a44','#486b34'],d2s:['rgba(80,200,200,.22)','rgba(110,215,205,.3)'],
+    palm:1,bush:1,treeP:.42,tree:'broad',BC:['#7fb35a','#95c463','#6a9a4c','#a8c96a','#78a856'],vil:'huts',peak:1,rocks:1,whales:2,pods:2,porp:false,seals:0,turtles:0,craft:'sloop',nCraft:6},
+  med:{n:'Mediterranean',sea:[.72,.98,1.32],sh:[.92,.95,1.12],sky:[.92,1,1.08],hor:[1.03,1.01,.96],fog:.75,sun:1.12,cl:[0,.4],
+    sand:['#efe4c8','#dccca6'],wet:['#b9a988','#d3c4a0'],grass:['#b9ae6c','#8c8f4e','#5f6b3a','#7a7050'],rock:['#e8e2d2','#bfb6a2','#8d8576'],rockI:['#efe9da','#b8af9c'],
+    d2:['#ece0c2','#9a9a5a','#6f7a44'],d2s:['rgba(70,150,210,.22)','rgba(110,180,220,.3)'],
+    palm:.12,bush:.8,treeP:.55,tree:'med',BC:['#8f9a5a','#a3a466','#6f7d48','#b0aa70','#7c8a52'],vil:'white',peak:1.3,rocks:1.5,whales:1,pods:3,porp:false,seals:0,turtles:0,craft:'felucca',nCraft:7},
+  baltic:{n:'Baltic',sea:[.66,.82,.74],sh:[.4,.52,.46],sky:[.74,.8,.88],hor:[.9,.93,.96],fog:2.2,sun:.68,cl:[.55,1],
+    sand:['#c6bfab','#a8a08e'],wet:['#8b8474','#a39c8a'],grass:['#7c9658','#55783c','#2e5630','#4b5336'],rock:['#b6aea8','#86807a','#5a5550'],rockI:['#c2b6ae','#7d7672'],
+    d2:['#bdb4a0','#56763c','#2f5530'],d2s:['rgba(90,120,120,.25)','rgba(120,150,145,.3)'],
+    palm:0,bush:.9,treeP:.85,tree:'pine',BC:['#4f7a3c','#5f8a45','#3f6a34','#6a8a4a','#46703a'],vil:'red',peak:.5,rocks:3,whales:0,pods:1,porp:true,seals:9,turtles:0,craft:'faering',nCraft:6},
+  poly:{n:'Polynesian',sea:[.86,1.12,1.06],sh:[1.02,1.1,1.06],sky:[1,1.02,1],hor:[1,1.01,.99],fog:.9,sun:1.05,cl:[.12,.85],
+    sand:['#f8f0d8','#e8dab6'],wet:['#c8b890','#e2d4b0'],grass:['#62b04a','#3f9034','#1d6a26','#365a2a'],rock:['#6e6660','#4a4440','#2e2a28'],rockI:['#5e5852','#2e2a28'],
+    d2:['#f2e6c4','#3f8f34','#1f6a26'],d2s:['rgba(60,220,210,.28)','rgba(120,235,215,.35)'],
+    palm:1.7,bush:1.5,treeP:.35,tree:'broad',BC:['#4f9a3a','#5cab44','#3a8030','#6abb4e','#468a36'],vil:'fale',peak:1.75,rocks:.8,whales:3,pods:2,porp:false,seals:0,turtles:7,craft:'outrigger',nCraft:8}};
+let ENV='carib';try{const v=localStorage.getItem('bs_env');if(v&&ENVS[v])ENV=v}catch(e){}
+let ENV_ACT=ENV;const EV=()=>ENVS[BS?ENV_ACT:'carib']||ENVS.carib;
+/* --- harbour sizes: small towns, busy ports and great harbours --- */
+const PSIZE={small:{k:1,town:5,moor:2,gar:140,cut:2},medium:{k:1.18,town:9,moor:4,gar:180,cut:3},large:{k:1.38,town:15,moor:6,gar:230,cut:4}};
+function portSizeFor(I,i,naval,rnd){if(naval)return I.r>=55||rnd()<.5?'large':'medium';if(i===0)return I.r>=60?'large':'medium';return rnd()<.5?'small':'medium'}
+/* --- trees of the north and of the Mediterranean: pines, cypresses and olives --- */
+let CONG=null;
+function conGeos(){if(CONG)return CONG;const pine=[[new THREE.CylinderGeometry(.22,.38,7,6),MX(0,3.5,0),'#5a4330']];
+  [[3.4,4.6,4.4],[2.8,4.2,6.6],[2.1,3.6,8.7],[1.3,3,10.6],[.6,2,12.2]].forEach(([r,h,y],i)=>pine.push([new THREE.ConeGeometry(r,h,8,1),MX(0,y,0,i*.7),i%2?'#2f4f2b':'#38592f']));
+  const cyp=[[new THREE.CylinderGeometry(.15,.25,2.4,6),MX(0,1.2,0),'#5a4330'],[new THREE.SphereGeometry(1,10,8),MX(0,6.2,0,0,1.25,5.6,1.25),'#3e5330'],[new THREE.ConeGeometry(.8,2.6,8),MX(0,11.6,0),'#3a4e2d']];
+  const oli=[[new THREE.CylinderGeometry(.25,.45,3,6),MX(0,1.5,0,0,1,1,1,.15),'#6b5a48'],[new THREE.SphereGeometry(1,9,7),MX(.4,4,0,0,2.6,1.6,2.4),'#8c9a6a'],[new THREE.SphereGeometry(1,9,7),MX(-1,3.6,.8,0,1.8,1.2,1.7),'#9aa878'],[new THREE.SphereGeometry(1,9,7),MX(.6,3.5,-1.2,0,1.6,1.1,1.6),'#7f8c60']];
+  return CONG={pine:mergeParts(pine),cyp:mergeParts(cyp),oli:mergeParts(oli)}}
+function conifers(g,trs,kind){const G=conGeos(),m=swayMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}),.08,false),dm=new THREE.Object3D();
+  const lists=kind==='pine'?{pine:trs}:{cyp:trs.filter(e=>e[5]<.45),oli:trs.filter(e=>e[5]>=.45)};
+  for(const[k,L] of Object.entries(lists)){if(!L.length)continue;const im=new THREE.InstancedMesh(G[k],m,L.length);L.forEach((e,i)=>{const s=e[4]*(k==='pine'?1.05:k==='cyp'?.95:1.1);dm.position.set(e[0],e[1],e[2]);dm.rotation.set(0,e[3],0);dm.scale.set(s,s*(.85+e[5]*.35),s);dm.updateMatrix();im.setMatrixAt(i,dm.matrix)});im.frustumCulled=false;g.add(im)}}
+/* --- towns: whitewashed Mediterranean houses, falu-red Baltic cottages, Polynesian fale, Caribbean huts --- */
+function townCount(I){return I.port?PSIZE[I.port.size||'small'].town:(I.r>80?5:3)}
+function town(parts,I,K,R,a,ox,oz,px,pz,extra){const st=EV().vil,n=extra?Math.max(0,townCount(I)-6):townCount(I),big=n>=9,placed=[];if(!n)return;
+  const ok=(x,z,r)=>{const y=islH(I,x,z);if(y<.9||y>9)return false;for(const t of K.forts)if(Math.hypot(x-t.x,z-t.y)<16)return false;for(const q of placed)if(Math.hypot(x-q[0],z-q[1])<r)return false;if(I.port){const p=I.port,dx=x-I.x,dz=z-I.y,s2=dx*p.dx+dz*p.dy;if(s2>islR(I,Math.atan2(dz,dx))*.97)return false}return true};
+  const roofG=()=>{const sh=new THREE.Shape();sh.moveTo(-.5,0);sh.lineTo(.5,0);sh.lineTo(0,.5);sh.lineTo(-.5,0);const g=new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false});g.translate(0,0,-.5);return g};
+  let made=0;for(let row=extra?1:0;made<n&&row<7;row++)for(let c=0;made<n&&c<9;c++){const off=(c%2?1:-1)*Math.ceil(c/2)*(st==='red'?10:8.5)+(R()-.5)*2.5,back=-4-row*(st==='white'?8:10)-R()*3,x=K.vx+px*off+ox*back,z=K.vz+pz*off+oz*back;
+    if(!ok(x,z,st==='white'?6.5:8))continue;placed.push([x,z]);made++;const y=islH(I,x,z)-.1,ry=-a+Math.PI/2+(R()-.5)*.25,cs=Math.cos(ry),sn=Math.sin(ry),at=(u,v)=>[x+cs*u+sn*v,z-sn*u+cs*v];
+    if(st==='white'){const W=4+R()*2.5,D=4+R()*1.5,H=3+(R()<.35?2.8:0)+R()*.6,wc=['#f6f3ec','#f1ebdd','#f4efe4','#ece4d2'][(R()*4)|0];parts.push([boxU(W,H,D,2),MX(x,y+H/2,z,ry),wc]);
+      if(R()<.55)parts.push([boxU(W+.25,.3,D+.25,2),MX(x,y+H+.15,z,ry),'#e6e0d2']);else{const rf=new THREE.CylinderGeometry(.3,1,1,4,1);rf.rotateY(Math.PI/4);parts.push([rf,MX(x,y+H+.75,z,ry,(W+.8)*.71,1.5,(D+.8)*.71),'#b8553a'])}
+      {const[dx,dz]=at(0,D/2+.03);parts.push([new THREE.BoxGeometry(1,1.8,.1),MX(dx,y+.9,dz,ry),R()<.5?'#2f5f9a':'#3a6a4a'])}for(const s2 of[-1,1]){const[wx,wz]=at(s2*W*.3,D/2+.03);parts.push([new THREE.BoxGeometry(.7,.8,.1),MX(wx,y+H-1.1,wz,ry),'#2a2a2a'])}}
+    else if(st==='red'){const W=6+R()*2,D=4.5,H=3.2,wc=R()<.82?'#8e2a1e':['#c9a24a','#e7e0cf'][(R()*2)|0];parts.push([boxU(W,H,D,2),MX(x,y+H/2,z,ry),wc]);
+      parts.push([roofG(),MX(x,y+H,z,ry,D+1.2,4.4,W+1),R()<.5?'#3a3632':'#4d5a34']);for(const s2 of[-1,1]){const[cx2,cz2]=at(s2*W/2,D/2);parts.push([new THREE.BoxGeometry(.22,H,.22),MX(cx2,y+H/2,cz2,ry),'#f2efe6'])}
+      {const[dx,dz]=at(0,D/2+.03);parts.push([new THREE.BoxGeometry(1,1.9,.1),MX(dx,y+.95,dz,ry),'#f2efe6'])}for(const s2 of[-1,1]){const[wx,wz]=at(s2*W*.3,D/2+.03);parts.push([new THREE.BoxGeometry(.9,.9,.12),MX(wx,y+1.9,wz,ry),'#f2efe6'],[new THREE.BoxGeometry(.7,.7,.14),MX(wx,y+1.9,wz,ry),'#24303a'])}
+      {const[kx,kz]=at(W*.25,0);parts.push([new THREE.BoxGeometry(.7,1.6,.7),MX(kx,y+H+1.8,kz,ry),'#5a3a2a'])}}
+    else if(st==='fale'){const W=6+R()*2,D=4+R(),rh=3.4;for(const[u,v] of[[-W/2,-D/2],[W/2,-D/2],[-W/2,D/2],[W/2,D/2],[0,-D/2],[0,D/2]]){const[sx2,sz2]=at(u*.9,v*.9);parts.push([new THREE.CylinderGeometry(.13,.15,2.2,5),MX(sx2,y+1.1,sz2),'#5d4730'])}
+      parts.push([new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2),MX(x,y+2.1,z,ry,W*.62,rh,D*.68),'#b89455'],[boxU(W*.9,.2,D*.9,2),MX(x,y+.25,z,ry),'#8a6a44'])}
+    else{parts.push([new THREE.CylinderGeometry(2,2.15,2.3,9),MX(x,y+1.15,z,ry),'#a07c50'],[new THREE.ConeGeometry(3.1,2.7,9),MX(x,y+3.6,z,ry),'#caa45f'],[new THREE.ConeGeometry(1.2,1.1,9),MX(x,y+5.05,z,ry),'#b08d4e'])}}
+  // a church or chapel for a real town
+  if(big&&(st==='white'||st==='red')){for(let t=0;t<20;t++){const off=(R()-.5)*30,back=-14-R()*26,x=K.vx+px*off+ox*back,z=K.vz+pz*off+oz*back;if(!ok(x,z,10))continue;const y=islH(I,x,z)-.1,ry=-a+Math.PI/2;
+    if(st==='white'){parts.push([boxU(7,6,11,2),MX(x,y+3,z,ry),'#f6f3ec'],[new THREE.SphereGeometry(3,14,8,0,Math.PI*2,0,Math.PI/2),MX(x,y+6,z),'#3c6fb0'],[boxU(3,9,3,2),MX(x+Math.cos(ry)*0+Math.sin(ry)*6.5,y+4.5,z+Math.cos(ry)*6.5,ry),'#f1ebdd'],[new THREE.SphereGeometry(1.5,10,6,0,Math.PI*2,0,Math.PI/2),MX(x+Math.sin(ry)*6.5,y+9,z+Math.cos(ry)*6.5),'#3c6fb0'])}
+    else{parts.push([boxU(7,6,12,2),MX(x,y+3,z,ry),'#f2efe6'],[roofG(),MX(x,y+6,z,ry,8,5.5,13),'#3a3632'],[boxU(3.4,10,3.4,2),MX(x+Math.sin(ry)*7.5,y+5,z+Math.cos(ry)*7.5,ry),'#f2efe6'],[new THREE.ConeGeometry(2.4,9,4),MX(x+Math.sin(ry)*7.5,y+14.5,z+Math.cos(ry)*7.5,Math.PI/4+ry),'#2e2a28'])}break}}}
+/* --- local craft: fishing boats, feluccas, faerings and outrigger canoes going about their business (not playable, not targets) --- */
+const LOC={ref:null,list:[]};
+function craftMesh(kind){const g=new THREE.Group(),W=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8,side:THREE.DoubleSide}),add=(geo,mat,x,y,z,rx,ry,rz,sx,sy,sz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);if(sx)m.scale.set(sx,sy,sz);g.add(m);return m};
+  const hull=(L,B,col,dk)=>{add(new THREE.SphereGeometry(1,14,8,0,Math.PI*2,Math.PI/2,Math.PI/2),W(col),0,.55,0,0,0,0,B/2,.9,L/2);add(new THREE.BoxGeometry(B*.86,.08,L*.8),W(dk||'#8a6a44'),0,.5,0)};
+  const tri=(a,b,c,col)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c],3));geo.computeVertexNormals();add(geo,W(col),0,0,0)};
+  if(kind==='felucca'){hull(7,2,['#2f6fa8','#e8e2d0','#b8553a'][(Math.random()*3)|0],'#c9a77a');add(new THREE.CylinderGeometry(.07,.09,4.5,5),W('#5a4330'),0,2.7,-.8);add(new THREE.CylinderGeometry(.05,.05,8,5),W('#6b5236'),0,4.6,-.2,.55,0,0);tri([0,1.4,3.2],[0,7.8,-3.5],[0,1.6,-2.2],'#f1e9d2')}
+  else if(kind==='faering'){hull(6.5,1.7,'#7a5a3a','#6b4e32');add(new THREE.CylinderGeometry(.06,.08,4,5),W('#4a3624'),0,2.4,-.3);add(new THREE.PlaneGeometry(2.6,2.4),W('#8e3a22'),0,3,-.25);for(const s of[-1,1])add(new THREE.CylinderGeometry(.04,.04,3.2,4),W('#6b4e32'),s*1.5,.7,.8,0,0,s*1.2)}
+  else if(kind==='outrigger'){add(new THREE.CylinderGeometry(.42,.32,8,8),W('#5a3d24'),0,.5,0,Math.PI/2,0,0,1,1,.8);add(new THREE.CylinderGeometry(.18,.18,5,6),W('#6b4a2c'),2.6,.35,0,Math.PI/2);
+    for(const z of[-1.4,1.4])add(new THREE.CylinderGeometry(.06,.06,3,5),W('#8a6a44'),1.3,.75,z,0,0,Math.PI/2);tri([0,.9,1.5],[0,6.4,-2.2],[0,4.2,2.6],'#d8b27a');tri([0,.9,1.5],[0,6.4,-2.2],[0,3.4,-.2],'#c89a5e')}
+  else{hull(6,2,'#f1ece0','#8a6a44');add(new THREE.CylinderGeometry(.06,.08,5,5),W('#4a3624'),0,3,-.5);tri([0,1.2,-.4],[0,5.4,-.5],[0,1.2,2.6],'#efe6d0');tri([0,1.2,-.6],[0,4.4,-.6],[0,1.1,-3],'#e6dcc4')}
+  return g}
+function craftInit(){LOC.ref=PI;LOC.list=[];if(!PI||!BS)return;const E=EV(),n=E.nCraft;let tries=0;
+  while(LOC.list.length<n&&tries++<80){const I=PI.isl[Math.floor(Math.random()*PI.isl.length)],off=18+Math.random()*40,ok=[...Array(24)].every((_,i)=>{const th=i/24*6.283,r=islR(I,th)+off,x=I.x+Math.cos(th)*r,y=I.y+Math.sin(th)*r;return !inIsland(x,y,8)&&!wallNear(x,y,10)});
+    if(!ok)continue;LOC.list.push({I,off,th:Math.random()*6.283,dir:Math.random()<.5?1:-1,u:1.6+Math.random()*1.6,x:0,y:0,h:0,kind:E.craft})}
+  // and a couple lying moored inside each harbour
+  for(const p of PI.ports||[])for(let i=0;i<(PSIZE[p.size||'small'].moor>3?3:2);i++){const s=p.R0+40*(p.k||1)+i*22,l=40*(p.k||1)+i*14,x=p.isl.x+p.dx*s+p.px*l,y=p.isl.y+p.dy*s+p.py*l;LOC.list.push({moor:1,x,y,h:p.h+1.2+i*.5,kind:E.craft})}}
+function craftTick(rd){if(!BS||!PI)return;if(LOC.ref!==PI)craftInit();for(const c of LOC.list){if(c.moor)continue;const I=c.I;c.th+=c.dir*c.u*rd/(islR(I,c.th)+c.off);const r=islR(I,c.th)+c.off,nx=I.x+Math.cos(c.th)*r,ny=I.y+Math.sin(c.th)*r;if(c.x||c.y)c.h=Math.atan2(nx-c.x,-(ny-c.y));c.x=nx;c.y=ny}}
+function craft2D(sx,sy){if(!BS||!PI)return;if(LOC.ref!==PI)craftInit();const col={felucca:'#f1e9d2',faering:'#8e3a22',outrigger:'#d8b27a',sloop:'#efe6d0'};for(const c of LOC.list){const X=sx(c.x),Y=sy(c.y);if(X<-30||X>W+30||Y<-30||Y>H+30)continue;
+  cx.save();cx.translate(X,Y);cx.rotate(c.h);cx.fillStyle='#6b4a2c';cx.beginPath();cx.ellipse(0,0,PX*.9,PX*3.3,0,0,7);cx.fill();if(c.kind==='outrigger'){cx.strokeStyle='#6b4a2c';cx.lineWidth=Math.max(1,PX*.4);cx.beginPath();cx.moveTo(0,-PX);cx.lineTo(PX*2.6,-PX);cx.moveTo(0,PX);cx.lineTo(PX*2.6,PX);cx.moveTo(PX*2.6,-PX*2.2);cx.lineTo(PX*2.6,PX*2.2);cx.stroke()}
+  if(!c.moor){cx.fillStyle=col[c.kind]||'#eee';cx.beginPath();cx.moveTo(0,-PX*2.4);cx.lineTo(PX*1.8,PX*1.2);cx.lineTo(0,PX*.8);cx.fill()}cx.restore()}}
+/* --- sea life by region: seals hauled out on Baltic rocks, turtles in Polynesian shallows --- */
+function wildInit(){LOC.wild=[];const E=EV();for(let i=0;i<E.seals;i++){for(let t=0;t<20;t++){const I=PI.isl[Math.floor(Math.random()*PI.isl.length)],th=Math.random()*6.283,r=islR(I,th)*1.0,x=I.x+Math.cos(th)*r,y=I.y+Math.sin(th)*r,h=islH(I,x,y);if(h<-.4||h>1.2||I.port&&inBasin(I.port,x,y))continue;LOC.wild.push({k:'seal',x,y,z:Math.max(.2,h)+.25,h:th+Math.PI/2+(Math.random()-.5),ph:Math.random()*6});break}}
+  for(let i=0;i<E.turtles;i++){const I=PI.isl[Math.floor(Math.random()*PI.isl.length)];LOC.wild.push({k:'turtle',I,off:8+Math.random()*16,th:Math.random()*6.283,dir:Math.random()<.5?1:-1,x:0,y:0,h:0,ph:Math.random()*6})}}
+function wildMesh(k){const g=new THREE.Group();if(k==='seal'){const m=new THREE.MeshStandardMaterial({color:['#6e6a64','#8a847a','#57524c'][(Math.random()*3)|0],roughness:.5});const b=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),m);b.scale.set(.45,.38,1);g.add(b);const hd=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),m);hd.position.set(0,.22,-.95);g.add(hd);const tl=new THREE.Mesh(new THREE.ConeGeometry(.25,.6,6),m);tl.rotation.x=Math.PI/2;tl.position.z=1.1;g.add(tl)}
+  else{const sh=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshStandardMaterial({color:'#5c5a32',roughness:.6}));sh.scale.set(.55,.2,.7);g.add(sh);const sk=new THREE.MeshStandardMaterial({color:'#7d7a52',roughness:.7});const hd=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),sk);hd.position.set(0,0,-.8);g.add(hd);
+    for(const[x,z,r] of[[.6,-.35,.5],[-.6,-.35,-.5],[.42,.45,.3],[-.42,.45,-.3]]){const f=new THREE.Mesh(new THREE.BoxGeometry(.6,.05,.22),sk);f.position.set(x,0,z);f.rotation.y=r;g.add(f)}}return g}
+function wild2D(sx,sy){if(!BS||!PI)return;if(!LOC.wild||LOC.wref!==PI){LOC.wref=PI;wildInit()}for(const w of LOC.wild){const X=sx(w.x),Y=sy(w.y);if(X<-20||X>W+20||Y<-20||Y>H+20)continue;cx.fillStyle=w.k==='seal'?'#77716a':'rgba(92,90,50,.75)';cx.beginPath();cx.ellipse(X,Y,PX*.5,PX*1,w.h,0,7);cx.fill()}}
+function local3(rt){const t3=T3;if(!BS||!PI||!t3.pirG)return;if(LOC.ref!==PI)craftInit();if(!LOC.wild||LOC.wref!==PI){LOC.wref=PI;wildInit()}
+  if(LOC.g3!==t3.pirG){LOC.g3=t3.pirG;for(const c of LOC.list)c.o3=null;for(const w of LOC.wild)w.o3=null}
+  for(const c of LOC.list){if(!c.o3){c.o3=craftMesh(c.kind);t3.pirG.add(c.o3)}const vis=Math.hypot(c.x-S.x,c.y-S.y)<700;c.o3.visible=vis;if(!vis)continue;const h=waveAt(t3.WV,c.x,c.y,rt);c.o3.position.set(c.x,h-.25,c.y);c.o3.rotation.set(Math.sin(rt*1.3+c.x)*.05,-c.h,Math.sin(rt*1.1+c.y)*.08,'YXZ')}
+  for(const w of LOC.wild){if(!w.o3){w.o3=wildMesh(w.k);t3.pirG.add(w.o3)}if(w.k==='turtle'){const I=w.I;w.th+=w.dir*.6*.016/(islR(I,w.th)+w.off);const r=islR(I,w.th)+w.off,nx=I.x+Math.cos(w.th)*r,ny=I.y+Math.sin(w.th)*r;w.h=Math.atan2(nx-w.x,-(ny-w.y));w.x=nx;w.y=ny}
+    const vis=Math.hypot(w.x-S.x,w.y-S.y)<300;w.o3.visible=vis;if(!vis)continue;if(w.k==='seal'){w.o3.position.set(w.x,w.z+Math.sin(rt*.7+w.ph)*.03,w.y);w.o3.rotation.set(0,-w.h,Math.sin(rt*.4+w.ph)*.1)}
+    else{const up=Math.sin(rt*.25+w.ph)>.6;w.o3.position.set(w.x,waveAt(t3.WV,w.x,w.y,rt)+(up?-.05:-.7),w.y);w.o3.rotation.set(0,-w.h,0)}}}
+/* --- the menu: choose the waters and the difficulty --- */
+(function(){if(!BS)return;const g=document.querySelector('#intro .mm2');if(!g)return;
+  g.insertAdjacentHTML('afterbegin',`<label>Waters<select id="mmEnv">${Object.entries(ENVS).map(([k,e])=>`<option value="${k}">${e.n}</option>`).join('')}</select></label><label>Difficulty<select id="mmDiff"><option value="easy">Easy: sturdy hulls</option><option value="normal">Normal</option><option value="hard">Hard: full damage</option></select></label>`);
+  $('mmEnv').value=ENV;$('mmDiff').value=DIFF;
+  $('mmEnv').onchange=e=>{ENV=e.target.value;try{localStorage.setItem('bs_env',ENV)}catch(x){}if(started&&mode==='pirate')toast('New waters from your next voyage: '+ENVS[ENV].n)};
+  $('mmDiff').onchange=e=>{DIFF=e.target.value;try{localStorage.setItem('bs_diff',DIFF)}catch(x){}}})();
 /* ===== Safe havens: pirate ports where you dock, repair, bank your gold and manage your fleet (Broadside) ===== */
 // Each map has one or two havens: village islands flying the black flag, with a long quay, a battery that fires on the navy,
 // and stone harbour walls in the manner of Lyme Regis's Cobb: a long curved arm that wraps round from one side with a
@@ -4523,18 +4642,18 @@ function tavernDraw(L,btn,k){const m=PI.tmap,need=!m||m.dug||m.pieces<3,c=Math.r
 // navy stands off outside. Havens come from the map seed, so every player in an online battle has the same ones.
 const PORT_NAMES=['Port Mercy','Blackwater Cove','Lantern Key','Corsair\u2019s Rest','Rumrunner Bay','Smuggler\u2019s Reach'],PORT_R=140,PORT_JL=44;
 const PORTUI={tab:'yard',job:null,hint:null};
-function mkPort(I,a,name){const R0=islR(I,a),dx=Math.cos(a),dy=Math.sin(a),px=-dy,py=dx,j0=R0*.94,at=(s,l)=>({x:I.x+dx*s+px*l,y:I.y+dy*s+py*l});
-  const c=at(R0+75,10),q0=at(j0,0),q1=at(j0+PORT_JL,0),fl=at(j0-3,9);
+function mkPort(I,a,name,k){k=k||1;const R0=islR(I,a),dx=Math.cos(a),dy=Math.sin(a),px=-dy,py=dx,j0=R0*.94,at=(s,l)=>({x:I.x+dx*s+px*l,y:I.y+dy*s+py*l});
+  const c=at(R0+75*k,10*k),q0=at(j0,0),q1=at(j0+PORT_JL,0),fl=at(j0-3,9);
   // the walls, in harbour co-ordinates (s out from the island, l across): the Cobb's long curved arm, and a short pier
-  const arm=[[R0+30,-112],[R0+90,-110],[R0+138,-94],[R0+172,-62],[R0+190,-24],[R0+192,6]].map(([s,l])=>at(s,l)),
-    pier=[[R0+30,132],[R0+78,126]].map(([s,l])=>at(s,l)),
+  const arm=[[R0+30,-112],[R0+90,-110],[R0+138,-94],[R0+172,-62],[R0+190,-24],[R0+192,6]].map(([s,l])=>at(R0+(s-R0)*k,l*k)),
+    pier=[[R0+30,132],[R0+78,126]].map(([s,l])=>at(R0+(s-R0)*k,l*k)),
     // run each wall's root back to dry land, so nothing can slip round behind it
     root=w=>{const q=w[0];let x=q.x,y=q.y;const ux=(I.x-x),uy=(I.y-y),L=Math.hypot(ux,uy);for(let k=0;k<90;k++){if(Math.hypot(x-I.x,y-I.y)<islR(I,Math.atan2(y-I.y,x-I.x))-4)break;x+=ux/L*4;y+=uy/L*4}w.unshift({x,y});return w};
   // round the arm off into a smooth curve, like the Cobb's
   const chaikin=w=>{let q=w;for(let k=0;k<2;k++){const o=[q[0]];for(let i=0;i<q.length-1;i++){const A=q[i],B=q[i+1];o.push({x:A.x*.75+B.x*.25,y:A.y*.75+B.y*.25},{x:A.x*.25+B.x*.75,y:A.y*.25+B.y*.75})}o.push(q[q.length-1]);q=o}return q};
   const walls=[root(chaikin(arm)),root(pier)],hd=arm[arm.length-1],pe=pier[pier.length-1],m={x:(hd.x+pe.x)/2,y:(hd.y+pe.y)/2};
-  return{isl:I,a,name,R0,j0,jl:PORT_JL,dx,dy,px,py,x:c.x,y:c.y,R:PORT_R,mx:m.x,my:m.y,qx0:q0.x,qy0:q0.y,qx1:q1.x,qy1:q1.y,fx:fl.x,fy:fl.y,h:Math.atan2(dx,-dy),
-    walls,head:hd,gap:Math.hypot(hd.x-pe.x,hd.y-pe.y),anc:[at(R0+60,-62),at(R0+98,-70),at(R0+132,-58),at(R0+140,-20)],state:'haven'}}
+  return{isl:I,a,name,R0,j0,jl:PORT_JL,dx,dy,px,py,x:c.x,y:c.y,R:PORT_R*k,k,mx:m.x,my:m.y,qx0:q0.x,qy0:q0.y,qx1:q1.x,qy1:q1.y,fx:fl.x,fy:fl.y,h:Math.atan2(dx,-dy),
+    walls,head:hd,gap:Math.hypot(hd.x-pe.x,hd.y-pe.y),anc:[[60,-62],[98,-70],[132,-58],[140,-20],[100,-25],[70,-30]].slice(0,k>1.3?6:k>1.1?5:4).map(([s,l])=>at(R0+s*k,l*k)),state:'haven'}}
 // pick the havens: the biggest fort-free islands, each with a harbour mouth facing clear water
 function genPorts(isl,forts,rnd){const fi=new Set(forts.map(f=>f.isl)),ports=[];
   const hit=(I,x,y,pad)=>isl.some(J=>J!==I&&Math.hypot(x-J.x,y-J.y)<islR(J,Math.atan2(y-J.y,x-J.x))+pad);
@@ -4546,7 +4665,7 @@ function genPorts(isl,forts,rnd){const fi=new Set(forts.map(f=>f.isl)),ports=[];
         if(Math.hypot(x,y)>1080||hit(I,x,y,60)){ok=false;break}for(const J of isl)if(J!==I)cl=Math.min(cl,Math.hypot(x-J.x,y-J.y)-J.r)}
       if(ok&&cl>bs){bs=cl;best=a}}
     if(best===null)continue;let k=Math.floor(rnd()*PORT_NAMES.length);while(ports.some(p=>p.name===PORT_NAMES[k]))k=(k+1)%PORT_NAMES.length;
-    const p=mkPort(I,best,PORT_NAMES[k]);I.port=p;p.i=ports.length;ports.push(p);
+    const sz=portSizeFor(I,ports.length,false,rnd);let p=mkPort(I,best,PORT_NAMES[k],PSIZE[sz].k);if(p.k>1&&p.walls.some(w=>w.some(q=>hit(I,q.x,q.y,25)||Math.hypot(q.x,q.y)>1100)))p=mkPort(I,best,PORT_NAMES[k],1);p.size=p.k>1?sz:'small';I.port=p;p.i=ports.length;ports.push(p);
     // the haven's battery, on the shore by the harbour mouth, flies the black flag and fires on the navy
     const fa=best-Math.min(.9,60/I.r),Rf=islR(I,fa);
     const f={x:I.x+Math.cos(fa)*(Rf-8),y:I.y+Math.sin(fa)*(Rf-8),a:fa,isl:I,hp:3,cd:6,dx:I.x+Math.cos(fa)*(Rf+22),dy:I.y+Math.sin(fa)*(Rf+22),dead:false,friend:true,port:p};forts.push(f);p.fort=f}
@@ -4558,12 +4677,12 @@ function navalPort(isl,forts,ports,rnd,hit,fi){const cand=isl.filter(I=>!fi.has(
     for(let k=0;k<24;k++){const a=k/24*6.283;let ok=true,cl=1e9;const R0=islR(I,a);
       for(let s2=R0+20;s2<=R0+300&&ok;s2+=20)for(const l of[-90,0,90]){const x=I.x+Math.cos(a)*s2-Math.sin(a)*l,y=I.y+Math.sin(a)*s2+Math.cos(a)*l;if(Math.hypot(x,y)>1080||hit(I,x,y,60)){ok=false;break}for(const J of isl)if(J!==I)cl=Math.min(cl,Math.hypot(x-J.x,y-J.y)-J.r)}
       if(ok&&cl>bs){bs=cl;best=a}}
-    if(best===null)continue;const p=mkPort(I,best,NAVAL_NAMES[Math.floor(rnd()*NAVAL_NAMES.length)]);p.state='naval';p.naval=1;p.garrison=140;p.cutters=2;I.port=p;p.i=ports.length;ports.push(p);
+    if(best===null)continue;const nm=NAVAL_NAMES[Math.floor(rnd()*NAVAL_NAMES.length)],sz=portSizeFor(I,0,true,rnd);let p=mkPort(I,best,nm,PSIZE[sz].k);if(p.k>1&&p.walls.some(w=>w.some(q=>hit(I,q.x,q.y,25)||Math.hypot(q.x,q.y)>1100)))p=mkPort(I,best,nm,1);p.size=p.k>1?sz:'small';p.state='naval';p.naval=1;p.garrison=PSIZE[p.size].gar;p.cutters=PSIZE[p.size].cut;I.port=p;p.i=ports.length;ports.push(p);
     // two heavy batteries: one on the shore by the mouth, one on the end of the short pier
     const fa=best-Math.min(.9,60/I.r),Rf=islR(I,fa),pe=p.walls[1][p.walls[1].length-1],bt=[];
     bt.push({x:I.x+Math.cos(fa)*(Rf-8),y:I.y+Math.sin(fa)*(Rf-8),a:fa});bt.push({x:pe.x,y:pe.y,a:Math.atan2(pe.y-I.y,pe.x-I.x)});
     p.forts=bt.map(q=>{const f={x:q.x,y:q.y,a:q.a,isl:I,hp:5,cd:10+rnd()*8,dx:p.qx1+(q.x-p.qx1)*.3,dy:p.qy1+(q.y-p.qy1)*.3,dead:false,big:true,port:p};forts.push(f);return f});p.fort=p.forts[0];return}}
-function inBasin(p,x,y){const dx=x-p.isl.x,dy=y-p.isl.y,s2=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;return s2>p.R0-14&&s2<p.R0+240&&l>-108&&l<200}
+function inBasin(p,x,y){const dx=x-p.isl.x,dy=y-p.isl.y,s2=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;return s2>p.R0-14&&s2<p.R0+240*(p.k||1)&&l>-108*(p.k||1)&&l<200*(p.k||1)}
 // raid a navy harbour: your crew against the garrison, thinned by every battery you've silenced
 function portTryRaid(){const p=PORTUI.raid;if(!p||!PI||!S||S.sunk)return false;
   if(PI.board){toast('Not while your crew are fighting');return true}
@@ -4586,7 +4705,7 @@ function portFreed(p){p.state='haven';p.naval=0;for(const f of p.forts||[]){f.fr
 function portReefs(){if(!PI||!PI.ports)return;
   for(const p of PI.ports){const I=p.isl;PI.reefs=PI.reefs.filter(r=>{const dx=r.x-I.x,dy=r.y-I.y,s=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;return !(s>p.R0-40&&s<p.R0+420&&l>-200&&l<260)})}}
 // the harbour basin is dredged deep enough for a ship of the line
-function portBasin(x,y){if(!PI||!PI.ports)return false;for(const p of PI.ports){const dx=x-p.isl.x,dy=y-p.isl.y,s=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;if(s>p.R0-14&&s<p.R0+240&&l>-108&&l<200)return true}return false}
+function portBasin(x,y){if(!PI||!PI.ports)return false;for(const p of PI.ports){const dx=x-p.isl.x,dy=y-p.isl.y,s=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;if(s>p.R0-14&&s<p.R0+240*(p.k||1)&&l>-108*(p.k||1)&&l<200*(p.k||1))return true}return false}
 const havens=()=>PI&&PI.ports?PI.ports.filter(p=>p.state==='haven'):[];
 function havenAt(o,pad){for(const p of havens())if(Math.hypot(o.x-p.x,o.y-p.y)<p.R+(pad||0))return p;return null}
 function nearestHaven(o){let best=null,bd=1e9;for(const p of havens()){const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<bd){bd=d;best=p}}return best}
@@ -4737,7 +4856,7 @@ function portScenery(g){if(!PI.ports)return;
     // lanterns along the quay
     p.glows=[];for(let s=6;s<p.jl;s+=12){const[x,z]=at(p.j0+s,-1.3),gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffcf80,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.position.set(x,3.2,z);gl.scale.set(4,4,1);g.add(gl);p.glows.push(gl)}
     // two merchantmen lying at anchor in the lee of the wall, sails furled
-    p.cut3=[];[[p.R0+30,-80],[p.R0+110,-88]].forEach(([s,l],i)=>{const[x,z]=at(s,l);try{const mb={type:'cutter',color:p.naval?'#2a3f6a':'#ffffff',id:80+i+p.i*2,x,y:z,h:p.h+.3+i*.4,u:0,v:0,bs:1,heel:0,boom:5,sheet:0,spin:0,eff:0,luff:0,rud:0,attract:true,merchant:!p.naval,navy:!!p.naval},o=makeBoat3(mb);
+    p.cut3=[];[[30,-80],[110,-88],[150,-45],[75,-35],[125,25],[60,40]].slice(0,PSIZE[p.size||'small'].moor).forEach(([s,l],i)=>{const[x,z]=at(p.R0+s*(p.k||1),l*(p.k||1));try{const mb={type:'cutter',color:p.naval?'#2a3f6a':'#ffffff',id:80+i+p.i*8,x,y:z,h:p.h+.3+i*.4,u:0,v:0,bs:1,heel:0,boom:5,sheet:0,spin:0,eff:0,luff:0,rud:0,attract:true,merchant:!p.naval,navy:!!p.naval},o=makeBoat3(mb);
       for(const m of[o.main,o.main2,o.jib,o.jib2,o.kite,o.spk,o.optLine])if(m)m.visible=false;o.crewG.visible=true;o.grp.position.set(x,.1,z);o.grp.rotation.y=-mb.h;g.add(o.grp);p.cut3.push(o.grp)}catch(e){}})
     if(parts.length)g.add(new THREE.Mesh(mergeParts(parts),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85})))}}
 function portAnim3(rt){if(!PI||!PI.ports)return;const td=todNow(),nk=clamp((.16-(td&&td.dir?td.dir.y:.5))*5,0,1);
@@ -4839,7 +4958,7 @@ function mpHostOpts(){const tn=TYPES[O.boat].name;
     `<div class="row"><button class="solid" id="mpOpenG">Open the game</button><button id="mpBack">Back</button></div>`);
   $('mpBack').onclick=mpHome;$('mpOpenG').onclick=mpHostGo}
 async function mpHostGo(){const db=mpDB(),me=NET.me();MP.gid=NET.code(5);MP.host=true;MP.me=me.id;
-  const opt=BS?{dur:+$('mpDur').value,navy:+$('mpNavy').value,mode:$('mpMode').value}:{nAI:+$('mpAI').value};
+  const opt=BS?{dur:+$('mpDur').value,navy:+$('mpNavy').value,mode:$('mpMode').value,env:ENV}:{nAI:+$('mpAI').value};
   MP.meta={host:me.id,s:'open',game:mpRoot(),...opt};
   mpCard('<h2>Opening…</h2>');
   try{await db.put(mpP('meta'),MP.meta);await db.put(mpP('players/'+me.id),{nm:me.name,b:O.boat,t:{'.sv':'timestamp'}});
@@ -4908,7 +5027,7 @@ function mpMeta(){const m=MP.meta;if(!m)return;if(m.s==='go'&&m.round!==MP.round
   else if(m.s==='go'&&m.seats&&!m.seats.includes(MP.me)&&!MP.on){mpCard('<h2>That game is full</h2><p>It started without you: four players were already aboard.</p><div class="row"><button id="mpBack">Back</button></div>');$('mpBack').onclick=()=>{mpStopGame();mpHome()}}}
 
 /* --- starting a game --- */
-function mpLaunch(m){MP.meta=m;MP.on=true;MP.battle=BS;MP.band=BS&&m.mode==='band';MP.startAt=m.startAt;MP.endAt=BS?m.startAt+(m.dur||10)*60000:0;MP.ended=false;
+function mpLaunch(m){MP.meta=m;MP.on=true;MP.battle=BS;MP.band=BS&&m.mode==='band';if(BS&&m.env&&ENVS[m.env])ENV=m.env;MP.startAt=m.startAt;MP.endAt=BS?m.startAt+(m.dur||10)*60000:0;MP.ended=false;
   MP.pts=MP.sank=MP.deaths=0;MP.ids.clear();MP.rx={};MP.sent={};MP.scores={};MP.tc=0;MP.n=0;MP.navI=0;MP.gone={};MP.lastRx={};MP.held=null;MP.lag={};MP.rtt=0;MP.slowWarn=0;
   if(!MP.save)MP.save={C:Object.assign({},C),boat:O.boat,wb:windBase,ck:courseKind};
   Object.assign(C,m.C||{});windBase=m.wb;courseKind=m.course||courseKind;
