@@ -32,6 +32,23 @@ button.solid{background:var(--coral);border-color:var(--coral);color:#fff}
 <script>(function(){var sa=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);if(!sa)return;function fix(){if(window.scrollX||window.scrollY)window.scrollTo(0,0);}['load','pageshow','resize','orientationchange','focusout','visibilitychange'].forEach(function(e){addEventListener(e,function(){fix();setTimeout(fix,250);setTimeout(fix,1000);});});if(window.visualViewport){visualViewport.addEventListener('resize',fix);visualViewport.addEventListener('scroll',fix);}})();</script>
 </head>
 <body>
+<div id="bsLoad" role="status" aria-live="polite"><style>
+#bsLoad{position:fixed;inset:0;z-index:999;visibility:visible;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#4a2c14,#1c0f05 75%);color:#f3e6c8;font-family:'IM Fell English',Georgia,serif;text-align:center;transition:opacity .6s}
+#bsLoad.out{opacity:0;pointer-events:none}
+#bsLoad .bl{display:grid;justify-items:center;gap:14px;padding:24px}
+#bsLoad h1{margin:0;font:400 clamp(48px,11vw,96px)/1 'Pirata One',Georgia,serif;color:#f2d27a;text-shadow:0 3px 0 #2e1b0c,0 0 24px rgba(0,0,0,.6);letter-spacing:.02em}
+#bsLoad svg{width:min(34vw,150px);height:auto;animation:blSpin 3.2s cubic-bezier(.45,.05,.55,.95) infinite alternate;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+@keyframes blSpin{from{transform:rotate(-120deg)}to{transform:rotate(120deg)}}
+#bsLoad p{margin:0;font-size:clamp(17px,4.4vw,22px);font-style:italic;min-height:1.4em;opacity:.9}
+#bsLoad .rope{width:min(70vw,320px);height:10px;border-radius:5px;background:#2e1b0c;box-shadow:0 0 0 2px #d9a441;overflow:hidden}
+#bsLoad .rope i{display:block;height:100%;width:30%;border-radius:5px;background:repeating-linear-gradient(115deg,#c9964a 0 6px,#8a5e24 6px 10px);animation:blRope 1.6s ease-in-out infinite alternate}
+@keyframes blRope{from{transform:translateX(-10%)}to{transform:translateX(243%)}}
+@media (prefers-reduced-motion:reduce){#bsLoad svg,#bsLoad .rope i{animation:none}}
+</style><div class="bl">
+<svg viewBox="-100 -100 200 200" aria-hidden="true"><g stroke="#d9a441" stroke-width="9" stroke-linecap="round"><line x1="0" y1="-92" x2="0" y2="92"/><line x1="-92" y1="0" x2="92" y2="0"/><line x1="-65" y1="-65" x2="65" y2="65"/><line x1="-65" y1="65" x2="65" y2="-65"/></g><circle r="62" fill="none" stroke="#7b4f27" stroke-width="16"/><circle r="62" fill="none" stroke="#d9a441" stroke-width="2.5"/><circle r="18" fill="#d9a441" stroke="#7b4f27" stroke-width="5"/><g fill="#a5753a">
+<circle cx="0" cy="-92" r="9"/><circle cx="0" cy="92" r="9"/><circle cx="-92" cy="0" r="9"/><circle cx="92" cy="0" r="9"/><circle cx="-65" cy="-65" r="9"/><circle cx="65" cy="65" r="9"/><circle cx="-65" cy="65" r="9"/><circle cx="65" cy="-65" r="9"/></g></svg>
+<h1>Broadside</h1><p id="bsLoadT">Hoisting the colours…</p><div class="rope"><i></i></div></div>
+<script>(function(){var t=["Hoisting the colours…","Loading the guns…","Rolling out the powder kegs…","Charting the islands…","Waking the bosun…","Burying the treasure…","Splicing the mainbrace…"],i=0,e=document.getElementById('bsLoadT');window.__bsLoadT=setInterval(function(){i=(i+1)%t.length;if(e)e.textContent=t[i]},1400)})();</script></div>
 <style>
 header{display:flex;align-items:center;gap:10px 12px;padding:8px calc(14px + var(--sr)) 8px calc(14px + var(--sl));padding-top:calc(8px + var(--st));border-bottom:1px solid var(--line);flex-wrap:wrap}
 header h1{margin:0;font-size:30px;font-weight:800;line-height:1.05}
@@ -42,8 +59,8 @@ header .btns{display:flex;gap:8px;align-items:center}
 </style>
 <header>
   <button id="menuBtn" aria-expanded="false">☰ Menu</button>
-  <h1>Windward</h1>
-  <p>Read the gusts, play the shifts, respect the rules.</p>
+  <h1>Broadside</h1>
+  <p>Plunder, board and command a pirate fleet.</p>
   <div class="btns"><span id="modeTag">Fleet race</span><button id="viewTop">View: Chase</button><span class="zoomer"><button id="zOutTop" aria-label="Zoom out">−</button><button id="zInTop" aria-label="Zoom in">+</button></span><button id="restartTop">↻ Restart</button><button id="pauseTop">Pause</button></div>
 </header>
 
@@ -229,8 +246,8 @@ summary{font-weight:700;font-size:16px;min-height:44px;display:flex;align-items:
   <div class="ph"><h2>Menu</h2><button id="closeBtn" aria-label="Close menu">✕</button></div>
   <h3>Mode</h3>
   <div class="seg" id="modeSeg" style="grid-template-columns:repeat(2,1fr)"><button data-m="solo">Solo race</button><button data-m="fleet" class="on">Fleet race</button><button data-m="free">Free sail</button><button data-m="pirate">Pirate</button><button data-m="daily">Daily challenge</button><button data-m="school">Sailing school</button></div>
-  <p class="note" style="margin-top:6px">Tapping a mode starts a fresh race on a new course.</p>
-  <div class="row"><button class="solid" id="newBtn">New race</button><button id="restartBtn">Restart race</button><button id="pauseBtn">Pause</button></div>
+  <p class="note ww" style="margin-top:6px">Tapping a mode starts a fresh race on a new course.</p><p class="note bs" style="margin-top:6px">Tapping a mode starts a fresh voyage.</p>
+  <div class="row"><button class="solid" id="newBtn"><span class="ww">New race</span><span class="bs">New voyage</span></button><button id="restartBtn"><span class="ww">Restart race</span><span class="bs">Restart</span></button><button id="pauseBtn">Pause</button></div>
   <h3>Boat</h3>
   <div class="seg" id="boatSeg" style="grid-template-columns:repeat(2,1fr)"><button data-b="yacht">Yacht</button><button data-b="dinghy">49er skiff</button><button data-b="cat">Catamaran</button><button data-b="cutter">Pirate cutter</button><button data-b="sloop">Sloop of war</button><button data-b="ship">Ship of the line</button><button data-b="ghost">The Wraith</button><button data-b="ac">AC 2026 foiler</button></div>
   <p class="note" id="boatSegNote" style="margin-top:6px">Fleet races are one-design: everyone sails the boat you choose.</p>
@@ -244,29 +261,29 @@ summary{font-weight:700;font-size:16px;min-height:44px;display:flex;align-items:
   <div class="sl"><label for="c_zoom">Zoom<span id="v_zoom">1×</span></label><input type="range" id="c_zoom" min=".5" max="2" step=".05" value="1"></div>
   <label class="tg"><input type="checkbox" id="o_auto"> Auto-trim the sheet (easier on a phone)</label>
   <label class="tg"><input type="checkbox" id="o_streaks" checked> Wind streaks on the water</label>
-  <label class="tg"><input type="checkbox" id="o_lay" checked> Laylines and zone at next mark</label>
+  <label class="tg ww"><input type="checkbox" id="o_lay" checked> Laylines and zone at next mark</label>
   <label class="tg"><input type="checkbox" id="o_polar" checked> Polar diagram</label>
   <label class="tg"><input type="checkbox" id="o_vec"> Wind and velocity vectors</label>
   <label class="tg"><input type="checkbox" id="o_opt"> Optimal sail angle</label>
   <label class="tg"><input type="checkbox" id="o_puff"> Outline gusts, squalls and fog</label>
-  <label class="tg"><input type="checkbox" id="o_fade" checked> Switch assists off as I pass sailing-school lessons</label>
+  <label class="tg ww"><input type="checkbox" id="o_fade" checked> Switch assists off as I pass sailing-school lessons</label>
   <h3>Time of day</h3>
   <select id="o_tod" aria-label="Time of day"><option value="day">Day</option><option value="dawn">Dawn</option><option value="dusk">Dusk</option><option value="night">Night</option></select>
   <h3>Sound</h3>
   <label class="tg"><input type="checkbox" id="o_snd" checked> Sound effects (M to mute)</label>
-  <label class="tg"><input type="checkbox" id="o_music" checked> Sea shanty in pirate mode</label>
+  <label class="tg bs"><input type="checkbox" id="o_music" checked> Sea shanties</label>
   <div class="sl"><label for="c_vol">Volume<span id="v_vol"></span></label><input type="range" id="c_vol" min="0" max="1" step=".05"></div>
-  <div class="sl"><label for="c_fx">Horns and effects<span id="v_fx"></span></label><input type="range" id="c_fx" min="0" max="1" step=".05"></div>
+  <div class="sl"><label for="c_fx"><span class="ww">Horns and effects</span><span class="bs">Guns and effects</span><span id="v_fx"></span></label><input type="range" id="c_fx" min="0" max="1" step=".05"></div>
   <div class="sl"><label for="c_amb">Wind and waves<span id="v_amb"></span></label><input type="range" id="c_amb" min="0" max="1" step=".05"></div>
-  <h3>Racing</h3>
-  <label class="tg"><input type="checkbox" id="o_rewind" checked> Rewind: hold R or ⟲ (a race with rewind does not set a personal best)</label>
-  <label class="tg"><input type="checkbox" id="o_ghost" checked> Race my personal-best ghost in solo races</label>
-  <label style="display:grid;gap:4px;margin:8px 0;font-weight:600">Penalties<select id="o_penStyle"><option value="turns">Penalty turns (360° per turn)</option><option value="slow">Timed slowdown</option></select></label>
-  <details><summary>Fleet</summary><p class="note">Applies from the next fleet race.</p><div id="sFleet"></div></details>
+  <h3 class="ww">Racing</h3>
+  <label class="tg ww"><input type="checkbox" id="o_rewind" checked> Rewind: hold R or ⟲ (a race with rewind does not set a personal best)</label>
+  <label class="tg ww"><input type="checkbox" id="o_ghost" checked> Race my personal-best ghost in solo races</label>
+  <label class="ww" style="display:grid;gap:4px;margin:8px 0;font-weight:600">Penalties<select id="o_penStyle"><option value="turns">Penalty turns (360° per turn)</option><option value="slow">Timed slowdown</option></select></label>
+  <details class="ww"><summary>Fleet</summary><p class="note">Applies from the next fleet race.</p><div id="sFleet"></div></details>
   <details><summary>Wind</summary><div id="sWind"></div></details>
   <details><summary>Weather</summary><div id="sWx"></div></details>
   <details><summary>Boat physics</summary><div id="sBoat"></div><div class="row"><button id="stepBtn">Step one frame</button><button id="defBtn">Reset all to defaults</button></div></details>
-  <details><summary>How to race</summary><ul>
+  <details class="ww"><summary>How to race</summary><ul>
     <li>Steer with ◀ ▶ (or arrow keys / A D). Sheet in and out with the sheet buttons (↑ ↓ / W S), or turn on auto-trim.</li>
     <li>Kite (E) hoists the asymmetric spinnaker: fast from about 110° to 160° off the wind, slow and broach-prone closer to the wind.</li>
     <li>Two laps, all marks to port. Start when the countdown hits zero; finish back through the start line.</li>
@@ -501,11 +518,66 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
  :root[data-phone][data-game=broadside][data-hudx] #stats{right:auto;width:min(440px,60vw)}
  :root[data-phone][data-game=broadside][data-hudx] #board{bottom:auto;top:calc(48px + var(--st));left:auto;right:calc(6px + var(--sr))}
 }
+
+/* ---- phone mode: an iPhone or any small touch screen ---- */
+:root[data-tab][data-game=broadside] #stats,:root[data-tab][data-game=broadside] #board,:root[data-tab][data-game=broadside] #fab2{display:none!important}
+:root[data-tab][data-game=broadside][data-hudx] #stats{display:grid!important;top:calc(48px + var(--st));left:calc(6px + var(--sl));right:calc(6px + var(--sr));width:auto;padding:6px 10px;font-size:12px}
+:root[data-tab][data-game=broadside][data-hudx] #board{display:block!important;top:auto;bottom:calc(330px + var(--sb));left:calc(6px + var(--sl));right:auto;max-width:220px;font-size:12px;padding:6px 10px}
+:root[data-tab][data-game=broadside] #pbar{display:flex;position:absolute;top:calc(6px + var(--st));left:calc(48px + var(--sl));right:calc(98px + var(--sr));height:36px;align-items:baseline;gap:8px;padding:0 10px;box-sizing:border-box;border-radius:10px;background:linear-gradient(#5b3719,#3f240f);border:2px solid #2e1b0c;box-shadow:0 0 0 1.5px #d9a441,0 4px 10px rgba(0,0,0,.4);color:#f3dfb0;font:600 12px 'IM Fell English',Georgia,serif;white-space:nowrap;overflow:hidden;cursor:pointer;line-height:32px;z-index:4}
+:root[data-tab][data-game=broadside] #pbar b{font:700 20px 'UnifrakturCook','IM Fell English',Georgia,serif;color:#ffd770}
+:root[data-tab][data-game=broadside] #pbar small{margin-left:-6px;opacity:.8}
+:root[data-tab][data-game=broadside] #pbar span:empty{display:none}
+:root[data-tab][data-game=broadside] #pbar{align-items:center!important;gap:10px!important;font:600 14px 'Barlow Semi Condensed',system-ui,sans-serif!important;white-space:nowrap}
+:root[data-tab][data-game=broadside] #pbar>span{display:inline-flex;align-items:center;gap:3px;flex:none}
+:root[data-tab][data-game=broadside] #pbar>span:empty{display:none}
+:root[data-tab][data-game=broadside] #pbar #pbNext{flex:1 1 auto;min-width:0;display:flex}
+:root[data-tab][data-game=broadside] #pbar b{font:700 15px 'Barlow Semi Condensed',system-ui,sans-serif!important}
+:root[data-tab][data-game=broadside] #pbar #pbSpd{font-size:21px!important;color:#ffd770;line-height:1}
+:root[data-tab][data-game=broadside] #pbar small{margin:0 0 0 -5px!important;font-size:11px;opacity:.8;align-self:flex-end;padding-bottom:9px}
+:root[data-tab][data-game=broadside][data-hudx] #pbar{box-shadow:0 0 0 2px #ffe08a,0 4px 10px rgba(0,0,0,.4)}
+:root[data-tab][data-game=broadside] #pbar{right:auto;width:min(440px,calc(100% - 210px))}
+:root[data-tab][data-game=broadside][data-hudx] #stats{right:auto;width:min(440px,60vw)}
+:root[data-tab][data-game=broadside][data-hudx] #board{bottom:auto;top:calc(48px + var(--st));left:auto;right:calc(6px + var(--sr))}
+
+:root[data-tab][data-game=broadside] #pbar{top:calc(12px + var(--st));left:calc(12px + var(--sl));right:auto;width:min(560px,48vw);height:44px;font-size:16px!important}
+:root[data-tab][data-game=broadside] #pbar #pbSpd{font-size:26px!important}:root[data-tab][data-game=broadside] #pbar b{font-size:17px!important}
+:root[data-tab][data-game=broadside][data-hudx] #stats{display:grid!important;top:calc(64px + var(--st));left:calc(12px + var(--sl));right:auto;width:min(380px,40vw);bottom:auto;max-height:calc(100% - 330px);overflow:auto}
+:root[data-tab][data-game=broadside][data-hudx] #board{display:block!important;top:calc(64px + var(--st));right:calc(250px + var(--sr));left:auto;bottom:auto;width:230px}
+:root[data-tab][data-game=broadside] #inst{transform:scale(.86);transform-origin:top right}
+:root[data-tab][data-game=broadside] #fleetChip{left:calc(min(560px,48vw) + 24px + var(--sl));transform:none;top:calc(16px + var(--st))}
+/* the right-hand buttons, laid out for the right thumb: port and starboard side by side in the corner, the bow guns above and between them,
+   boarding to the left, ammunition, pumps and studding sails up the edge, sheet in and out (only when auto-trim is off) beside the bow guns */
+:root[data-tab][data-game=broadside] #tr{display:contents}
+:root[data-tab][data-game=broadside] #touch #tKite,:root[data-tab][data-game=broadside] #touch #tStbd,:root[data-tab][data-game=broadside] #touch [data-k],:root[data-tab][data-game=broadside] #touch #tChase,:root[data-tab][data-game=broadside] #touch #tBoard,:root[data-tab][data-game=broadside] #touch #tAmmo,:root[data-tab][data-game=broadside] #touch #tPump,:root[data-tab][data-game=broadside] #touch #tStun,:root[data-tab][data-game=broadside] #touch #tFleet,:root[data-tab][data-game=broadside] #touch #tCmd{position:absolute!important;margin:0;pointer-events:auto;line-height:1.05;border-radius:50%}
+:root[data-tab][data-game=broadside] #touch #tStbd{right:calc(12px + var(--sr));bottom:calc(12px + var(--sb));width:90px;height:90px;font-size:19px}
+:root[data-tab][data-game=broadside] #touch #tKite{right:calc(112px + var(--sr));bottom:calc(12px + var(--sb));width:90px;height:90px;font-size:19px}
+:root[data-tab][data-game=broadside] #touch #tChase{right:calc(73px + var(--sr));bottom:calc(112px + var(--sb));width:68px;height:68px;font-size:15px}
+:root[data-tab][data-game=broadside] #touch #tBoard{right:calc(214px + var(--sr));bottom:calc(18px + var(--sb));width:80px;height:80px;font-size:17px}
+:root[data-tab][data-game=broadside] #touch #tAmmo{right:calc(10px + var(--sr));bottom:calc(114px + var(--sb));width:56px;height:56px;font-size:13px}
+:root[data-tab][data-game=broadside] #touch #tPump{right:calc(10px + var(--sr));bottom:calc(178px + var(--sb));width:56px;height:56px;font-size:13px}
+:root[data-tab][data-game=broadside] #touch #tStun{right:calc(10px + var(--sr));bottom:calc(242px + var(--sb));width:56px;height:56px;font-size:12px}
+:root[data-tab][data-game=broadside] #touch [data-k=down]{right:calc(150px + var(--sr));bottom:calc(112px + var(--sb));width:56px;height:56px;font-size:13px}
+:root[data-tab][data-game=broadside] #touch [data-k=up]{right:calc(150px + var(--sr));bottom:calc(176px + var(--sb));width:56px;height:56px;font-size:13px}
+:root[data-tab][data-game=broadside] #touch #tFleet{right:calc(226px + var(--sr));bottom:calc(112px + var(--sb));width:58px;height:58px;font-size:12px}
+:root[data-tab][data-game=broadside] #touch #tCmd{right:calc(226px + var(--sr));bottom:calc(176px + var(--sb));width:58px;height:58px;font-size:12px}
+:root[data-tab][data-game=broadside][data-autotrim] #touch #tFleet{right:calc(150px + var(--sr))}:root[data-tab][data-game=broadside][data-autotrim] #touch #tCmd{right:calc(150px + var(--sr))}
+/* the same layout on the phone, scaled down */
+:root[data-phone][data-game=broadside] #touch #tChase{right:calc(58px + var(--sr));bottom:calc(94px + var(--sb));width:58px;height:58px;font-size:13px}
+:root[data-phone][data-game=broadside] #touch #tAmmo{right:calc(6px + var(--sr));bottom:calc(96px + var(--sb));width:48px;height:48px;font-size:12px}
+:root[data-phone][data-game=broadside] #touch #tPump{right:calc(6px + var(--sr));bottom:calc(150px + var(--sb));width:48px;height:48px;font-size:12px}
+:root[data-phone][data-game=broadside] #touch #tStun{right:calc(6px + var(--sr));bottom:calc(204px + var(--sb));width:48px;height:48px;font-size:11px}
+:root[data-phone][data-game=broadside] #touch [data-k=down]{right:calc(122px + var(--sr));bottom:calc(96px + var(--sb));width:48px;height:48px;font-size:12px}
+:root[data-phone][data-game=broadside] #touch [data-k=up]{right:calc(122px + var(--sr));bottom:calc(150px + var(--sb));width:48px;height:48px;font-size:12px}
+:root[data-phone][data-game=broadside] #touch #tBoard{right:calc(174px + var(--sr));bottom:calc(100px + var(--sb));width:62px;height:62px;font-size:14px}
+:root[data-phone][data-game=broadside][data-autotrim] #touch #tBoard{right:calc(124px + var(--sr))}
+:root[data-game=broadside][data-autotrim] #touch [data-k]{display:none!important}
+:root:not([data-game=broadside]) .bs{display:none!important}:root[data-game=broadside] .ww{display:none!important}
+:root[data-game=broadside]:not([data-ui]) body{visibility:hidden}
 </style>
 
 <div class="ov" id="intro">
   <div class="card mm" role="dialog" aria-labelledby="mmTitle">
-    <div class="mmh"><h2 id="mmTitle">Windward</h2><p id="mmSub">Realistic sailing in changing wind. Choose how you want to sail.</p></div>
+    <div class="mmh"><h2 id="mmTitle">Broadside</h2><p id="mmSub">Plunder the islands, board the navy and command a pirate fleet.</p></div>
     <div class="row" id="mmPause" hidden><button class="solid" id="mmResume">Resume</button><button id="mmRestart">Restart race</button><button id="mmQuit">Main menu</button></div>
     <h3>Mode</h3>
     <div class="mmodes" id="mmModes">
@@ -717,7 +789,7 @@ let Wd=createWorld(7),boats=[],S=null,paused=false,started=false,mode='fleet',co
 const SMALL=matchMedia('(max-width:700px),(max-height:500px)'),TAB=matchMedia('(hover:none) and (pointer:coarse)'),LOG=()=>SMALL.matches||TAB.matches;
 // phone mode: slim HUD, wider chase camera, choice of helm. On for iPhones, or any small touch screen
 const isPhone=()=>/iPhone|iPod/.test(navigator.userAgent)||SMALL.matches&&matchMedia('(pointer:coarse)').matches;
-function phoneSync(){document.documentElement.toggleAttribute('data-phone',isPhone())}phoneSync();addEventListener('resize',phoneSync);
+function phoneSync(){const r=document.documentElement;r.toggleAttribute('data-phone',isPhone());r.toggleAttribute('data-tab',r.dataset.game==='broadside'&&!isPhone()&&matchMedia('(hover:none) and (pointer:coarse)').matches)}phoneSync();addEventListener('resize',phoneSync);
 const PHONE=()=>document.documentElement.hasAttribute('data-phone');
 const K={},O={lay:true,vec:false,opt:false,puff:false,polar:true,auto:false,zoom:1,streaks:true};
 const GAME=document.documentElement.dataset.game==='broadside'?'broadside':'windward',BS=GAME==='broadside';   // one source, two games: Windward (racing) and Broadside (pirates)
@@ -2815,7 +2887,7 @@ function render3D(rt){
   const top=[.26+.28*cl,.5+.06*cl,.82-.22*cl],hor=[.72-.02*cl,.82-.09*cl,.9-.15*cl],fogc=envP.fog>envP.rain?[.8,.83,.85]:[.55+.2*(1-cl),.62+.18*(1-cl),.68+.18*(1-cl)];
   const mix3=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),topF=mix3(top,fogc,fogK),horF=mix3(hor,fogc,Math.max(fogK,.15)),TD=todNow();for(let i=0;i<3;i++){topF[i]*=TD.top[i]*EV().sky[i];horF[i]*=TD.hor[i]*EV().hor[i]}
   t3.skyU.uCl.value=cl;t3.skyU.uT.value=rt;t3.skyU.uWd.value.set(-Math.sin(Wd.mwf),Math.cos(Wd.mwf));t3.skyU.uTop.value.setRGB(...topF,THREE.SRGBColorSpace);t3.skyU.uHor.value.setRGB(...horF,THREE.SRGBColorSpace);t3.skyU.uSunI.value=(1-cl*.9)*(1-fogK);
-  const den=Math.max(.0008+.0012*cl,envP.vis<1500?1.6/envP.vis:0);t3.sc.fog.density=den*EV().fog;t3.sc.fog.color.setRGB(...horF,THREE.SRGBColorSpace);
+  const den=Math.max(.0008+.0012*cl,envP.vis<1500?1.6/envP.vis:0);t3.sc.fog.density=(document.documentElement.dataset.game==='broadside'?Math.min(den,.0011):den)*EV().fog;t3.sc.fog.color.setRGB(...horF,THREE.SRGBColorSpace);
   t3.sun.intensity=2.6*(1-cl*.65)*TD.si*EV().sun;t3.hemi.intensity=(.55+cl*.3)*(.25+.75*TD.L);t3.sun.color.setRGB(...TD.sun);t3.SUN.copy(TD.dir);t3.sun.position.copy(TD.dir).multiplyScalar(300).add(V3(S.x,0,S.y));t3.sun.target.position.set(S.x,0,S.y);t3.sun.target.updateMatrixWorld();
   {const TT=TYPES[S.type]||TYPES.yacht,e=Math.max(TT.len,TT.mast)*.75+3,sc2=t3.sun.shadow.camera;if(sc2.right!==e){sc2.left=sc2.bottom=-e;sc2.right=sc2.top=e;sc2.updateProjectionMatrix()}}
   if(rt-t3.envT>(LOG()?6:3)||rt<t3.envT){t3.envT=rt;t3.envU.uL.value=TD.L;t3.envU.uSunI.value=.4*TD.si*(1-cl*.85);const nrt=t3.pmrem.fromScene(t3.envSc,0,.1,200);t3.sc.environment=nrt.texture;if(t3.envRT)t3.envRT.dispose();t3.envRT=nrt}t3.skyU.uSunI.value*=TD.disc;t3.skyU.uNight.value=TD.n*(1-cl*.8);t3.skyU.uSunC.value.setRGB(...TD.sun);t3.seaU.uSunC.value.setRGB(...TD.sun);
@@ -3485,7 +3557,7 @@ if(BS){const hd=$('helmDrag');let id=null,x0=0;
   for(const b of document.querySelectorAll('#helmSeg button'))b.onclick=()=>{setHelm(b.dataset.h);try{localStorage.setItem('bs_helm',HELMT)}catch(e){}};
   // phone status bar: speed, hull, gold, next target in one line; tap it for the full panels
   $('pbar').onclick=()=>document.documentElement.toggleAttribute('data-hudx');
-  setInterval(()=>{if(!PHONE()||!S)return;const w=(id,t)=>{const el=$(id);if(el.textContent!==t)el.textContent=t};
+  setInterval(()=>{if(!(PHONE()||document.documentElement.hasAttribute('data-tab'))||!S)return;const w=(id,t)=>{const el=$(id);if(el.textContent!==t)el.textContent=t};
     const hm=(id,x)=>{const el=$(id);if(el._h!==x){el._h=x;el.innerHTML=x}},hv=Math.max(0,Math.round(S.hull||0)),gd=(/([\d,]+)/.exec($('timer').textContent)||[0,'0'])[1];
     w('pbSpd',$('spd').textContent);
     hm('pbHull',mode==='pirate'?PBI.hull+'<b style="color:'+(hv>60?'#a8e48a':hv>30?'#ffd23f':'#ff7a66')+'">'+hv+'%</b>':'');
@@ -3557,7 +3629,7 @@ const SHIPNOTE={cutter:'Pirate cutter: the quickest and nimblest, and hard to hi
   {const ob=document.querySelector('#mmModes [data-mm=online]');if(ob)ob.innerHTML='<b>Battle online</b><span>Up to four pirates on their own devices. Sink, plunder, and board navy ships for your fleet. The richest pirate wins</span>'}
   if(pm)pm.insertAdjacentHTML('afterend','<button data-mm="voyage"><b>Voyage</b><span>Five navy squadrons, each stronger than the last, ending with the legendary Leviathan. Refit at a friendly cove between battles</span></button>');
   const ms=document.querySelector('#modeSeg [data-m=pirate]');if(ms){ms.textContent='Plunder';ms.insertAdjacentHTML('afterend','<button data-m="voyage">Voyage</button>');const vb=document.querySelector('#modeSeg [data-m=voyage]');if(vb)vb.onclick=()=>begin('voyage');ms.insertAdjacentHTML('beforebegin','<button data-m="ropes">Learn the ropes</button>');const rb=document.querySelector('#modeSeg [data-m=ropes]');if(rb)rb.onclick=()=>begin('ropes')}
-  document.querySelectorAll('#intro h3')[0].textContent='Voyage';document.querySelectorAll('#intro h3')[1].textContent='Your ship';$('mmCourse').closest('label').style.display='none';
+  document.documentElement.setAttribute('data-ui','');document.querySelectorAll('#intro h3')[0].textContent='Voyage';document.querySelectorAll('#intro h3')[1].textContent='Your ship';$('mmCourse').closest('label').style.display='none';
   $('boatSegNote').textContent='Each ship has its own guns, crew and handling. Changing ship starts a new voyage.';
   $('mmHow').innerHTML=`<ul><li><b>Steer</b> with the ship's wheel: drag it round (or ← →, A D). Let go and it eases back amidships. <b>Trim</b> with Sheet in / out (↑ ↓, W S).</li>
     <li><b>Broadsides</b>: hold Q (port) or E (starboard) to aim. The fall of shot is drawn for the roll of the deck right now, green where it will strike; ↑↓ raise or lower the guns; let go to fire. Every ball has to hit a hull to count, so lead a moving ship and fire as the deck rolls the right way. A quick tap fires at once.</li>
@@ -4515,7 +4587,7 @@ const DIFFK={easy:.5,normal:.75,hard:1};
 function diffScale(){if(!S||S.hull===undefined||mode!=='pirate')return;const k=DIFFK[DIFF]??.75;
   if(S._h0!==undefined&&S.hull<S._h0)S.hull=S._h0-(S._h0-S.hull)*k;if(S._l0!==undefined&&(S.leak||0)>S._l0)S.leak=S._l0+((S.leak||0)-S._l0)*k;S._h0=S.hull;S._l0=S.leak||0}
 /* ===== Fleet orders you can always see: a banner that says what your fleet is doing, and switches it when tapped ===== */
-function fleetChip(){const el=$('fleetChip');if(!el)return;const nf=mode==='pirate'&&PI&&S&&!S.sunk&&started?fleetOf().length:0;if(!nf){el.hidden=true;return}el.hidden=false;
+function fleetChip(){document.documentElement.toggleAttribute('data-autotrim',!!O.auto);const el=$('fleetChip');if(!el)return;const nf=mode==='pirate'&&PI&&S&&!S.sunk&&started?fleetOf().length:0;if(!nf){el.hidden=true;return}el.hidden=false;
   const att=PI.order==='attack',rd=PI.raid&&fleetOf().some(b=>b.raidHelp);el.className=att?'att':'fol';
   const tx=rd?'Fleet ashore with you':att?'Fleet: engage at will':'Fleet: follow me',sub=rd?'raiding '+PI.raid.p.name:att?'tap to recall':'tap to attack';
   if(el.dataset.t!==tx+sub){el.dataset.t=tx+sub;el.innerHTML=`<i>${att?'⚔':'⚑'}</i><b>${tx}</b><small>${nf} ship${nf>1?'s':''} · ${sub} (F)</small>`}}
@@ -4543,7 +4615,7 @@ const ENVS={
     sand:['#efe4c8','#dccca6'],wet:['#b9a988','#d3c4a0'],grass:['#b9ae6c','#8c8f4e','#5f6b3a','#7a7050'],rock:['#e8e2d2','#bfb6a2','#8d8576'],rockI:['#efe9da','#b8af9c'],
     d2:['#ece0c2','#9a9a5a','#6f7a44'],d2s:['rgba(70,150,210,.22)','rgba(110,180,220,.3)'],
     palm:.12,bush:.8,treeP:.55,tree:'med',BC:['#8f9a5a','#a3a466','#6f7d48','#b0aa70','#7c8a52'],vil:'white',peak:1.3,rocks:1.5,whales:1,pods:3,porp:false,seals:0,turtles:0,craft:'felucca',nCraft:7},
-  baltic:{n:'Baltic',sea:[.66,.82,.74],sh:[.4,.52,.46],sky:[.74,.8,.88],hor:[.9,.93,.96],fog:2.2,sun:.68,cl:[.55,1],
+  baltic:{n:'Baltic',sea:[.66,.82,.74],sh:[.4,.52,.46],sky:[.74,.8,.88],hor:[.9,.93,.96],fog:1.12,sun:.8,cl:[.35,1],
     sand:['#c6bfab','#a8a08e'],wet:['#8b8474','#a39c8a'],grass:['#7c9658','#55783c','#2e5630','#4b5336'],rock:['#b6aea8','#86807a','#5a5550'],rockI:['#c2b6ae','#7d7672'],
     d2:['#bdb4a0','#56763c','#2f5530'],d2s:['rgba(90,120,120,.25)','rgba(120,150,145,.3)'],
     palm:0,bush:.9,treeP:.85,tree:'pine',BC:['#4f7a3c','#5f8a45','#3f6a34','#6a8a4a','#46703a'],vil:'red',peak:.5,rocks:3,whales:0,pods:1,porp:true,seals:9,turtles:0,craft:'faering',nCraft:6},
@@ -5215,5 +5287,6 @@ attract();setPanel(false);openMenu(false);
 requestAnimationFrame(frame);
 }
 </script>
+<script>(function(){function go(){var l=document.getElementById('bsLoad');if(!l)return;document.documentElement.setAttribute('data-ui','');clearInterval(window.__bsLoadT);requestAnimationFrame(function(){requestAnimationFrame(function(){l.classList.add('out');setTimeout(function(){l.remove()},700)})})}if(document.readyState==='complete')go();else window.addEventListener('load',go)})();</script>
 </body>
 </html>
