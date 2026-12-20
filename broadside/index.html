@@ -621,6 +621,10 @@ body.inmenu #lead{display:none}
 #intro[data-step="3"] .card.mm{touch-action:pan-y;cursor:auto}
 .mmspin{display:none}.card.mm.stepped[data-step="3"] .mmspin{display:block;text-align:center;font-size:13px;opacity:.75;margin:-2px 0 6px}
 #intro[data-step="3"] .card.mm{width:min(660px,100%);margin:0;max-height:44vh;overflow:auto;border-radius:16px 16px 0 0;padding-bottom:calc(8px + var(--sb))}
+
+/* the stepped menu: Set sail takes Next's place bottom right on the last step; no zoom buttons while choosing */
+.card.mm.stepped #mmGo{display:none}
+body.mmStepped #fabZ,body.mmStepped .zoomer{display:none!important}
 </style>
 <style>
 /* Engine tutorial card (#lesson, see Engine.tutorial): title row, text, progress bar (.lb2), buttons;
@@ -2608,11 +2612,11 @@ function hud(){lessonHud();
   if(AIM.sd&&mode==='pirate'){tr.textContent='Aiming '+(AIM.sd<0?'port':'starboard')+' · shot falls at '+aimRange()+' m · '+(matchMedia('(hover:none)').matches?'drag up/down to elevate':'↑↓ elevate')+' · let go to fire';tr.className=''}
   else if(started&&!S.sunk){const r=Math.abs(deckRoll(S,1));tr.textContent+=r<.03?' · deck steady: fire':' · deck rolling: time your shot';if(r>=.03&&tr.className==='')tr.className='warn'}
   const kb=$('kiteBtn'),tk=$('tKite'),TTy=TYPES[S.type];kb.style.display=tk.style.display='';
-  const hintT=('←→ steer · ↑↓ trim sails · Q port guns · E starboard guns · V view · drag to look around'+(mode==='pirate'?' · R bow chasers · B board · T stun\'sls · F fleet · N swap ship':''));const hintX=hintT+(O.rewind&&mode!=='pirate'?' · hold R to rewind':'')+(' · C ammo')+' · M mute';if($('hint').textContent!==hintX)$('hint').textContent=hintX;
+  const hintT=('←→ steer · ↑↓ trim sails · Q port guns · E starboard guns · V view · drag to look around'+(mode==='pirate'?' · R bow chasers · B board · F fleet · N swap ship':''));const hintX=hintT+(O.rewind&&mode!=='pirate'?' · hold R to rewind':'')+(' · C ammo')+' · M mute';if($('hint').textContent!==hintX)$('hint').textContent=hintX;
   const sb=$('stbdBtn'),ts=$('tStbd');sb.style.display=ts.style.display='';
   {const am=(mode==='pirate');$('ammoBtn').style.display=$('tAmmo').style.display=am?'':'none';if(am){$('ammoBtn').textContent='Ammo: '+(S.ammo==='chain'?'chain shot':S.ammo==='grape'?'grapeshot':'round shot')+' (C)';$('tAmmo').textContent=S.ammo==='chain'?'Chain':S.ammo==='grape'?'Grape':'Round'}
    const pp=(mode==='pirate');$('pumpBtn').style.display=pp?'':'none';$('tPump').style.display=pp&&(!SMALL.matches||S.pump||(S.leak||0)>0||(S.flood||0)>.01)?'':'none';if(pp){$('pumpBtn').textContent=S.pump?'Pumping… (P to stop)':'Man the pumps (P)';$('pumpBtn').classList.toggle('on',!!S.pump);$('tPump').classList.toggle('on',!!S.pump);$('tPump').innerHTML=S.pump?'Pumps<br>on':'Pumps';const sb2=$('stunBtn'),ts2=$('tStun'),sec2=v=>Math.ceil(v/C.timeScale)+' s';sb2.textContent=S.stun>0?"Take in stun'sls (T) · "+sec2(S.stun):S.stunCd>0?"Re-rigging stun'sls… "+sec2(S.stunCd):"Set the stun'sls (T)";ts2.innerHTML=S.stun>0?'Take in<br>'+sec2(S.stun):S.stunCd>0?'Rig<br>'+sec2(S.stunCd):'Stun\'sls';sb2.classList.toggle('on',S.stun>0);ts2.classList.toggle('on',S.stun>0)}
-   $('stunBtn').style.display=$('tStun').style.display=$('chaseBtn').style.display=$('tChase').style.display=pp?'':'none';if(pp){const rc=(S.cdC||0)-Wd.t;$('chaseBtn').textContent=rc>0?'Bow chasers reloading… '+Math.ceil(rc/C.timeScale)+' s':'Fire bow chasers (R)';$('tChase').innerHTML=rc>0?'Bow<br>'+Math.ceil(rc/C.timeScale)+' s':'Fire<br>bow';$('chaseBtn').classList.toggle('on',rc<=0);$('tChase').classList.toggle('on',rc<=0)}}
+   $('stunBtn').style.display=$('tStun').style.display='none';$('chaseBtn').style.display=$('tChase').style.display=pp?'':'none';if(pp){const rc=(S.cdC||0)-Wd.t;$('chaseBtn').textContent=rc>0?'Bow chasers reloading… '+Math.ceil(rc/C.timeScale)+' s':'Fire bow chasers (R)';$('tChase').innerHTML=rc>0?'Bow<br>'+Math.ceil(rc/C.timeScale)+' s':'Fire<br>bow';$('chaseBtn').classList.toggle('on',rc<=0);$('tChase').classList.toggle('on',rc<=0)}}
   {const pb=(mode==='pirate')&&!!PI,bb=$('boardBtn'),tb=$('tBoard'),fb=$('fleetBtn'),tf=$('tFleet'),nf=pb?fleetOf().length:0;bb.style.display=tb.style.display=pb?'':'none';fb.style.display=tf.style.display=nf?'':'none';{const cb=$('cmdBtn'),tc=$('tCmd'),nx=nf?nextCmd():null;cb.style.display=tc.style.display=nx?'':'none';if(nx)cb.textContent='Take command of '+nx.name+' (N)'}
    if(pb){const B=PI.board,t=B?null:boardTarget(),ok=!!t&&relKn(t,S)<=5,cd=PI.boardCd-Wd.t;bb.classList.toggle('on',!!B||ok);tb.classList.toggle('on',!!B||ok);
      const gk=!B&&digNear(),dk=!B&&!gk&&PORTUI.near,rk=!B&&!dk&&!gk&&PORTUI.raid;if(dk||rk||gk){const ok=S.u<6.5;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
@@ -2951,6 +2955,7 @@ function meleeUpd(rt,dt){const B=PI&&PI.board;
       if((B.lm??0)<f.dP){pr.root.position.set(x,y,f.z);const tx=f.nDead?(f.nx+2*(f.nx-f.px)):f.nx;melFace(pr,tx-x,0);melSwing(pr,rt,f.ph,1);
         if(!f.nDead&&Math.random()<dt*.6)melBleed(f.oT.inner,(x+f.nx)/2,f.yN+1.2,f.z,4)}
       else{if(!f.pDead){f.pDead=1;melBleed(f.oT.inner,x,y+1.2,f.z,9);const bx=Math.sin(pr.root.rotation.y)*.8,bz=Math.cos(pr.root.rotation.y)*.8;melPool(B.t,f.oT,x+bx,y,f.z+bz)}melDie(pr,f.pf=f.pf||{},dt)}}}}
+let GARH=1,GARX='';   // shipyard refits: rig height and sail plan while a ship is being built (garvis.js)
 function makeBoat30(b){if(b.type==='ghost')return legendBuild(b);   // each sea's legendary ship (legends.js)
 
   const TT=TYPES[b.type]||TYPES.yacht,ty=b.type,top=b.color==='#ffffff'?'#f4f5f2':b.color;
@@ -3076,7 +3081,7 @@ function makeBoat30(b){if(b.type==='ghost')return legendBuild(b);   // each sea'
       dm.position.set(sd*(x+.55),yy-.05,z);dm.updateMatrix();gb.setMatrixAt(gi,dm.matrix);dm.position.set(sd*(x+.3),yy+.62,z);dm.rotation.set(0,0,-sd*1.0);dm.updateMatrix();gl2.setMatrixAt(gi++,dm.matrix)}}
     gp.count=gb.count=gl2.count=gi;add(gp);add(gb,1);add(gl2,1);o.gunZ=[-len/2+5.5,2.05];
     // channels (chains) outside the hull at each mast
-    const RKs=regRigKey(b),masts=[[-12,38],[-1,44],[11,32]];o.mz=-1;o.mh=44;o.boomY=deck+3;o.bl=10;
+    const RKs=regRigKey(b),masts=[[-12,38*GARH],[-1,44*GARH],[11,32*GARH]];o.mz=-1;o.mh=44;o.boomY=deck+3;o.bl=10;
     for(const [z] of masts)for(const sd of[-1,1]){const t=(z+len/2)/len;box(.55,.18,6,blk,sd*(hullX(H,t,deck)+.3),deck+.35,z+.4)}
     // head: cutwater, head rails, figurehead, catheads with anchors; bowsprit, jib-boom, spritsail yard
     const crv=(pts,r,mat,dd)=>add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>V3(...p))),20,r,8,false),mat),dd);
@@ -3109,13 +3114,13 @@ function makeBoat30(b){if(b.type==='ghost')return legendBuild(b);   // each sea'
       const m3=new THREE.Mesh(new THREE.CylinderGeometry(.12,.22,gt-tt+1.2,10),spar);m3.position.set(0,(tt-.4+gt)/2+.2,z+1.05);add(m3);
       box(1.2,.4,2.2,blk,0,lt+.5,z+.38);box(.8,.3,1.5,blk,0,tt+.6,z+.9);const tr=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),blk);tr.position.set(0,gt+.25,z+1.05);add(tr,1);
       box(4.4,.22,3.4,dkW,0,lt-.2,z+.25);box(4.5,.35,.12,blk,0,lt-.02,z+1.92);box(3.0,.14,1.5,dkW,0,tt-.2,z+.75,1);
-      const lv=[[deck+h*.18,h*.2,19*sc],[deck+h*.42,h*.2,15*sc],[deck+h*.64,h*.16,10*sc]];
+      const lv0=[[deck+h*.18,h*.2,19*sc],[deck+h*.42,h*.2,15*sc],[deck+h*.64,h*.16,10*sc]],lv=GARX==='handy'?lv0.slice(0,2):GARX==='race'?lv0.concat([[deck+h*.81,h*.12,7*sc]]):lv0;   // a handy rig sends down her topgallants; racing canvas crosses royals
       lv.forEach(([yb,hh,w],li)=>{const yg=new THREE.Group(),Y=yb+hh,Zy=z-.75+(li?.75:0)+li*.25;yg.position.set(0,Y,Zy);add(yg);yg.add(new THREE.Mesh(yardG(w+1.2),spar));
         yg.add(lines([[-w/2-.4,-.85,.25],[-w/4,-1.05,.3],[-w/4,-1.05,.3],[w/4,-1.05,.3],[w/4,-1.05,.3],[w/2+.4,-.85,.25]],0x2b241c));
         let sm=null;if(!(mi===2&&li===0)){const g=new THREE.PlaneGeometry(w,hh,14,8),P=g.attributes.position;for(let k=0;k<P.count;k++){const u=P.getX(k)/w*2,v=(P.getY(k)+hh/2)/hh;P.setX(k,P.getX(k)*(1+(1-v)*(li?.16:.04)));P.setY(k,P.getY(k)+(li?(1-u*u)*(1-v)*hh*.06:0));P.setZ(k,-(1-u*u)*(.35+.65*(1-v))*hh*.16)}g.computeVertexNormals();
           sm=new THREE.Mesh(g,b.pirate&&!haunt&&mi===1&&li===0?jrMat():clothM);sm.position.y=-hh/2-.15;yg.add(sm)}
         else{const fr=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,w*.92,10,1).rotateZ(Math.PI/2),haunt?M('#2b2b2a',{roughness:.95}):M(b.pirate?'#cfc0a0':'#e4dccb',{roughness:.95}));fr.position.set(0,-.38,.15);fr.scale.set(1,1,.7);yg.add(fr)}   // the mizzen course is furled on its yard
-        o.yards.push({yg,sm,hl:w/2+.5,Y,Z:Zy,lh:Math.min(hh*.7,(li===2?gt:li===1?tt:lt)-Y),bY:deck+1.4+(Y-deck)*.22,bZ:Math.min(z+14,len/2-1.5)})});
+        o.yards.push({yg,sm,hl:w/2+.5,Y,Z:Zy,lh:Math.min(hh*.7,(li>=2?gt:li===1?tt:lt)-Y),bY:deck+1.4+(Y-deck)*.22,bZ:Math.min(z+14,len/2-1.5)})});
       // standing rigging: shrouds with ratlines to the top, futtocks, topmast and topgallant shrouds, backstays
       for(const sd of[-1,1]){const t=(z+len/2)/len,xb=sd*(hullX(H,t,deck)+.62),rim=[sd*1.95,lt-.25,z+.25];
         for(let k=0;k<5;k++)rat.push([xb,deck+.4,z-1.6+k*.8],rim);for(let y=deck+1.2;y<lt-.6;y+=.62){const f=(y-deck-.4)/(lt-deck-.65);rat.push([xb+(rim[0]-xb)*f,y,z-1.6*(1-f)+.25*f],[xb+(rim[0]-xb)*f,y,z+1.6*(1-f)+.25*f])}
@@ -3384,10 +3389,17 @@ function legendBuild(b){const k=legendKey(),TT=TYPES.ghost,len=TT.len;
     add(tube(V3(0,dAt(-len/2)-.2,-len/2+1),V3(0,dAt(-len/2)+1.6,-len/2-6),.35,mm('#121413')));{const sk=new THREE.Mesh(new THREE.SphereGeometry(.7,12,10),mm('#d8d0bb'));sk.position.set(0,dAt(-len/2)+1.2,-len/2-5.4);add(sk)}
     add(tube(V3(0,dAt(-len/2)+1,-len/2+1),V3(0,dAt(-len/2)+7,-len/2-11),.3,spar));
     const tat=tatterMat();
-    for(const[z,h] of[[-len*.28,34],[-len*.02,40]]){const y0=dAt(z);regMast(o,spar,0,y0,z,h,0,.55);legendSquare(o,z,y0+h*.48,15,h*.3,tat,spar);legendSquare(o,z,y0+h*.8,11,h*.2,tat,spar);
-      for(const sd of[-1,1])for(let q=0;q<4;q++)rig.push([sd*(H.hw(z/len+.5)+.2),y0+.3,z-1.5+q],[sd*.4,y0+h*.75,z])}
-    {const z=len*.26,y0=dAt(z),h=26;regMast(o,spar,0,y0,z,h,0,.4);legendSquare(o,z,y0+h*.5,11,h*.28,tat,spar);legendSquare(o,z,y0+h*.8,8,h*.18,tat,spar)}   // a square-rigged mizzen, like any ship
-    flagTop=[0,dAt(-len*.02)+40.5,-len*.02];stern=[0,dAt(len/2)+5,len/2+1];crewKind='skel';
+    // a full ship rig like a ship of the line's, under black tattered canvas: course, topsail and topgallant on fore and main,
+    // cro'jack and mizzen topsail aft, a spanker on the mizzen and two jibs off the long bowsprit
+    for(const[z,h,w] of[[-len*.29,40,18.5],[-len*.03,46,20.5]]){const y0=dAt(z);regMast(o,spar,0,y0,z,h,0,.6);
+      legendSquare(o,z,y0+h*.42,w,h*.25,tat,spar);legendSquare(o,z,y0+h*.67,w*.82,h*.22,tat,spar);legendSquare(o,z,y0+h*.87,w*.56,h*.16,tat,spar);
+      for(const sd of[-1,1])for(let q=0;q<4;q++)rig.push([sd*(H.hw(z/len+.5)+.2),y0+.3,z-1.5+q],[sd*.4,y0+h*.8,z])}
+    {const z=len*.25,y0=dAt(z),h=34;regMast(o,spar,0,y0,z,h,0,.45);legendSquare(o,z,y0+h*.5,14,h*.24,tat,spar);legendSquare(o,z,y0+h*.78,10.5,h*.2,tat,spar);
+      for(const sd of[-1,1])for(let q=0;q<3;q++)rig.push([sd*(H.hw(z/len+.5)+.2),y0+.3,z-1+q],[sd*.4,y0+h*.75,z]);
+      addFa(o,z,0,[[.4,y0+2.4],[.4,y0+h*.42],[h*.36,y0+h*.5],[h*.44,y0+2.8]],tat,.85,{r:.16})}   // spanker
+    {const zf=-len*.29,y0=dAt(zf),bz=-len/2-11-zf,by=dAt(-len/2)+7;
+      addFa(o,zf,0,[[bz,by],[bz*.08,y0+40*.66],[0,y0+40*.68],[bz*.5,y0+5]],tat,.85,{yard:false});addFa(o,zf,0,[[bz*.62,by-1.5],[bz*.05,y0+40*.5],[0,y0+40*.52],[bz*.35,y0+4]],tat,.85,{yard:false})}
+    flagTop=[0,dAt(-len*.03)+46.5,-len*.03];stern=[0,dAt(len/2)+5,len/2+1];crewKind='skel';
     spots=[[-1.6,dAt(-8)+.02,-8],[1.8,dAt(-3)+.02,-3],[-1.2,dAt(3)+.02,3],[1.4,dAt(7)+.02,7],[0,dAt(len*.4)+4.4,len*.4],[-1.4,dAt(-12)+.02,-12],[1.2,dAt(len*.36)+2.45,len*.33]]}
   else if(k==='med'){   // La Serpe
     const B=3.3;deck=2.2;H={len,hw:t=>B*(t<.3?Math.pow(Math.sin(t/.3*Math.PI/2),.85):1-.4*((t-.3)/.7)**2),sheer:t=>deck+1.4*Math.pow(1-t,4)+1.8*Math.pow(t,4),dp:t=>1.8*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.96)),.4)+.15,n:2.4,m:2.2,ns:110,nr:70,
@@ -3945,6 +3957,9 @@ function vegChunks(g,geo,mat,list,set,lo){if(VEG.ref!==g){VEG.ref=g;VEG.list=[]}
     const near=mk(geo),far=lo?mk(lo):null;let cx=0,cz=0;for(const e of L){cx+=e[0];cz+=e[2]}if(far){far.visible=false;VEG.list.push({near,far,x:cx/L.length,z:cz/L.length})}}}
 function vegLod(cam){for(const c of VEG.list){const d=Math.hypot(c.x-cam.position.x,c.z-cam.position.z),f=d>450;if(c.far.visible!==f){c.far.visible=f;c.near.visible=!f}}}
 {const o=camUpdate;camUpdate=function(rt,dt){o(rt,dt);if(T3&&VEG.list.length)vegLod(T3.cam)}}
+
+// tell the loading screen the game is up once two frames have been drawn
+{const o=frame;let n=0;frame=function(rd,now){o(rd,now);if(n<3&&++n===2&&window.__bsReady)window.__bsReady()}}
 /* ---- games/broadside/render3d.js ---- */
 /* broadside/render3d: Broadside-only part */
 /* windward/render3d: one 3D frame: boats, buoys, weather and light, sea uniforms, foam, streaks, beacon,
@@ -3996,7 +4011,7 @@ function render3D(rt){
   {const T=todNow(),L=.35+.65*T.L;GFX.smc=[L*(.92+.08*T.sun[0]),L*(.9+.1*T.sun[1]),L*(.88+.12*T.sun[2])]}
   gfxSmoke(t3);t3.smoke.forEach((s,j)=>{const p=gunSmoke[j];s.visible=!!p;if(p){s.position.set(p.x,p.z,p.y);s.scale.set(p.r*2.6,p.r*2.3,1);s.material.opacity=(1-p.a/p.l)*.92*(p.bank?Math.min(1,.35+p.a*2.5):1);if(p.dark)s.material.color.setHex(0x3d3934);else if(p.lit&&p.a<.45){const k=p.a/.45;s.material.color.setRGB(1,.62+.23*k,.32+.52*k)}else s.material.color.setRGB(...(GFX.smc||(GFX.smc=[1,1,1])))}});
   // clouds drift with the wind, high above
-  const nC=Math.round(C.clouds*32),wx=-Math.sin(Wd.mwf)*C.tws*KT*1.4,wz=Math.cos(Wd.mwf)*C.tws*KT*1.4,cx0=t3.cam.position.x,cz0=t3.cam.position.z;
+  const nC=Math.min(32,Math.round(C.clouds*32*(typeof SEA_CHAR!=='undefined'&&mode==='pirate'?(SEA_CHAR[ENV_ACT]||{cn:1}).cn:1))),wx=-Math.sin(Wd.mwf)*C.tws*KT*1.4,wz=Math.cos(Wd.mwf)*C.tws*KT*1.4,cx0=t3.cam.position.x,cz0=t3.cam.position.z;
   gfxClouds(t3);const cuC=gfxCloudCol(todNow(),cl,GFX.cc||(GFX.cc=new THREE.Color()));
   {const dA=(wx*Math.cos(0)+wz)*0;for(const[j,s] of t3.clouds3.entries()){s.visible=j<nC;if(!s.visible)continue;const u=s.userData;u.a+=dt*C.timeScale*.0009*(1+C.tws*.05);
     s.position.set(cx0+Math.cos(u.a)*u.d,u.y,cz0+Math.sin(u.a)*u.d);s.scale.set(u.s,u.s*.5,1);s.material.color.copy(cuC);s.material.opacity=.9}}
@@ -4425,13 +4440,13 @@ function refitDraw(){const up=PI.up,fl=fleetOf(),fd=fl.filter(f=>f.hp<f.hpMax||c
   const L=$('rfL');L.innerHTML='';items.forEach(it=>{const b=document.createElement('button');b.innerHTML=`<b>${it.n} · ${it.ok?it.c+' gold':'done'}</b><span>${it.d}</span>`;b.disabled=!it.ok||PI.gold<it.c;b.onclick=()=>{if(PI.gold<it.c)return;PI.gold-=it.c;it.f();SND.coin();refitDraw()};L.appendChild(b)})}
 function closeRefit(){$('refit').hidden=true;HOLD=false;PI.voy.state='calm';PI.voy.next=Wd.t+12;PI.voy.hour=5.4;toast('Day '+(PI.voy.wave+1)+': you weigh anchor before dawn. The lookouts are watching to windward…')}
 // Studding sails (T): extra canvas set out on booms beyond the yards for a short burst of speed, then a while to stow and re-rig them
-function setStun(){if((!S)||mode!=='pirate'||!started||S.sunk)return;if(S.stun>0){const used=40-S.stun;S.stun=0;S.stunCd=Math.max(12,80*used/40);toast("Stun'sls taken in early. Ready again in "+Math.ceil(S.stunCd/C.timeScale)+' s');return}
+function setStun(){if((!S)||mode!=='pirate'||!started||S.sunk)return;if(!(S.stun>0)&&typeof canStun==='function'&&!canStun(S)){toast('She carries no studding sails: they are for square-rigged ships');return}if(S.stun>0){const used=40-S.stun;S.stun=0;S.stunCd=Math.max(12,80*used/40);toast("Stun'sls taken in early. Ready again in "+Math.ceil(S.stunCd/C.timeScale)+' s');return}
   if((S.stunCd||0)>0){toast("Stun'sls are being re-rigged… "+Math.ceil(S.stunCd/C.timeScale)+' s');return}if((S.rigK||1)<.6){toast('Not enough rigging left to set studding sails');return}
   S.stun=40;S.stunCd=0;SND.roar();toast("Hoist the topsails, set the stun'sls! Extra canvas for "+Math.round(40/C.timeScale)+' seconds (T again to take them in)')}
 function stunTick(rd){if(!S)return;if(S.stun>0){S.stun-=rd;if(S.stun<=0){S.stun=0;S.stunCd=80;toast("Stun'sls taken in. They can be set again in "+Math.round(80/C.timeScale)+' s')}}else if(S.stunCd>0)S.stunCd=Math.max(0,S.stunCd-rd)}
 // Studding sails are rigged on booms run out from the yardarms of the square sails, so each one hangs from its own yard and swings with it.
 // The booms slide out first, then the sails drop. A cutter has no square sails, so she sets a running square sail on her mast as well.
-function stunRig(b,o){const TT=TYPES[b.type],haunt=!!TT.haunted,cm=haunt?tatterMat():clothMat();if((b.pirate||b.fleet||b===S)&&!haunt)cm.color.set('#c9805f');const sp=haunt?M('#3b3a33',{roughness:.85}):M('#b99a68',{roughness:.7});
+function stunRig(b,o){const TT=TYPES[b.type],haunt=!!TT.haunted,src=((SQ[b.type]?o.yards:o.tops)||[]).find(y=>y.sm&&y.sm.visible!==false),cm=src?src.sm.material:haunt?tatterMat():clothMat();   // the same canvas as her own sailsconst sp=haunt?M('#3b3a33',{roughness:.85}):M('#b99a68',{roughness:.7});
   let yards=(SQ[b.type]?o.yards:o.tops||[]).filter(y=>y.sm).map(y=>({yg:y.yg,sm:y.sm,w:y.sm.geometry.parameters.width,hh:y.sm.geometry.parameters.height,y0:y.sm.position.y}));
   if(SQ[b.type])yards=yards.filter(y=>y.w>=9);
   if(!yards.length){// cutter: a running square sail on her own yard, which only shows while the stun'sls are set
@@ -4642,6 +4657,11 @@ function fleetOrder(){if(!PI||mode!=='pirate'||!fleetOf().length){if(mode==='pir
 function foeInArc(b,sd){const fx=Math.sin(b.h),fy=-Math.cos(b.h),rx=Math.cos(b.h)*sd,ry=Math.sin(b.h)*sd,ok=(x,y)=>{const dx=x-b.x,dy=y-b.y,lat=dx*rx+dy*ry,al=dx*fx+dy*fy;return lat>10&&lat<165&&Math.abs(al)<lat*.45+14};
   for(const o of boats)if(o.navy&&!o.sunk&&ok(o.x,o.y))return true;for(const f of PI.forts)if(!f.dead&&!f.friend&&ok(f.x,f.y))return true;return false}
 function fleetVolley(){for(const f of fleetOf()){if(dist(f,S)>450)continue;for(const sd of[-1,1]){const k=sd<0?'cdP':'cdS';if(f[k]>Wd.t||!foeInArc(f,sd))continue;f[k]=Wd.t+40;fxq.push({t:.3+Math.random()*.9,f:()=>{if(!f.sunk)fireSide(f,sd)}})}}}
+// the way out of a harbour for a fleet ship inside one: the inner mark at the mouth, then the outer mark well clear of the walls
+function fleetHarbourExit(b){if(!PI||!PI.ports)return null;if(b.exitDone){if(inBasin(b.exitDone,b.x,b.y))return null;b.exitDone=null}let p=b.exitP&&inBasin(b.exitP,b.x,b.y)?b.exitP:null;if(!p)for(const q of PI.ports)if(q.walls&&inBasin(q,b.x,b.y)){p=q;break}
+  if(!p){if(b.exitP&&b.exitI===1){const m=harbourMarks(b.exitP);if(Math.hypot(b.x-m[2].x,b.y-m[2].y)>35)return{x:m[2].x,y:m[2].y}}b.exitP=null;b.exitI=0;return null}
+  if(S.docked===p||(PI.raid&&PI.raid.p===p))return null;if(b.exitP!==p){b.exitP=p;b.exitI=0}const m=harbourMarks(p);
+  if(b.exitI===0&&Math.hypot(b.x-m[1].x,b.y-m[1].y)<30)b.exitI=1;if(b.exitI===1&&Math.hypot(b.x-m[2].x,b.y-m[2].y)<35){b.exitDone=p;b.exitP=null;b.exitI=0;return null}return b.exitI===0?{x:m[1].x,y:m[1].y}:{x:m[2].x,y:m[2].y}}
 function fleetAI(b,rd){const TT=TYPES[b.type],sk=Math.max(.75,b.skill),wfP=b.wf,upA=(TT.up+4)*D;if(b.sunk||!S)return{rudder:0};
   if(b.anch&&S.docked){const a=b.anch,k=Math.min(1,rd*.5);b.x+=(a.x-b.x)*k;b.y+=(a.y-b.y)*k;b.h+=wrap(a.h-b.h)*k;b.u=0;b.v=0;b.vx=0;b.vy=0;b.sheet=0;return{rudder:0}}b.anch=null;
   const fl=fleetOf(),k=Math.max(0,fl.indexOf(b)),fx=Math.sin(S.h),fy=-Math.cos(S.h),rx=Math.cos(S.h),ry=Math.sin(S.h),att=PI.order==='attack';
@@ -4665,12 +4685,17 @@ function fleetAI(b,rd){const TT=TYPES[b.type],sk=Math.max(.75,b.skill),wfP=b.wf,
       else if(off<60&&ahead>-30)sheetT=clamp(sheetT+(S.u<b.u?.15:0),0,1);   // on station: match the flagship's pace
     }}
   for(const t of PI.tre){if(t.got)continue;if(dist(t,b)<11){t.got=true;mpGot(t);PI.gold+=t.v||LOOT[t.t].v;SND.coin();toast(b.name+' hauled in '+LOOT[t.t].n+': +'+(t.v||LOOT[t.t].v)+' gold');if(t.t==='rum')b.hp=Math.min(3,b.hp+1)}}
-  let tgtH=hold!==null&&Math.abs(wrap(wfP-hold))>(TT.up+6)*D?hold:avoidIslands(b,nav(b,wp,wfP,upA,sk),wfP,TT);
+  // inside a harbour: first sail out through the mouth, mark by mark, and only then take up the admiral's orders
+  const hx=fleetHarbourExit(b);if(hx){wp=hx;hold=null;sheetT=Math.min(sheetT,.6);
+    // in the basin her boats tow her out (wind or no wind), the ships one behind another, so they never beat about between the walls
+    const dx=hx.x-b.x,dy=hx.y-b.y,d=Math.hypot(dx,dy)||1,sp=Math.min(2.4,.4+d*.08)*(1-.12*k)*(C.timeScale||1)*rd;b.x+=dx/d*sp;b.y+=dy/d*sp}
+  let tgtH=hx?nav(b,wp,wfP,upA,sk):hold!==null&&Math.abs(wrap(wfP-hold))>(TT.up+6)*D?hold:avoidIslands(b,nav(b,wp,wfP,upA,sk),wfP,TT);
   const room=(TT.len+TYPES[S.type].len)/2+18;
   if(dist(b,S)<room&&!PI.board){const away=Math.atan2(b.x-S.x,-(b.y-S.y));tgtH=avoidIslands(b,away,wfP,TT)}   // never crowd the flagship
   // keep clear of the flagship and the rest of the fleet: give way to any ship on a closing course (the flagship and ships ahead in the line have right of way)
   {const T=fleetTraffic(b,fl,k);if(T){tgtH=T.h;if(T.slow)sheetT=Math.max(sheetT,.85)}}
   tgtH=fleetSafeHeading(b,tgtH,wfP,TT);   // and never into shoal water or onto the land
+  if(hx)tgtH=Math.atan2(hx.x-b.x,-(hx.y-b.y));
   b.sheet=clamp(b.sheet+clamp(sheetT-b.sheet,-.45*rd,.45*rd),0,1);
   let err=wrap(tgtH-b.h);const a0=wrap(b.h-wfP),a1=a0+err;
   if(Math.sign(a0)!==Math.sign(a1)&&Math.abs(a0)+Math.abs(a1)<Math.PI&&Math.abs(wrap(wfP-tgtH))>(TT.up+12)*D)err-=Math.sign(err)*2*Math.PI;
@@ -4924,7 +4949,19 @@ const SND=(()=>{
         [69,1],[71,.5],[74,.5],[76,1],[74,.5],[76,.5],[78,.5],[81,.5],[78,1],[76,2],[74,.5],[76,.5],[74,.5],[71,.5],[69,1],[71,.5],[69,.5],[66,1],[69,.5],[71,.5],[74,2]]},
     {n:'The Red Flag Junk',rg:'china',ins:'pipa',bpm:120,sc:[7,9,11,2,4],bass:[43,43,50,50,40,40,43,43],
       mel:[[67,.5],[69,.5],[71,.5],[74,.5],[76,1],[74,.5],[71,.5],[74,1],[71,.5],[69,.5],[67,2],[79,.5],[76,.5],[74,1],[76,.5],[79,.5],[81,1],[79,.5],[76,.5],[74,.5],[76,.5],[74,2],
-        [71,1],[74,.5],[71,.5],[69,1],[67,.5],[64,.5],[67,1],[69,.5],[71,.5],[69,2],[74,.5],[76,.5],[74,.5],[71,.5],[69,.5],[71,.5],[67,1],[64,.5],[62,.5],[64,.5],[69,.5],[67,2]]}];
+        [71,1],[74,.5],[71,.5],[69,1],[67,.5],[64,.5],[67,1],[69,.5],[71,.5],[69,2],[74,.5],[76,.5],[74,.5],[71,.5],[69,.5],[71,.5],[67,1],[64,.5],[62,.5],[64,.5],[69,.5],[67,2]]},
+    {n:'The Malabar Monsoon',rg:'india',ins:'nyck',dr:50,bpm:84,sc:[2,3,6,7,9,10,1],bass:[50,50,50,57,50,50,55,50],
+      mel:[[62,1],[63,.5],[66,.5],[67,1],[69,.5],[70,.5],[69,1],[67,.5],[66,.5],[63,1],[62,2],[69,1],[70,.5],[73,.5],[74,1],[73,.5],[70,.5],[69,1],[67,.5],[66,.5],[67,1],[69,2],
+        [74,.5],[73,.5],[70,.5],[69,.5],[67,1],[66,.5],[63,.5],[66,1],[67,.5],[66,.5],[63,1],[62,3]]},
+    {n:'The Pepper Coast',rg:'india',ins:'nyck',dr:57,bpm:110,sc:[9,11,1,3,4,6,8],bass:[57,57,52,52,57,57,52,57],
+      mel:[[69,.5],[71,.5],[73,1],[75,.5],[76,.5],[78,1],[76,.5],[75,.5],[73,1],[71,.5],[69,.5],[71,2],[76,1],[78,.5],[80,.5],[81,1],[80,.5],[78,.5],[76,1],[75,.5],[73,.5],[75,1],[76,2],
+        [73,.5],[71,.5],[69,1],[68,.5],[66,.5],[64,1],[66,.5],[68,.5],[69,1],[71,.5],[73,.5],[71,1],[69,3]]},
+    {n:'Tide at Naruto',rg:'japan',ins:'pipa',bpm:76,sc:[4,5,9,11,0],bass:[52,52,57,57,53,53,52,52],
+      mel:[[76,1],[77,.5],[76,.5],[72,1],[71,1],[69,2],[71,.5],[72,.5],[71,1],[69,.5],[65,.5],[64,2],[69,1],[71,1],[72,.5],[76,.5],[77,1],[76,.5],[72,.5],[71,1],[72,.5],[71,.5],[69,2],
+        [65,1],[69,.5],[71,.5],[72,1],[71,.5],[69,.5],[65,1],[64,3]]},
+    {n:'The Murakami Oarsmen',rg:'japan',ins:'pipa',bpm:118,sc:[2,4,7,9,11],bass:[50,50,55,55,57,57,50,50],
+      mel:[[62,.5],[64,.5],[67,1],[69,.5],[71,.5],[69,1],[67,.5],[64,.5],[67,1],[69,2],[74,.5],[71,.5],[69,1],[71,.5],[74,.5],[76,1],[74,.5],[71,.5],[69,1],[67,2],
+        [69,.5],[71,.5],[69,.5],[67,.5],[64,1],[67,.5],[69,.5],[67,1],[64,.5],[62,.5],[64,1],[62,3]]}];
   const REG={carib:[0,1,3,4,5,6,7,2]};SONGS.forEach((s,i)=>{if(s.rg)(REG[s.rg]=REG[s.rg]||[]).push(i)});
   const VOW=[[730,1090],[500,850],[530,1840],[730,1090],[350,800]];
   function voice(f,dur,t,v,vol,dst){const o1=Y.ac.createOscillator(),o2=Y.ac.createOscillator(),l=Y.ac.createOscillator(),lg=Y.ac.createGain(),g=Y.ac.createGain(),f1=Y.ac.createBiquadFilter(),f2=Y.ac.createBiquadFilter(),g2=Y.ac.createGain();
@@ -5552,6 +5589,16 @@ const ENVS={
     sand:['#e8dcc0','#cdbd98'],wet:['#a89878','#c7b892'],grass:['#7fae55','#4f8a3c','#2a6a30','#4a5a34'],rock:['#d2cec4','#a09a8e','#6e6a62'],rockI:['#dcd7cc','#9e988c'],
     d2:['#e4d6b2','#5f9a44','#3a7030'],d2s:['rgba(80,190,170,.24)','rgba(120,205,185,.3)'],
     palm:.4,bush:1.3,treeP:.5,tree:'broad',BC:['#5f9a44','#6aa84e','#4f8a3c','#7ab45a','#58923f'],vil:'pagoda',peak:2.2,rocks:2,whales:1,pods:2,porp:false,seals:0,turtles:2,craft:'junk',nCraft:9}};
+// the Indian Ocean and Japan (their ships, rules and hazards are in regionboats.js and newwaters.js)
+Object.assign(ENVS,{
+  india:{n:'Indian Ocean',sea:[.8,1.06,1.06],sh:[.96,1.06,1.03],sky:[1.03,1,.94],hor:[1.05,1.01,.93],fog:1.05,sun:1.1,cl:[.15,.85],
+    sand:['#efdcb4','#d9c294'],wet:['#b49c74','#d0bc94'],grass:['#8fae4e','#5e8f38','#3a6a2a','#5a5a34'],rock:['#b89a7a','#8a6e56','#5d4a3c'],rockI:['#c4a888','#8a7058'],
+    d2:['#e6d2a0','#6a9444','#4a7034'],d2s:['rgba(70,200,200,.22)','rgba(110,210,205,.3)'],
+    palm:1.5,bush:1.1,treeP:.4,tree:'broad',BC:['#6f9a44','#80a84e','#5a8a3c','#94b45a','#68923f'],vil:'india',peak:1.4,rocks:1.3,whales:2,pods:3,porp:false,seals:0,turtles:4,craft:'dhow',nCraft:8},
+  japan:{n:'Japan',sea:[.7,.95,1.0],sh:[.8,.95,.95],sky:[.9,.95,1.02],hor:[.96,.98,1],fog:1.25,sun:.92,cl:[.3,.95],
+    sand:['#d8d0bc','#bdb39c'],wet:['#8e8676','#aaa290'],grass:['#6f9a4a','#4a7a36','#2a5a2c','#41502e'],rock:['#a8a49c','#7a766e','#55524c'],rockI:['#b6b2a8','#7c786e'],
+    d2:['#cfc6ae','#4f7a3a','#2f5a2c'],d2s:['rgba(80,150,160,.24)','rgba(110,170,175,.3)'],
+    palm:0,bush:1.2,treeP:.85,tree:'pine',BC:['#4f7a3c','#5f8a45','#3f6a34','#6a8a4a','#46703a'],vil:'japan',peak:2,rocks:2.2,whales:1,pods:2,porp:true,seals:2,turtles:0,craft:'kobune',nCraft:9}});
 let ENV='carib';try{const v=localStorage.getItem('bs_env');if(v&&ENVS[v])ENV=v}catch(e){}
 /* ---- games/broadside/sealife.js ---- */
 /* broadside/sealife: Broadside-only part */
@@ -5917,11 +5964,28 @@ function town(parts,I,K,R,a,ox,oz,px,pz,extra){const st0=EV().vil,st=st0==='huts
       for(const[u,v] of[[-W/2,-D/2],[W/2,-D/2],[-W/2,D/2],[W/2,D/2]]){const[px2,pz2]=at(u,v);parts.push([new THREE.CylinderGeometry(.16,.16,H,6),MX(px2,y+H/2,pz2),'#a8261c'])}
       const rf=new THREE.CylinderGeometry(.22,1,1,4,1);rf.rotateY(Math.PI/4);parts.push([rf,MX(x,y+H+.6,z,ry,(W+1.8)*.71,1.3,(D+1.8)*.71),'#2f3c36']);if(R()<.4){parts.push([boxU(W*.6,1.4,D*.6,2),MX(x,y+H+1.6,z,ry),wc],[rf.clone(),MX(x,y+H+2.6,z,ry,(W*.6+1.4)*.71,1,(D*.6+1.4)*.71),'#2f3c36'])}
       {const[dx,dz]=at(0,D/2+.03);parts.push([new THREE.BoxGeometry(1.1,1.8,.1),MX(dx,y+.9,dz,ry),'#7a1f18'])}}
+    else if(st==='india'){   // flat-roofed houses washed ochre, rose, white and indigo, a parapet, a carved wooden balcony, now and then a little domed kiosk
+      const W=4.5+R()*2.5,D=4+R()*1.5,fl=R()<.45?2:1,H=fl*3+.3,wc=['#e8c48a','#e3a98e','#f1ece0','#9fb4c8','#e7d29a','#d98f6a'][(R()*6)|0];parts.push([boxU(W,H,D,2),MX(x,y+H/2,z,ry),wc],[boxU(W+.2,.45,D+.2,2),MX(x,y+H+.2,z,ry),'#f1ebdc']);
+      {const[dx,dz]=at(0,D/2+.03);parts.push([new THREE.BoxGeometry(1.1,2,.1),MX(dx,y+1,dz,ry),'#4a2e1c'])}if(fl>1&&R()<.6){const[bx,bz]=at(0,D/2+.45);parts.push([boxU(W*.45,1.4,.8,1),MX(bx,y+4.1,bz,ry),'#6b4426'])}
+      if(R()<.18){parts.push([new THREE.CylinderGeometry(.9,.9,1.2,8),MX(x,y+H+1,z),'#f1ebdc'],[new THREE.SphereGeometry(.95,10,6,0,Math.PI*2,0,Math.PI/2),MX(x,y+H+1.6,z),'#f1ebdc'])}}
+    else if(st==='japan'){   // dark timber and white plaster under heavy hipped roofs of grey tile
+      const W=5+R()*2.5,D=4.2+R()*1.5,fl=R()<.3?2:1,H=fl*2.8;parts.push([boxU(W,H,D,2),MX(x,y+H/2,z,ry),R()<.5?'#3a2c22':'#ece6d8'],[boxU(W+.1,.5,D+.1,2),MX(x,y+.25,z,ry),'#2a221c']);
+      for(const[u,v] of[[-W/2,D/2],[W/2,D/2],[0,D/2]]){const[px2,pz2]=at(u,v+.02);parts.push([new THREE.BoxGeometry(.2,H,.12),MX(px2,y+H/2,pz2,ry),'#2a221c'])}
+      const rf=new THREE.CylinderGeometry(.18,1,1,4,1);rf.rotateY(Math.PI/4);parts.push([rf,MX(x,y+H+.75,z,ry,(W+2)*.71,1.5,(D+2)*.71),'#4a5052']);
+      {const[dx,dz]=at(0,D/2+.04);parts.push([new THREE.BoxGeometry(1.4,1.9,.08),MX(dx,y+.95,dz,ry),'#c9b48a'])}}
     else{parts.push([new THREE.CylinderGeometry(2,2.15,2.3,9),MX(x,y+1.15,z,ry),'#a07c50'],[new THREE.ConeGeometry(3.1,2.7,9),MX(x,y+3.6,z,ry),'#caa45f'],[new THREE.ConeGeometry(1.2,1.1,9),MX(x,y+5.05,z,ry),'#b08d4e'])}}
   // a church or chapel for a real town
-  if(big&&(st==='white'||st==='red'||st==='pagoda'||st==='colonial')){for(let t=0;t<20;t++){const off=(R()-.5)*30,back=-14-R()*26,x=K.vx+px*off+ox*back,z=K.vz+pz*off+oz*back;if(!ok(x,z,10))continue;const y=islH(I,x,z)-.1,ry=-a+Math.PI/2;
+  if(big&&(st==='white'||st==='red'||st==='pagoda'||st==='colonial'||st==='india'||st==='japan')){for(let t=0;t<20;t++){const off=(R()-.5)*30,back=-14-R()*26,x=K.vx+px*off+ox*back,z=K.vz+pz*off+oz*back;if(!ok(x,z,10))continue;const y=islH(I,x,z)-.1,ry=-a+Math.PI/2;
     if(st==='white'){parts.push([boxU(7,6,11,2),MX(x,y+3,z,ry),'#f6f3ec'],[new THREE.SphereGeometry(3,14,8,0,Math.PI*2,0,Math.PI/2),MX(x,y+6,z),'#3c6fb0'],[boxU(3,9,3,2),MX(x+Math.cos(ry)*0+Math.sin(ry)*6.5,y+4.5,z+Math.cos(ry)*6.5,ry),'#f1ebdd'],[new THREE.SphereGeometry(1.5,10,6,0,Math.PI*2,0,Math.PI/2),MX(x+Math.sin(ry)*6.5,y+9,z+Math.cos(ry)*6.5),'#3c6fb0'])}
     else if(st==='pagoda'){for(let k=0;k<5;k++){const s2=1-k*.15,yy=y+k*3.4;parts.push([boxU(6*s2,3,6*s2,2),MX(x,yy+1.5,z,ry),k%2?'#b8302a':'#efe6d4']);const rf=new THREE.CylinderGeometry(.25,1,1,4,1);rf.rotateY(Math.PI/4);parts.push([rf,MX(x,yy+3.4,z,ry,(6*s2+3)*.71,1.1,(6*s2+3)*.71),'#2f3c36'])}parts.push([new THREE.ConeGeometry(.5,3,6),MX(x,y+19,z),'#c9a13b'])}
+    else if(st==='india'){   // a white mosque: a great dome on a drum, two minarets
+      const fx=Math.sin(ry),fz=Math.cos(ry);parts.push([boxU(11,6,11,2),MX(x,y+3,z,ry),'#f4f0e6'],[new THREE.CylinderGeometry(3.3,3.3,1.6,16),MX(x,y+6.8,z),'#f4f0e6'],[new THREE.SphereGeometry(3.4,16,10,0,Math.PI*2,0,Math.PI/2),MX(x,y+7.6,z,0,1,1.25,1),'#f4f0e6'],[new THREE.ConeGeometry(.25,1.6,8),MX(x,y+12.6,z),'#c9a13b']);
+      for(const s2 of[-1,1]){const tx=x+Math.cos(ry)*s2*7.2,tz=z-Math.sin(ry)*s2*7.2;parts.push([new THREE.CylinderGeometry(.7,.85,15,10),MX(tx,y+7.5,tz),'#f1ebdc'],[new THREE.CylinderGeometry(1.1,1.1,.4,10),MX(tx,y+11,tz),'#e6dcc8'],[new THREE.SphereGeometry(.8,10,6,0,Math.PI*2,0,Math.PI/2),MX(tx,y+15,tz),'#f1ebdc'])}
+      parts.push([new THREE.BoxGeometry(2.4,3.6,.2),MX(x+fx*5.6,y+1.8,z+fz*5.6,ry),'#4a2e1c'])}
+    else if(st==='japan'){   // a castle keep: a sloping stone base, three storeys of white plaster, flared grey roofs, gilded fish on the ridge
+      const base=new THREE.CylinderGeometry(.72,1,1,4,1);base.rotateY(Math.PI/4);parts.push([base,MX(x,y+2.5,z,ry,13*.71,5,13*.71),'#9a968c']);
+      for(let k=0;k<3;k++){const s2=1-k*.24,yy=y+5+k*4;parts.push([boxU(8.5*s2,3.2,8.5*s2,2),MX(x,yy+1.6,z,ry),'#efe9dc']);const rf=new THREE.CylinderGeometry(.18,1,1,4,1);rf.rotateY(Math.PI/4);parts.push([rf,MX(x,yy+3.4,z,ry,(8.5*s2+3)*.71,1.6,(8.5*s2+3)*.71),'#3a4042'])}
+      for(const s2 of[-1,1])parts.push([new THREE.ConeGeometry(.3,1.2,6),MX(x+Math.sin(ry)*s2*1.2,y+18.6,z+Math.cos(ry)*s2*1.2),'#c9a13b'])}
     else if(st==='colonial'){const fx=Math.sin(ry),fz=Math.cos(ry);parts.push([boxU(9,8,15,2),MX(x,y+4,z,ry),'#efe2c2'],[roofG(),MX(x,y+8,z,ry,10,4.5,16),'#a5482e']);
       for(const s2 of[-1,1]){const tx=x+fx*7+Math.cos(ry)*s2*3.4,tz=z+fz*7-Math.sin(ry)*s2*3.4;parts.push([boxU(3,15,3,2),MX(tx,y+7.5,tz,ry),'#f3e8cc'],[boxU(3.4,.5,3.4,2),MX(tx,y+15.2,tz,ry),'#e2d2ac'],[new THREE.SphereGeometry(1.5,10,6,0,Math.PI*2,0,Math.PI/2),MX(tx,y+15.4,tz),'#a5482e'],[new THREE.BoxGeometry(1,1.6,.2),MX(tx+fx*1.52,y+12.5,tz+fz*1.52,ry),'#2a2018'])}
       parts.push([boxU(4,5,.4,2),MX(x+fx*7.6,y+10,z+fz*7.6,ry),'#f3e8cc'],[new THREE.BoxGeometry(2,3.2,.2),MX(x+fx*7.85,y+1.6,z+fz*7.85,ry),'#4a2e1c'])}
@@ -5935,6 +5999,8 @@ function craftMesh(kind){const g=new THREE.Group(),W=c=>new THREE.MeshStandardMa
   else if(kind==='faering'){hull(6.5,1.7,'#7a5a3a','#6b4e32');add(new THREE.CylinderGeometry(.06,.08,4,5),W('#4a3624'),0,2.4,-.3);add(new THREE.PlaneGeometry(2.6,2.4),W('#8e3a22'),0,3,-.25);for(const s of[-1,1])add(new THREE.CylinderGeometry(.04,.04,3.2,4),W('#6b4e32'),s*1.5,.7,.8,0,0,s*1.2)}
   else if(kind==='outrigger'){add(new THREE.CylinderGeometry(.42,.32,8,8),W('#5a3d24'),0,.5,0,Math.PI/2,0,0,1,1,.8);add(new THREE.CylinderGeometry(.18,.18,5,6),W('#6b4a2c'),2.6,.35,0,Math.PI/2);
     for(const z of[-1.4,1.4])add(new THREE.CylinderGeometry(.06,.06,3,5),W('#8a6a44'),1.3,.75,z,0,0,Math.PI/2);tri([0,.9,1.5],[0,6.4,-2.2],[0,4.2,2.6],'#d8b27a');tri([0,.9,1.5],[0,6.4,-2.2],[0,3.4,-.2],'#c89a5e')}
+  else if(kind==='dhow'){hull(7.5,2.1,'#a8743e','#b48d58');add(new THREE.BoxGeometry(1.8,.9,.12),W('#6a4226'),0,.95,3.7);add(new THREE.CylinderGeometry(.07,.1,5,5),W('#5a4330'),0,2.9,-.6,-.18,0,0);add(new THREE.CylinderGeometry(.05,.05,8.5,5),W('#6b5236'),0,4.4,.2,.75,0,0);tri([0,1.2,-3.6],[0,7.6,2.6],[0,1.3,3.4],'#ece3cb')}
+  else if(kind==='kobune'){hull(6.5,1.9,'#a8804f','#b8966a');add(new THREE.CylinderGeometry(.06,.08,5,5),W('#3a2a1c'),0,3,-.4);add(new THREE.PlaneGeometry(3,3.6),W('#efe9da'),0,3.6,-.48);for(let k=-1;k<=1;k++)add(new THREE.BoxGeometry(.05,3.6,.03),W('#3a2a1c'),k*.75,3.6,-.47);add(new THREE.CylinderGeometry(.04,.04,3,4),W('#6b4e32'),.6,.9,2.6,.3,0,.9)}
   else if(kind==='junk'){hull(7.5,2.4,'#6b3a22','#8a6a44');add(new THREE.BoxGeometry(2,1.2,1.6),W('#5a3020'),0,1.1,2.8);add(new THREE.CylinderGeometry(.08,.1,6,5),W('#4a3624'),0,3.6,-.4);
     {const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(3.4,0);sh.lineTo(3.8,4.6);sh.lineTo(-.4,4.6);sh.lineTo(0,0);const m=add(new THREE.ShapeGeometry(sh),W('#9a3a24'),.05,1.3,1.4);m.rotation.y=Math.PI/2;for(let k=1;k<5;k++)add(new THREE.BoxGeometry(.07,.07,4),W('#2a1a10'),.1,1.3+k*.95,-.4)}}
   else{hull(6,2,'#f1ece0','#8a6a44');add(new THREE.CylinderGeometry(.06,.08,5,5),W('#4a3624'),0,3,-.5);tri([0,1.2,-.4],[0,5.4,-.5],[0,1.2,2.6],'#efe6d0');tri([0,1.2,-.6],[0,4.4,-.6],[0,1.1,-3],'#e6dcc4')}
@@ -5945,7 +6011,7 @@ function craftInit(){LOC.ref=PI;LOC.list=[];if((!PI))return;const E=EV(),n=0;let
   // and a couple lying moored inside each harbour
   for(const p of PI.ports||[])for(let i=0;i<(PSIZE[p.size||'small'].moor>3?3:2);i++){const s=p.R0+40*(p.k||1)+i*22,l=40*(p.k||1)+i*14,x=p.isl.x+p.dx*s+p.px*l,y=p.isl.y+p.dy*s+p.py*l;LOC.list.push({moor:1,x,y,h:p.h+1.2+i*.5,kind:E.craft})}}
 function craftTick(rd){if((!PI))return;if(LOC.ref!==PI)craftInit();for(const c of LOC.list){if(c.moor)continue;const I=c.I;c.th+=c.dir*c.u*rd/(islR(I,c.th)+c.off);const r=islR(I,c.th)+c.off,nx=I.x+Math.cos(c.th)*r,ny=I.y+Math.sin(c.th)*r;if(c.x||c.y)c.h=Math.atan2(nx-c.x,-(ny-c.y));c.x=nx;c.y=ny}}
-function craft2D(sx,sy){if((!PI))return;if(LOC.ref!==PI)craftInit();const col={felucca:'#f1e9d2',faering:'#8e3a22',outrigger:'#d8b27a',sloop:'#efe6d0'};for(const c of LOC.list){const X=sx(c.x),Y=sy(c.y);if(X<-30||X>W+30||Y<-30||Y>H+30)continue;
+function craft2D(sx,sy){if((!PI))return;if(LOC.ref!==PI)craftInit();const col={felucca:'#f1e9d2',faering:'#8e3a22',outrigger:'#d8b27a',sloop:'#efe6d0',dhow:'#ece3cb',kobune:'#efe9da'};for(const c of LOC.list){const X=sx(c.x),Y=sy(c.y);if(X<-30||X>W+30||Y<-30||Y>H+30)continue;
   cx.save();cx.translate(X,Y);cx.rotate(c.h);cx.fillStyle='#6b4a2c';cx.beginPath();cx.ellipse(0,0,PX*.9,PX*3.3,0,0,7);cx.fill();if(c.kind==='outrigger'){cx.strokeStyle='#6b4a2c';cx.lineWidth=Math.max(1,PX*.4);cx.beginPath();cx.moveTo(0,-PX);cx.lineTo(PX*2.6,-PX);cx.moveTo(0,PX);cx.lineTo(PX*2.6,PX);cx.moveTo(PX*2.6,-PX*2.2);cx.lineTo(PX*2.6,PX*2.2);cx.stroke()}
   if(!c.moor){cx.fillStyle=col[c.kind]||'#eee';cx.beginPath();cx.moveTo(0,-PX*2.4);cx.lineTo(PX*1.8,PX*1.2);cx.lineTo(0,PX*.8);cx.fill()}cx.restore()}}
 /* --- sea life by region: seals hauled out on Baltic rocks, turtles in Polynesian shallows --- */
@@ -6078,7 +6144,7 @@ function repairTick(rd){if(!S||!S.repair)return;if(S.sunk||S.docked||PI.board){S
   if(S.hull>=cap-.01&&(S.rigK===undefined||S.rigK>=.9)){S.repair=false;toast('Repairs done: she is patched to '+Math.round(S.hull)+'%. A haven\u2019s shipwright can do the rest')}}
 function repairBlocked(){if(S&&(S.repair||S.careen)){toast(S.careen?'She is hove down on the beach: the guns cannot bear':'The carpenters are at work: stop repairs (G) to fire');return true}return false}
 setInterval(()=>{if((!S))return;const pp=(mode==='pirate'&&!!PI)&&started&&!S.sunk,rb=$('repairBtn'),tr=$('tRepair');if(!rb||!tr)return;
-  const need=pp&&!S.docked&&(S.repair||S.hull<repCap()-1||(S.rigK!==undefined&&S.rigK<.88));rb.style.display=pp&&!S.docked?'':'none';tr.style.display=need?'':'none';
+  const need=pp&&!S.docked&&(S.repair||S.hull<repCap()-1||(S.rigK!==undefined&&S.rigK<.88));rb.style.display=pp&&!S.docked?'':'none';tr.style.display=pp&&!S.docked?'':'none';
   const t=S.repair?'Repairing… '+Math.round(S.hull)+'% (G to stop)':'Repair at sea (G)';if(rb.textContent!==t)rb.textContent=t;const h=S.repair?'Fix<br>'+Math.round(S.hull)+'%':'Repair';if(tr._h!==h){tr._h=h;tr.innerHTML=h}
   rb.classList.toggle('on',!!S.repair);tr.classList.toggle('on',!!S.repair);document.documentElement.toggleAttribute('data-repair',!!S.repair)},150);
 function lifeHour(){if(PI&&PI.voy&&PI.voy.hour!==undefined)return PI.voy.hour;if(O.tod==='cycle')return LIFE.hour;return{dawn:6.5,day:13,dusk:19.8,night:23}[O.tod]||13}
@@ -6298,8 +6364,11 @@ function mainH(I,x,z){const dx=x-I.x,dz=z-I.y,d=Math.hypot(dx,dz),th=Math.atan2(
   if(I.riv){const dr=mainRiverD(I,x,z),w=rivW(RIVI),bd=rivBed(RIVI);if(dr<w+12&&s>-5){if(dr<w){const q=(dr/w)*(dr/w);h=Math.min(h,bd+(-.3-bd)*q*q)}else{const k=(dr-w)/12;h=Math.min(h,-.3+(h+.3)*k*k)}}}
   return h}
 // the mesh: a band of terrain along the visible coast, fine at the shore and coarser inland
-function mainMesh(I){const A0=I.th0-I.aw*1.25,A1=I.th0+I.aw*1.25,NA=Math.round((A1-A0)*I.r/9),SS=[-70,-40,-22,-12,-6,-2,0,1.5,3,5,7,9.5,12,15,19,24,30,38,48,60,75,95,120,150,185,230,280,340,410,490,580,680,800,950,1150],NS=SS.length,pos=[],cols=[],idx=[],uv=[];
-  for(let i=0;i<NS;i++)for(let j=0;j<=NA;j++){const th=A0+(A1-A0)*j/NA,r=mainR(I,th)-SS[i],x=I.x+Math.cos(th)*r,z=I.y+Math.sin(th)*r;pos.push(x,mainH(I,x,z),z);uv.push(x/7,z/7)}
+// the coast runs on well past the horizon (so it never just ends): 9 m columns near the islands, widening to 40 m out at the far ends
+function mainAngles(I){const far=(()=>{const D=Math.hypot(I.x,I.y),R=I.r,c=(D*D+R*R-3900*3900)/(2*D*R);return Math.acos(clamp(c,-1,1))})(),core=I.aw*1.25,ext=Math.max(core,far),A=[I.th0];
+  for(const sg of[-1,1]){let d=0;while(d<ext){const stp=(d<core?9:9+31*sstep(core,ext,d))/I.r;d=Math.min(ext,d+stp);sg<0?A.unshift(I.th0-d):A.push(I.th0+d)}}return A}
+function mainMesh(I){const AA=mainAngles(I),A0=AA[0],A1=AA[AA.length-1],NA=AA.length-1,SS=[-70,-40,-22,-12,-6,-2,0,1.5,3,5,7,9.5,12,15,19,24,30,38,48,60,75,95,120,150,185,230,280,340,410,490,580,680,800,950,1150],NS=SS.length,pos=[],cols=[],idx=[],uv=[];
+  for(let i=0;i<NS;i++)for(let j=0;j<=NA;j++){const th=AA[j],r=mainR(I,th)-SS[i],x=I.x+Math.cos(th)*r,z=I.y+Math.sin(th)*r;pos.push(x,mainH(I,x,z),z);uv.push(x/7,z/7)}
   for(let i=0;i<NS-1;i++)for(let j=0;j<NA;j++){const a=i*(NA+1)+j,b=a+1,c2=a+NA+1,d=c2+1;idx.push(a,c2,b,b,c2,d)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const Nn=g.attributes.normal.array,c=new THREE.Color(),cB=new THREE.Color(),E=EV();
@@ -6312,7 +6381,7 @@ function mainMesh(I){const A0=I.th0-I.aw*1.25,A1=I.th0+I.aw*1.25,NA=Math.round((
     cols.push(c.r,c.g,c.b)}
   g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));const m=new THREE.Mesh(g,ISLM.t||(ISLM.t=terrMat({vc:true})));m.frustumCulled=false;return m}
 // vegetation: jungle or forest thick from the beach to where the mist closes in
-function mainVeg(I,R,pal,bus,trs,rks,slopeAt,nearFort){const E=EV(),A0=I.th0-I.aw*1.1,A1=I.th0+I.aw*1.1,vq=IQ.veg||1,nearV=(x,z)=>I.vol&&Math.hypot(x-I.vx,z-I.vy)<330,nearRiv=(x,z)=>I.riv&&mainRiverD(I,x,z)<rivW(RIVI)+6;
+function mainVeg(I,R,pal,bus,trs,rks,slopeAt,nearFort){const E=EV(),A0=I.th0-I.aw*1.5,A1=I.th0+I.aw*1.5,vq=IQ.veg||1,nearV=(x,z)=>I.vol&&Math.hypot(x-I.vx,z-I.vy)<330,nearRiv=(x,z)=>I.riv&&mainRiverD(I,x,z)<rivW(RIVI)+6;
   const at=(th,s)=>{const r=mainR(I,th)-s;return[I.x+Math.cos(th)*r,I.y+Math.sin(th)*r]};
   for(let k=0,t=0;k<Math.round(150*vq*E.palm)&&t<2000;t++){const th=A0+(A1-A0)*R(),s=5+R()*28,[x,z]=at(th,s),y=mainH(I,x,z);if(y<.6||slopeAt(I,x,z)>.5||nearFort(x,z,16)||nearRiv(x,z)||mainCliff(I,th)>.3)continue;pal.push(Object.assign([x,y-.2,z,-th+(R()-.5)*1.1,.8+R()*.45],{c:R()}));k++}
   for(let k=0,t=0;k<Math.round(1700*vq)&&t<9000;t++){const th=A0+(A1-A0)*R(),s=12+Math.pow(R(),.8)*520,[x,z]=at(th,s),y=mainH(I,x,z);if(y<1.8||y>130||slopeAt(I,x,z)>.8||nearFort(x,z,14)||nearV(x,z)||nearRiv(x,z))continue;
@@ -6321,8 +6390,8 @@ function mainVeg(I,R,pal,bus,trs,rks,slopeAt,nearFort){const E=EV(),A0=I.th0-I.a
 // mist over the interior, the volcano's smoke and glow, the river's surface
 function main3(rt){const t3=T3,I=PI&&PI.main;if(!I||!t3.pirG)return;
   if(I.g3!==t3.pirG){I.g3=t3.pirG;const g=new THREE.Group();t3.pirG.add(g);I.G=g;I.mist=[];I.smk=[];
-    const A0=I.th0-I.aw*1.2,A1=I.th0+I.aw*1.2,mt=MISTT||(MISTT=canvTex(64,64,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.5,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)})),mm=new THREE.SpriteMaterial({map:mt,color:0xe9edf0,transparent:true,depthWrite:false,opacity:.5,fog:false});
-    for(let k=0;k<70;k++){const th=A0+(A1-A0)*(k+Math.random())/70,s=380+Math.random()*260,r=mainR(I,th)-s,x=I.x+Math.cos(th)*r,z=I.y+Math.sin(th)*r,y=mainH(I,x,z),sp=new THREE.Sprite(mm.clone());sp.position.set(x,y+18+Math.random()*25,z);const sc=160+Math.random()*120;sp.scale.set(sc,sc*.45,1);sp.userData={ph:Math.random()*6,y:sp.position.y};g.add(sp);I.mist.push(sp)}
+    const A0=I.th0-I.aw*1.9,A1=I.th0+I.aw*1.9,mt=MISTT||(MISTT=canvTex(64,64,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.5,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)})),mm=new THREE.SpriteMaterial({map:mt,color:0xe9edf0,transparent:true,depthWrite:false,opacity:.5,fog:false});
+    for(let k=0;k<100;k++){const th=A0+(A1-A0)*(k+Math.random())/100,s=380+Math.random()*260,r=mainR(I,th)-s,x=I.x+Math.cos(th)*r,z=I.y+Math.sin(th)*r,y=mainH(I,x,z),sp=new THREE.Sprite(mm.clone());sp.position.set(x,y+18+Math.random()*25,z);const sc=160+Math.random()*120;sp.scale.set(sc,sc*.45,1);sp.userData={ph:Math.random()*6,y:sp.position.y};g.add(sp);I.mist.push(sp)}
     const sm=new THREE.SpriteMaterial({map:MISTT,color:0x8a8580,transparent:true,depthWrite:false,opacity:.5});const top=mainH(I,I.vx,I.vy)+6;
     for(let k=0;k<14;k++){const sp=new THREE.Sprite(sm.clone());sp.userData={k};g.add(sp);I.smk.push(sp)}I.vTop=top;
     I.glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xff6a20,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));I.glow.position.set(I.vx,top+6,I.vy);I.glow.scale.setScalar(70);g.add(I.glow)}
@@ -7217,7 +7286,7 @@ const MSTEP={n:1,card:null};
   const wsync=()=>{for(const b of document.querySelectorAll('#mmWaters button'))b.classList.toggle('on',b.dataset.w===ENV)};
   for(const b of document.querySelectorAll('#mmWaters button'))b.onclick=()=>{if(sel){sel.value=b.dataset.w;sel.dispatchEvent(new Event('change'))}else ENV=b.dataset.w;wsync();if(!MENU.pause)attract()};
   wsync();
-  $('msBack').onclick=()=>menuStep(MSTEP.n-1);$('msNext').onclick=()=>menuStep(MSTEP.n+1);
+  $('msBack').onclick=()=>menuStep(MSTEP.n-1);$('msNext').onclick=()=>{if(MSTEP.n===4){const g=$('mmGo');if(g)g.click()}else menuStep(MSTEP.n+1)};
   // drag left or right anywhere above the ship panel to turn the ship (orbits the camera)
   const ov=$('intro');let dr=null;
   ov.addEventListener('pointerdown',e=>{if(ov.dataset.step!=='3'||card.contains(e.target))return;dr={id:e.pointerId,x:e.clientX};ov.classList.add('drag');try{ov.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
@@ -7228,7 +7297,7 @@ function menuStep(n){MSTEP.n=clamp(n,1,4);menuStepSync();const c=MSTEP.card;if(c
 // stepped only as the main menu; the ship step slides down to a low panel and lifts the camera's view so the ship shows above it
 function menuStepSync(){const c=MSTEP.card,ov=$('intro');if(!c||!ov)return;const open=menuOpen(),st=open&&!MENU.pause;if(st&&!MSTEP.was)MSTEP.n=1;MSTEP.was=st;
   c.classList.toggle('stepped',st);c.dataset.step=MSTEP.n;ov.dataset.step=st?MSTEP.n:'';
-  $('msBack').disabled=MSTEP.n===1;$('msNext').hidden=MSTEP.n===4;
+  $('msBack').disabled=MSTEP.n===1;{const nx=$('msNext'),last=MSTEP.n===4,lb=last?'Set sail':'Next';nx.hidden=false;if(nx.textContent!==lb)nx.textContent=lb;nx.classList.toggle('go',last)}document.body.classList.toggle('mmStepped',st);   // on the last step Set sail sits bottom right, where Next was
   [...c.querySelectorAll('.msdots i')].forEach((d,i)=>d.classList.toggle('on',i+1===MSTEP.n));
   if(T3&&T3.cam){const lift=st&&MSTEP.n===3,W=innerWidth,H=innerHeight;if(lift){MSTEP.lift=1;const v=T3.cam.view;if(!v||!v.enabled||Math.abs(v.offsetY-H*.2)>1||v.fullWidth!==W){T3.cam.setViewOffset(W,H,0,H*.2,W,H);T3.cam.updateProjectionMatrix()}}
     else if(MSTEP.lift&&T3.cam.view&&T3.cam.view.enabled){MSTEP.lift=0;T3.cam.clearViewOffset();T3.cam.updateProjectionMatrix()}}}
@@ -7681,7 +7750,12 @@ function fhSnd(kind){try{const Y=SND.Y;if(!Y||!Y.ac||Y.ac.state!=='running'||!SN
   else if(kind==='sail'){Y.burst('bandpass',650,.32,.07,t,.9);Y.burst('lowpass',320,.4,.07,t+.06)}}catch(e){}}
 function fhGlow(el,txt){if(!el||!el.animate)return;try{el.animate(txt?[{textShadow:'0 0 10px #ffe08a,0 0 3px #fff3c4',color:'#ffe9a8'},{textShadow:'0 0 0 rgba(255,224,138,0)'}]:
   [{boxShadow:'0 0 0 2px #ffe08a,0 0 16px 5px rgba(255,214,110,.9)',filter:'brightness(1.35)'},{boxShadow:'0 0 0 0 rgba(255,214,110,0)',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'})}catch(e){}}
-function fhSails(){if(!S||S.sunk||mode!=='pirate'||!started)return;S.sailPlan=(fhPlan()+1)%3;fhSnd('sail');
+// one button for the whole sail plan: Full -> Stun'sls (ships that carry them) -> Fighting -> Furled -> Full
+function canStun(b){if(!b)return false;const rk=typeof regKey==='function'?regKey():'carib';if(rk==='china'||rk==='poly')return false;if(b.type==='ship')return true;if(b.type==='ghost')return rk==='carib';if(b.type==='sloop')return rk==='carib';return false}
+function fhSails(){if(!S||S.sunk||mode!=='pirate'||!started)return;const i=fhPlan(),stun=S.stun>0;
+  if(i===0&&!stun&&canStun(S)&&!((S.stunCd||0)>0)&&!((S.rigK||1)<.6)){setStun();fhSnd('sail');fhHud();return}   // set the studding sails (setStun says so)
+  if(stun)setStun();   // taking them in on the way to fighting sail
+  S.sailPlan=(i+1)%3;fhSnd('sail');
   toast(['All sail set: she runs at full speed','Fighting sail: courses clewed up. Steadier, a little slower','Sails furled: she drifts, and turns in her own length'][S.sailPlan]);fhHud()}
 // speed and helm: scale what dmgSail worked out for the player's ship (it recomputes them from scratch every step)
 {const o=dmgSail;dmgSail=function(){o();if(S&&!S.sunk&&S.sailPlan){const p=FH.plans[S.sailPlan];S.dmgK=(S.dmgK===undefined?1:S.dmgK)*p.k;S.turnK=(S.turnK===undefined?1:S.turnK)*p.t}}}
@@ -7721,6 +7795,7 @@ function fhBuild(){if(FH.built)return;FH.built=true;
 #touch #tSails b,#sailsBtn b{font-weight:inherit;color:#ffe08a}
 #touch #tSails[data-p="1"] b,#sailsBtn[data-p="1"] b{color:#fff}
 #touch #tSails[data-p="1"],#sailsBtn[data-p="1"]{background:linear-gradient(#a8741a,#6b4710);color:#fff3d6}
+#touch #tSails[data-p="s"],#sailsBtn[data-p="s"]{background:linear-gradient(#4f8a3a,#2c5a22);color:#eaffd8}
 #touch #tSails[data-p="2"],#sailsBtn[data-p="2"]{background:linear-gradient(#3d5f7a,#22384a);color:#e8f2ff}
 #sailsBtn{width:100%;margin-top:6px}
 :root[data-tab][data-game=broadside] #touch #tSails{right:calc(79px + var(--sr));bottom:calc(190px + var(--sb));width:56px;height:56px;font-size:12px}
@@ -7738,7 +7813,7 @@ function fhBuild(){if(FH.built)return;FH.built=true;
 #helmDrag .knob::after{content:'';position:absolute;left:50%;top:3px;width:4px;height:13px;margin-left:-2px;border-radius:2px;background:#6a4510;box-shadow:0 0 0 1px rgba(255,240,190,.5)}`;
   const s=document.createElement('style');s.id='fhCss';s.textContent=css;document.head.appendChild(s)}
 function fhHud(){fhBuild();const pp=mode==='pirate'&&!!S,tb=$('tSails'),db=$('sailsBtn');tb.style.display=db.style.display=pp?'':'none';if(!pp)return;
-  const i=fhPlan(),p=FH.plans[i],ds=String(i);if(tb.dataset.p!==ds){tb.dataset.p=db.dataset.p=ds;tb.innerHTML='Sails<br><b>'+p.s+'</b>';db.innerHTML='Sails: <b>'+p.n.toLowerCase()+'</b> (X)'}
+  const i=fhPlan(),p=FH.plans[i],st=i===0&&S.stun>0,ds=st?'s':String(i);if(tb.dataset.p!==ds){tb.dataset.p=db.dataset.p=ds;tb.innerHTML=st?'Sails<br><b>Stun\'sls</b>':'Sails<br><b>'+p.s+'</b>';db.innerHTML=st?'Sails: <b>stun\'sls set</b> (X)':'Sails: <b>'+p.n.toLowerCase()+'</b> (X)'}
   const on=started&&!S.sunk;
   for(const[sd,ids] of[[-1,['tKite','kiteBtn']],[1,['tStbd','stbdBtn']]]){let st='';if(on){const r=deckRoll(S,sd);st=r>-.012&&r<.032?'ok':Math.abs(r)<.06?'mid':'bad'}
     for(const id of ids){const el=$(id);if(!el)continue;if(st){if(el.dataset.roll!==st)el.dataset.roll=st}else if(el.dataset.roll)delete el.dataset.roll}}}
@@ -7968,8 +8043,8 @@ const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const NUMW=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
 const num=n=>n<13?NUMW[n]:String(n);
 const gold=n=>Math.round(n).toLocaleString('en-GB');
-const WAT={carib:'the waters of the Spanish Main',med:'the Middle Sea',baltic:'the cold Baltic',poly:'the South Seas',china:'the South China Sea'};
-const STORMW={carib:'hurricane',china:'typhoon'};
+const WAT={carib:'the waters of the Spanish Main',med:'the Middle Sea',baltic:'the cold Baltic',poly:'the South Seas',china:'the South China Sea',india:'the Indian Ocean',japan:'the Inland Sea'};
+const STORMW={carib:'hurricane',china:'typhoon',india:'cyclone',japan:'typhoon'};
 const TYD={cutter:'a navy cutter',sloop:'a sloop of war',ship:'a ship of the line',ghost:'a black galleon'};
 const theNm=n=>/^(HMS|The) /.test(n)?n:'the '+n;
 const tyDesc=t=>t.galleon?'a Spanish treasure galleon':t.merchant?'a fat merchantman':t.legend?'the most feared ship of their squadron':(TYD[t.type]||'a King\'s ship');
@@ -7988,7 +8063,7 @@ function addEntry(k,title,text,o){const L=CLOG.log;if(!L||L.done&&k!=='end')retu
   L.e.push(Object.assign({k,title,text,date:dateStr(L),bell:watchOf(hourNow()),seed:(L.seed+L.e.length*7919)>>>0},o||{}));if(k!=='end')quill()}
 CLOG.add=addEntry;
 /* a small quill note in the corner when an entry is written; no rules, just a hint that the log exists */
-let quT=0;function quill(){const q=$('clQuill');if(!q||!CLOG.log||CLOG.log.e.length<2)return;q.classList.add('on');clearTimeout(quT);quT=setTimeout(()=>q.classList.remove('on'),2600)}
+function quill(){if(!CLOG.log||CLOG.log.e.length<2)return;toast('✒ Written in the captain\'s log')}   // in the usual top notice, not over the guns
 
 function eStart(){const L=CLOG.log,p=PI.startP,crew=crewOf(S);
   if(PI.voy)addEntry('start','We put to sea',pk([`Put to sea this morning in ${L.waters}, the ${L.ship} being in all respects fit for sea, with ${gold(crew)} souls aboard. Word is that five squadrons of the navy are abroad and hunting us. Let them come. `,`Weighed and stood out to sea with ${gold(crew)} hands and a fair wind. The navy has sent five squadrons into ${L.waters} to see us hanged. We shall see whose neck is stretched. `])+'May the wind keep fair and the powder dry.',{pic:'start'});
@@ -8492,7 +8567,7 @@ body.inmenu .facam,:root[data-hudx] .facam{display:none!important}
   box-shadow:0 0 0 2px #2e1b0c,0 0 18px rgba(255,90,60,.75);animation:faPulse .42s ease-in-out infinite alternate}
 #faBrace small{font:600 12px 'Barlow Semi Condensed',system-ui,sans-serif;opacity:.85;margin-left:6px}
 :root:is([data-phone],[data-tab]) #faBrace small{display:none}
-#faBrace.show{display:block}
+#faBrace,#faBrace.show{display:none!important}
 #faBrace.on{animation:none;background:linear-gradient(#2f7a4f,#174d30);box-shadow:0 0 0 2px #2e1b0c,0 0 14px rgba(110,252,156,.6)}
 body.inmenu #faBrace{display:none!important}
 :root[data-tab] #faBrace{bottom:calc(300px + var(--sb));right:calc(12px + var(--sr))}
@@ -8525,12 +8600,12 @@ const faHd=[];{const vt=$('viewTop');if(vt&&vt.parentNode){faHd.push(faBtn('faSp
   $('o_lefty').onchange=e=>{FA.lefty=e.target.checked;Engine.storage.set('bs_lefty',FA.lefty?'1':'0');faLefty()}}}
 function faLefty(){document.documentElement.toggleAttribute('data-lefty',FA.lefty)}faLefty();
 // How to play: the new commands
-{const ul=document.querySelector('#mmHow ul');if(ul){const li=document.createElement('li');li.innerHTML='<b>Spyglass</b> (Z, or the telescope button): zoom in ahead and read every sail in sight: what she is, her guns, and whether a merchant is laden (sink or take her for a rich cargo) or in ballast. <b>Look astern</b> (Y): tap to look behind you, hold to peek. <b>Brace!</b> (H) flashes when an enemy is about to fire into you: tap it in time and the crew take cover, halving that broadside\'s damage to the hull.';ul.appendChild(li)}}
+{const ul=document.querySelector('#mmHow ul');if(ul){const li=document.createElement('li');li.innerHTML='<b>Spyglass</b> (Z, or the telescope button): zoom in ahead and read every sail in sight: what she is, her guns, and whether a merchant is laden (sink or take her for a rich cargo) or in ballast. <b>Look astern</b> (Y): tap to look behind you, hold to peek.';ul.appendChild(li)}}
 /* ---------- input ---------- */
 function spyToggle(on){if(on===undefined)on=!SPY.on;if(on&&!faOK())return;SPY.on=on;if(on&&view!=='top'){RIG.dH=Math.min(RIG.dH,.4)}toast(on?'Spyglass: '+(view==='top'?'tagging every sail in sight':'drag to sweep the horizon')+' (Z to close)':'Spyglass away')}
 function astDown(){if(!faOK())return;AST.t0=performance.now();AST.was=AST.on;AST.on=true;AST.held=true}
 function astUp(){if(!AST.held)return;AST.held=false;if(performance.now()-AST.t0>320)AST.on=false;else AST.on=!AST.was}
-function faBrace(){if(!faOK()||mode!=='pirate'||BR.vis<=0||faBraced())return false;BR.until=BR.clock+2.8;BR.vis=0;toast('Brace! All hands down behind the bulwarks');SND.thud&&SND.thud();return true}
+function faBrace(){return false;if(!faOK()||mode!=='pirate'||BR.vis<=0||faBraced())return false;BR.until=BR.clock+2.8;BR.vis=0;toast('Brace! All hands down behind the bulwarks');SND.thud&&SND.thud();return true}
 for(const b of[faSpyB,faHd[0]])if(b)b.addEventListener('click',e=>{e.preventDefault();spyToggle()});
 for(const b of[faAstB,faHd[1]])if(b){b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();astDown()});for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,astUp)}
 faBraceB.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();faBrace()});
@@ -8795,7 +8870,7 @@ const GAR_OPT={
   hull:{t:'Bottom',o:[
     {k:'plain',n:'Tarred planking',d:'Gathers weed in warm water',c:0},
     {k:'copper',n:'Copper sheathing',d:'4% faster and never fouls',c:300,sp:1.04}]}};
-const GAR_PAINT=[['','Natural oak'],['#3a3430','Tar black'],['#5e231c','Oxblood'],['#26324a','Navy blue'],['#2f4a34','Bottle green'],['#b08a3c','Yellow ochre']],
+const GAR_PAINT=[['','Natural oak'],['#2a2624','Tar black'],['#7a2a20','Oxblood'],['#2c4470','Navy blue'],['#2f6040','Bottle green'],['#c29a48','Yellow ochre'],['#3f74a8','Sea blue'],['#e6dcc4','Bone white']],
   GAR_TRIM=[['','As built'],['#d1a043','Gilt'],['#a32a1e','Scarlet'],['#e8e0cc','White'],['#1c1a18','Black'],['#2c5fa0','Blue']],
   GAR_SAIL=[['','Region\u2019s own'],['#ece6d6','White'],['#2a2622','Black'],['#c9a874','Tanned'],['#8e2a22','Blood red'],['stripe','Red stripe']],
   GAR_FLAG=[['jolly','Jolly Roger'],['cutlass','Skull and cutlasses'],['hourglass','Hourglass'],['heart','Bleeding heart'],['red','No quarter']];
@@ -9009,6 +9084,512 @@ GAR_OPT.deck={t:'Deck guns',o:[{k:'none',n:'No mortar',d:'Broadside guns only',c
     PI.plansBuilt=1;SND.cheer&&SND.cheer();toast(lg.n+' slides down the ways to a roar from the yard! She joins your fleet');GAR.sel=t;portDraw()};L.appendChild(e)}}
 // swinging her: a little extra turn with the helm hard over (backing the headsails / easing the main)
 {const o=dmgSail;dmgSail=function(){o();for(const b of boats){if(b.sunk||!(b===S||b.fleet))continue;const hard=Math.abs(b.rud||0)>.75&&(b.u||0)>1.5;if(hard)b.turnK=(b.turnK===undefined?1:b.turnK)*1.12}}}
+/* ---- games/broadside/lean2.js ---- */
+/* broadside/lean2: four ways to stand apart from other pirate games, none of them adding a control.
+ *  1. Boarding close-up: when your crew go across, the camera drops low between the two hulls for a few seconds, with musket smoke,
+ *     sparks of steel and the clash of cutlasses, then eases back. The boarding itself plays exactly as before.
+ *  2. A living Home Port: the harbour battery fires a salute when you come home, and the town grows with your fortune: new houses
+ *     climb the hill in stages, and at the last a governor's mansion. The more gold you bring home, the bigger it gets.
+ *  3. Sea-state physics: ships surge as the swell lifts the stern and run downhill on its face, and lose way climbing into a head sea.
+ *  4. Each sea has its own sea and sky: long ocean swell in Polynesia, a flat blue Mediterranean, short steep grey seas in the
+ *     Baltic, a heavy monsoon swell in the South China Sea; clouds tinted and banked to suit. */
+
+// ---------- 1. boarding close-up ----------
+const CIN={on:false,t:0,T:4.2,tg:null,fx:0};
+{const o=boardPlayer;boardPlayer=function(){const had=PI&&PI.board;const r=o.apply(this,arguments);if(PI&&PI.board&&!had&&PI.board.t&&T3&&view!=='top'){CIN.on=true;CIN.t=0;CIN.tg=PI.board.t;CIN.fx=0}return r}}
+{const o=camUpdate;camUpdate=function(rt,dt){o(rt,dt);if(!CIN.on||!T3)return;const t=CIN.tg;if(!t||!S||S.sunk||!PI||!PI.board||view==='top'||(typeof garOn==='function'&&garOn())){CIN.on=false;return}
+  CIN.t+=Math.min(dt||.016,.05);if(CIN.t>CIN.T){CIN.on=false;return}
+  const k=CIN.t/CIN.T,ease=k<.15?k/.15:k>.85?(1-k)/.15:1,mx=(S.x+t.x)/2,mz=(S.y+t.y)/2,dx=t.x-S.x,dz=t.y-S.y,L=Math.hypot(dx,dz)||1,ax=-dz/L,az=dx/L,fx=Math.sin(S.h),fz=-Math.cos(S.h);
+  const along=(k-.5)*22,cp=V3(mx+ax*0+fx*(26+along),7+3*Math.sin(k*3.1),mz+fz*(26+along)),C0=T3.cam.position.clone();
+  T3.cam.position.lerpVectors(C0,cp,ease);const look=V3(mx,4.5,mz),lk0=C0.clone().add(T3.cam.getWorldDirection(V3(0,0,0)).multiplyScalar(30));T3.cam.lookAt(lk0.lerp(look,ease));
+  // the fight on the rails: musket smoke, flashes of steel, the clash
+  CIN.fx-=dt||.016;if(CIN.fx<=0){CIN.fx=.18+Math.random()*.22;const u=Math.random(),x=S.x+dx*(.3+.4*u)+fx*(Math.random()-.5)*TYPES[S.type].len*.6,z=S.y+dz*(.3+.4*u)+fz*(Math.random()-.5)*TYPES[S.type].len*.6;
+    gunSmoke.push({x,y:z,z:4+Math.random()*2,vx:0,vy:0,r:1.1,a:0,l:3.5});flashes.push({x,y:z,z:4.5,a:0,l:.12});if(Math.random()<.5&&SND.clang)SND.clang()}}}
+
+// ---------- 2. a living Home Port ----------
+const HL={g:null,ref:null,lvl:0};
+const HL_STEPS=[800,2000,4000,7000];
+function hlLevel(){return HL_STEPS.filter(v=>(PI.gold||0)+(PI.bank||0)+((PI.captured||0)+(PI.merch||0))*150>=v).length}
+{const o=portDock;portDock=function(p){o(p);if(!p||!p.home||!S||S.docked!==p)return;hlSalute(p);const L=hlLevel();if(L>(PI.homeLvl||0)){PI.homeLvl=L;HL.lvl=-1;
+  setTimeout(()=>toast(L>=4?'Your fortune has made '+p.name+' a fine colonial town: the governor has built himself a mansion on the hill':'Word of your plunder spreads: new houses are going up in '+p.name),3200)}}}
+function hlSalute(p){const f=p.fort;if(!f)return;for(let k=0;k<3;k++)fxq.push({t:.8+k*1.1,f:()=>{if(!PI)return;flashes.push({x:f.x,y:f.y,z:4,a:0,l:.25,big:1});for(let j=0;j<3;j++)gunSmoke.push({x:f.x+(Math.random()-.5)*4,y:f.y+(Math.random()-.5)*4,z:3+j,vx:0,vy:0,r:2+j,a:0,l:7,lit:1});SND.guns&&SND.guns(dist(f,S)+120,1)}})}
+// colonial house (as in the towns): pastel walls, hipped tile roof, shuttered windows
+function hlHouse(parts,x,y,z,ry,R,fl){const cs=Math.cos(ry),sn=Math.sin(ry),at=(u,v)=>[x+cs*u+sn*v,z-sn*u+cs*v],W=5+R()*3,D=5+R()*1.5,H=fl*3.1+.4,wc=['#e8c9a0','#d9a679','#efe0b8','#c8d8c4','#e9b8a0','#f1e4cc','#bfcfdc','#e3d29a','#d8b4c0'][(R()*9)|0],sc=R()<.5?'#2f5a4a':'#2c4f7a';
+  parts.push([boxU(W,H,D,2),MX(x,y+H/2,z,ry),wc],[boxU(W+.3,.35,D+.3,2),MX(x,y+H-.1,z,ry),'#f2ece0'],[boxU(W+.2,.5,D+.2,2),MX(x,y+.25,z,ry),'#9c8f7a']);
+  const rf=new THREE.CylinderGeometry(.3,1,1,4,1);rf.rotateY(Math.PI/4);parts.push([rf,MX(x,y+H+.85,z,ry,(W+1)*.71,1.7,(D+1)*.71),R()<.6?'#a5482e':'#b8603e']);
+  for(let f=0;f<fl;f++){const wy=y+1.6+f*3.1;for(const u of[-W*.3,0,W*.3]){const[wx,wz]=at(u,D/2+.04);if(f===0&&u===0){parts.push([new THREE.BoxGeometry(1.2,2.2,.1),MX(wx,y+1.1,wz,ry),'#4a2e1c']);continue}parts.push([new THREE.BoxGeometry(.8,1.25,.1),MX(wx,wy,wz,ry),'#1f1a16']);for(const s2 of[-1,1]){const[sx3,sz3]=at(u+s2*.62,D/2+.06);parts.push([new THREE.BoxGeometry(.42,1.3,.08),MX(sx3,wy,sz3,ry),sc])}}}}
+function hlBuild(t3,p){const I=p.isl,K=islK(I),lvl=PI.homeLvl||0,parts=[];let s=(I.seed*1e4|0)%2147483646+1;const R=()=>(s=(s*16807)%2147483647)/2147483647;const placed=(I.houses||[]).map(h=>[h[0],h[1]]);
+  const ok=(x,z,r)=>{const y=islH(I,x,z);if(!(y>.9&&y<14))return false;for(const t of K.forts)if(Math.hypot(x-t.x,z-t.y)<18)return false;for(const q of placed)if(Math.hypot(x-q[0],z-q[1])<r)return false;if(inBasin(p,x,z))return false;return true};
+  const ox=-p.dx,oz=-p.dy,px=-p.dy,pz=p.dx;
+  for(let L=1;L<=lvl;L++){let n=0;for(let t=0;t<140&&n<6;t++){const back=18+L*10+R()*16,off=(R()-.5)*(60+L*18),x=K.vx+ox*back+px*off,z=K.vz+oz*back+pz*off;if(!ok(x,z,8.5))continue;placed.push([x,z]);n++;
+      hlHouse(parts,x,islH(I,x,z)-.15,z,-p.a+Math.PI/2+(R()-.5)*.3,R,1+(R()<.6?1:0)+(L>2&&R()<.4?1:0))}}
+  if(lvl>=4)for(let t=0;t<80;t++){const back=40+R()*40,off=(R()-.5)*60,x=K.vx+ox*back+px*off,z=K.vz+oz*back+pz*off;if(!ok(x,z,16))continue;const y=islH(I,x,z)-.15,ry=-p.a+Math.PI/2;
+      parts.push([boxU(16,9,10,2),MX(x,y+4.5,z,ry),'#f3e6c8'],[boxU(17,.5,11,2),MX(x,y+9,z,ry),'#e2d2ac']);const rf=new THREE.CylinderGeometry(.3,1,1,4,1);rf.rotateY(Math.PI/4);parts.push([rf,MX(x,y+10.4,z,ry,12.7,2.6,8.5),'#a5482e']);
+      for(let c=-3;c<=3;c++){const cx=x+Math.cos(ry)*c*2.2+Math.sin(ry)*5.6,cz=z-Math.sin(ry)*c*2.2+Math.cos(ry)*5.6;parts.push([new THREE.CylinderGeometry(.35,.4,8.4,8),MX(cx,y+4.2,cz),'#fbf5e6'])}break}
+  if(HL.g&&HL.g.parent)HL.g.parent.remove(HL.g);HL.g=parts.length?new THREE.Mesh(mergeParts(parts),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88})):new THREE.Group();t3.pirG.add(HL.g);HL.ref=t3.pirG;HL.lvl=lvl}
+{const o=life3;life3=function(rt){o(rt);const t3=T3;if(!t3||!t3.pirG||!PI||mode!=='pirate')return;const p=(PI.ports||[]).find(q=>q.home);if(!p)return;if(HL.ref!==t3.pirG||HL.lvl!==(PI.homeLvl||0))hlBuild(t3,p)}}
+
+// ---------- 3. sea-state physics: surfing down the swell, labouring into it ----------
+const SURF={told:0,gain:0};
+{const o=tick;tick=function(rd){o(rd);if(mode!=='pirate'||!PI||!S||paused||HOLD)return;const WV=T3&&T3.WV||waveSet(),t=performance.now()/1000;
+  for(const b of boats){if(b.sunk||b.docked||b.anch||b.careen||b.kedge||(b.u||0)<1.2)continue;if(b!==S&&dist(b,S)>650)continue;const L=TYPES[b.type].len*.45,fx=Math.sin(b.h),fy=-Math.cos(b.h);
+    const hb=waveAt(WV,b.x+fx*L,b.y+fy*L,t,0),hs=waveAt(WV,b.x-fx*L,b.y-fy*L,t,0),sl=clamp((hs-hb)/(2*L),-.12,.12),du=9.81*sl*.32*rd*(C.timeScale||1);
+    const vmax=(TYPES[b.type].vmax||8)*1.25;b.u=clamp(b.u+du,0,Math.max(b.u,vmax));
+    if(b===S){SURF.gain=SURF.gain*.98+du;if(SURF.gain>.35&&Wd.t>SURF.told){SURF.told=Wd.t+240*(C.timeScale||1);toast('She lifts to the swell and surfs down its face!')}}}}}
+
+// ---------- 4. each sea its own sea and sky ----------
+const SEA_CHAR={carib:{sw:1,ch:1,st:1,cl:[1,1,1],cn:1},med:{sw:.5,ch:.72,st:.9,cl:[1.02,1.02,1],cn:.6},baltic:{sw:.7,ch:1.15,st:1.25,cl:[.82,.85,.9],cn:1.2},poly:{sw:1.9,ch:.95,st:1,cl:[1.04,1.04,1.04],cn:1.25},china:{sw:1.3,ch:1.08,st:1.1,cl:[.98,.96,.9],cn:1.1}};
+{const o=waveSet;waveSet=function(){const W=o();if(mode!=='pirate')return W;const r=ENV_ACT,c=SEA_CHAR[r]||SEA_CHAR.carib;if(W._reg===r)return W;if(!W._a0){W._a0=W.a.slice();W._b0=W.b.slice()}
+  for(let i=0;i<W.n;i++){const j=i*4,k=i>=9&&i<=10?c.sw:c.ch;W.a[j+3]=W._a0[j+3]*k;W.b[j+2]=W._b0[j+2]*k*c.st}W.amp=0;for(let i=0;i<W.n;i++)W.amp+=W.a[i*4+3];W._reg=r;return W}}
+{const o=gfxCloudCol;gfxCloudCol=function(TD,cl,out){o(TD,cl,out);if(mode==='pirate'){const c=(SEA_CHAR[ENV_ACT]||SEA_CHAR.carib).cl;out.r*=c[0];out.g*=c[1];out.b*=c[2]}return out}}
+/* ---- games/broadside/harbtown.js ---- */
+/* broadside/harbtown: your broadsides damage an enemy harbour wherever they land, not just its walls and lighthouse: balls that
+ * fall in the town and on the quays smash roofs, start fires and cut down the garrison, and in the middle of a raid every hit on
+ * the port weakens and shakes the defenders your men are fighting ashore. */
+{const o=harbShot;harbShot=function(sh){const r=o(sh);if(sh.dead||!sh.own||!PI||!PI.ports)return r;
+  for(const p of PI.ports){if(!p.naval||p.state==='haven')continue;const k=p.k||1,dp=Math.hypot(sh.x-p.x,sh.y-p.y);if(dp>(p.R||150)+260*k)continue;const I=p.isl,h=islH(I,sh.x,sh.y);if(!(h>.35)||sh.z>h+1.6)continue;
+    const K=islK(I),dt=K.vil?Math.hypot(sh.x-K.vx,sh.y-K.vz):1e9;if(dt>170*k&&dp>(p.R||150)+60)continue;sh.dead=true;harbHit(p,'town',sh.x,sh.y,h+1);return true}return r}}
+{const o=harbHit;harbHit=function(p,kind,x,y,z,ang){const g0=p.garrison;o(p,kind,x,y,z,ang);
+  if(kind==='town'){p.dmg=p.dmg||[];p.dmg.push({k:'town',x,y,z});const men=2+Math.floor(Math.random()*3);p.dmgD=Math.min(.7,(p.dmgD||0)+.015);p.garrison=Math.max(Math.round((p.gar0||g0)*.25),p.garrison-men);
+    for(let i=0;i<3;i++)gunSmoke.push({x:x+(Math.random()-.5)*4,y:y+(Math.random()-.5)*4,z:z+1+i,vx:0,vy:0,r:2+i,a:0,l:8,dark:1});harbNote(p,g0-p.garrison)}
+  const R=PI&&PI.raid;if(R&&R.p===p){const hit=kind==='breach'||kind==='lh'?3:kind==='bat'?2.5:1.6;R.e=Math.max(1,R.e-hit*(1+Math.random()));R.em=Math.max(.05,R.em-.03);   // the defenders ashore feel every hit
+    if(!R.bombT||Wd.t>R.bombT){R.bombT=Wd.t+6*(C.timeScale||1);toast('Your broadside crashes into '+p.name+': the defenders waver!')}}}}
+{const o=harbDecal;harbDecal=function(p,d){if(d.k!=='town')return o(p,d);const M2=c=>new THREE.MeshStandardMaterial({color:c,roughness:.95}),R=Math.random,y=d.z-1;
+  const cr=new THREE.Mesh(new THREE.CircleGeometry(2.6+R()*1.6,12),M2('#241e19'));cr.rotation.x=-Math.PI/2;cr.position.set(d.x,y+.08,d.y);p.dG.add(cr);
+  for(let i=0;i<5;i++){const s=.4+R()*.9,b=new THREE.Mesh(new THREE.BoxGeometry(s,s*.6,s),M2(i%2?'#a5482e':'#9c8f7a'));b.position.set(d.x+(R()-.5)*5,y+.3,d.y+(R()-.5)*5);b.rotation.set(R()*3,R()*3,R()*3);p.dG.add(b)}
+  if(R()<.6)harbFire(p,d.x,d.y,y+2.2,3.5+R()*2)}}
+/* ---- games/broadside/regionboats.js ---- */
+/* broadside/regionboats: hand-built ships for the seas whose boats are nothing like a European hull.
+ *   Polynesia     a Tahitian va'a (outrigger sailing canoe, crab-claw sail), a Hawaiian wa'a kaulua (double canoe, two crab-claw sails,
+ *                 a platform and a thatched shelter), a Fijian drua (unequal hulls, a deckhouse and one huge oceanic lateen), and the
+ *                 legend, a Maori waka taua (carved war canoe with a towering sternpost and rows of paddlers)
+ *   Indian Ocean  a sambuk dhow, a Maratha grab (a long beak with bow guns, square-rigged), a baghlah (huge lateens, a carved stern),
+ *                 and the legend, the Mughal treasure ship Ganj-i-Sawai. The East India Company's navy sails European ships.
+ *   Japan         a kobaya (shield-walled oared boat), a sekibune (armoured deckhouse, a stern tower), an atakebune (a floating fortress
+ *                 with a castle keep), and the legend, the Korean turtle ship (a spiked roof and a dragon's head)
+ * Every builder returns the same boat object as the European builders, so the sea, damage, flags, crews and sails all work unchanged.
+ * Their sails use 128px textures, so regStyle's sea-wide sail cloth (256px) leaves them alone. */
+const RB={poly:{},india:{},japan:{}};
+const rbMat=()=>new THREE.MeshStandardMaterial({vertexColors:true,color:'#fffffe',roughness:.82,side:THREE.DoubleSide});
+function rbBase(b){const TT=TYPES[b.type],grp=new THREE.Group(),bob=new THREE.Group(),heel=new THREE.Group(),inner=new THREE.Group(),det=new THREE.Group(),crewG=new THREE.Group();
+  grp.add(bob);bob.add(heel);heel.add(inner);inner.add(det);inner.add(crewG);grp.rotation.order='YXZ';
+  return{b,TT,grp,bob,heel,inner,det,crewG,y:null,p:0,r:0,vy:0,vp:0,vr:0,piv:null,main:null,jib:null,kite:null,crew:[],crewS:[],yards:[],pivot:0,wires:[],boards:[],rig:[],rbCustom:1}}
+const rbA=(o,m,d)=>{(d?o.det:o.inner).add(m);return m};
+function rbBox(o,w,h,d,mat,x,y,z,rx,ry,rz,dd){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);return rbA(o,m,dd)}
+const rbT=(o,a,c,r,mat,d)=>rbA(o,tube(V3(...a),V3(...c),r,mat),d);
+function rbCurve(o,pts,r,mat,d){return rbA(o,new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>V3(...p))),Math.max(8,pts.length*6),r,6,false),mat),d)}
+// a hipped roof with flared eaves (Japanese towers): four-sided, wider than it is tall
+function rbRoof(o,w,d,h,mat,x,y,z){const g=new THREE.CylinderGeometry(.18,1,1,4,1);g.rotateY(Math.PI/4);const m=new THREE.Mesh(g,mat);m.position.set(x,y+h/2,z);m.scale.set(w*.71,h,d*.71);return rbA(o,m)}
+// a gable roof (thatch): a triangular prism along z
+function rbGable(o,w,d,h,mat,x,y,z){const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.lineTo(-w/2,0);const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);return rbA(o,m)}
+// sail cloth: pandanus matting, dhow cotton, Japanese strip sails, Korean battened sails
+const RBT={};
+function rbSailTex(kind,pir){const k=kind+(pir?1:0);if(RBT[k])return RBT[k];return RBT[k]=canvTex(128,128,(g,w,h)=>{
+  if(kind==='mat'){g.fillStyle=pir?'#b98f5a':'#cdb07a';g.fillRect(0,0,w,h);g.strokeStyle='rgba(110,78,40,.42)';g.lineWidth=1.5;for(let i=-h;i<w;i+=7){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();g.beginPath();g.moveTo(i+h,0);g.lineTo(i,h);g.stroke()}
+    g.strokeStyle='rgba(80,52,24,.55)';g.lineWidth=2;for(let y=10;y<h;y+=18){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}if(pir){g.fillStyle='rgba(120,30,20,.55)';g.fillRect(0,h-12,w,12)}}
+  else if(kind==='cotton'){g.fillStyle=pir?'#d6c398':'#ece3cb';g.fillRect(0,0,w,h);g.strokeStyle='rgba(120,100,70,.32)';g.lineWidth=1;for(let x=6;x<w;x+=11){g.beginPath();g.moveTo(x,0);g.lineTo(x+4,h);g.stroke()}
+    g.fillStyle='rgba(120,95,60,.12)';for(let i=0;i<9;i++){g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,8+Math.random()*14,5+Math.random()*9,Math.random()*3,0,7);g.fill()}}
+  else if(kind==='mughal'){g.fillStyle='#efe4c8';g.fillRect(0,0,w,h);g.fillStyle='rgba(168,38,28,.8)';for(let x=0;x<w;x+=32)g.fillRect(x,0,12,h);g.fillStyle='#c9a13b';g.fillRect(0,0,w,5);g.fillRect(0,h-5,w,5)}
+  else if(kind==='strip'){g.fillStyle=pir?'#d9ccb0':'#f0ebdf';g.fillRect(0,0,w,h);g.fillStyle='rgba(40,30,20,.55)';for(let x=0;x<=w;x+=16)g.fillRect(x-1,0,2,h);g.fillStyle='rgba(120,100,70,.14)';for(let x=8;x<w;x+=16)g.fillRect(x-.5,0,1,h);
+    if(pir){g.strokeStyle='#1d1a18';g.lineWidth=7;g.beginPath();g.arc(w/2,h*.46,h*.22,0,7);g.stroke();g.fillStyle='#1d1a18';g.fillRect(w/2-h*.16,h*.43,h*.32,7)}
+    else{g.fillStyle='#c8102e';g.beginPath();g.arc(w/2,h*.46,h*.2,0,7);g.fill()}}
+  else if(kind==='korean'){g.fillStyle='#b5754a';g.fillRect(0,0,w,h);g.strokeStyle='rgba(30,18,10,.85)';g.lineWidth=3;for(let y=12;y<h;y+=18){g.beginPath();g.moveTo(0,y);g.lineTo(w,y+3);g.stroke()}}
+  g.strokeStyle='rgba(60,40,25,.35)';g.lineWidth=2;g.strokeRect(1,1,w-2,h-2)})}
+function rbSailMat(kind,pir){const m=new THREE.MeshStandardMaterial({map:rbSailTex(kind,pir),side:THREE.DoubleSide,roughness:.92});return typeof sailGlow==='function'?sailGlow(m):m}
+// tall nobori banners and the hexagonal plates of the turtle ship's roof
+function rbBannerTex(pir,i){const k='nb'+(pir?1:0)+(i%2);if(RBT[k])return RBT[k];return RBT[k]=canvTex(32,128,(g,w,h)=>{g.fillStyle=pir?(i%2?'#7a1f18':'#1d1a18'):(i%2?'#f2eee4':'#2b3a5c');g.fillRect(0,0,w,h);
+  g.fillStyle=pir?'#e9e2cf':(i%2?'#c8102e':'#f2eee4');g.beginPath();g.arc(w/2,h*.22,w*.32,0,7);g.fill();g.fillRect(w*.2,h*.42,w*.6,3);g.fillRect(w*.2,h*.5,w*.6,3)})}
+function rbHexTex(){return RBT.hex||(RBT.hex=canvTex(128,128,(g,w,h)=>{g.fillStyle='#3d3428';g.fillRect(0,0,w,h);g.strokeStyle='#1a1510';g.lineWidth=3;const r=11;
+  for(let row=-1;row<8;row++)for(let c=-1;c<8;c++){const cx=c*r*1.75+(row%2?r*.87:0),cy=row*r*1.5;g.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3+Math.PI/6;g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}g.closePath();g.stroke()}},3))}
+// Oceanic crab-claw (or oceanic lateen): two spars from a heel, the sail between them with a concave cut across the head.
+// The group pivots at the heel; points are [z, y] in the group's plane. Fills to leeward like the other fore-and-aft sails (o.fa).
+function rbClaw(o,x0,z0,heel,tipF,tipA,mat,k,cut,spar,r){const g=new THREE.Group();g.position.set(x0,0,z0);o.inner.add(g);
+  const geo=new THREE.PlaneGeometry(1,1,12,12),A=geo.attributes.position,span=Math.hypot(tipA[0]-tipF[0],tipA[1]-tipF[1]);
+  for(let i=0;i<A.count;i++){const u=A.getX(i)+.5,v=A.getY(i)+.5,dip=cut*Math.sin(Math.PI*u),ez=tipF[0]+(tipA[0]-tipF[0])*u,ey=tipF[1]+(tipA[1]-tipF[1])*u,hz=ez+(heel[0]-ez)*dip,hy=ey+(heel[1]-ey)*dip;
+    A.setXYZ(i,span*.085*Math.sin(Math.PI*u)*Math.pow(Math.sin(Math.PI*Math.min(1,v*.92+.04)),.7)*(.35+.65*v),heel[1]+(hy-heel[1])*v,heel[0]+(hz-heel[0])*v)}
+  geo.computeVertexNormals();const sm=new THREE.Mesh(geo,mat);sm.frustumCulled=false;g.add(sm);
+  const sparC=(a,c,s)=>{const dz=c[0]-a[0],dy=c[1]-a[1],l=Math.hypot(dz,dy)||1;return[V3(0,a[1],a[0]),V3(0,(a[1]+c[1])/2+s*.045*dz,(a[0]+c[0])/2-s*.045*dy),V3(0,c[1],c[0])]};
+  for(const[t,s] of[[tipF,1],[tipA,-1]])g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sparC(heel,t,s)),10,r,5,false),spar));
+  (o.fa=o.fa||[]).push({g,sm,k:k||.8});return g}
+// a lateen slung from the masthead: tack at the bow, the yard through the masthead to a peak high aft, the clew aft
+function rbLateen(o,spar,z,y0,h,rk,tackZ,clewZ,luff,mat,r,k){const top=regMast(o,spar,0,y0,z,h,rk,r);
+  const tz=tackZ-z,th=[tz-.15,y0+luff],dz=top[2]-z-th[0],dy=top[1]-th[1],s=1.7,peak=[th[0]+dz*s,th[1]+dy*s];
+  addFa(o,z,0,[[tz,y0+.8],th,peak,[clewZ-z,y0+1.1]],mat,k||.85,{r:.05+h*.006});return top}
+// a square sail on a yard: on o.tops (cutters and sloops) or o.yards (ships), so the yards brace round and the cloth fills
+function rbSq(o,z,Y,w,hh,mat,spar,ys,batten){const yg=new THREE.Group();yg.position.set(0,Y,z);o.inner.add(yg);yg.add(tube(V3(-w/2-.3,0,0),V3(w/2+.3,0,0),.07+w*.006,spar));
+  const g=new THREE.PlaneGeometry(w,hh,10,8),P=g.attributes.position;for(let k=0;k<P.count;k++){const u=P.getX(k)/w*2,v=(P.getY(k)+hh/2)/hh;P.setZ(k,-(1-u*u)*(.35+.65*(1-v))*hh*.15)}g.computeVertexNormals();
+  const sm=new THREE.Mesh(g,mat);sm.position.y=-hh/2-.1;sm.frustumCulled=false;yg.add(sm);
+  if(batten){const pts=[];for(let i=1;i<batten;i++){const yy=hh/2-i*hh/batten;pts.push([-w/2,yy,.05],[w/2,yy,.05])}sm.add(lines(pts,0x24160c))}
+  if(ys)ys.push({yg,sm,hl:w/2+.3,Y,Z:z,lh:2,bY:Y-4,bZ:z+6});else(o.tops=o.tops||[]).push({yg,sm});return yg}
+// guns run out of ports along the side, at heights and stations given
+function rbGuns(o,H,n,y,z0,z1,r){const gp=new THREE.InstancedMesh(new THREE.BoxGeometry(.1,r*3.2,r*3.4),M('#0d0b0a'),n*2),gb=new THREE.InstancedMesh(new THREE.CylinderGeometry(r*.7,r,r*9,8).rotateZ(Math.PI/2),M('#22201e',{metalness:.5,roughness:.5}),n*2),dm=new THREE.Object3D();let i=0;
+  for(let k=0;k<n;k++){const z=z0+(z1-z0)*k/Math.max(1,n-1),t=clamp(z/H.len+.5,.02,.98),x=hullX(H,t,y);for(const sd of[-1,1]){dm.position.set(sd*(x+.03),y,z);dm.updateMatrix();gp.setMatrixAt(i,dm.matrix);dm.position.set(sd*(x+r*4),y,z);dm.updateMatrix();gb.setMatrixAt(i++,dm.matrix)}}
+  gp.count=gb.count=i;o.inner.add(gp);o.det.add(gb)}
+// people: each sea's own sailors (legendFig is extended with these kinds in newwaters.js)
+function rbCrew(o,b,kind,spots,pose){if(b.ghost)return;const hg=new THREE.Group();o.crewG.add(hg);
+  spots.forEach(([x,y,z,ry],i)=>{const cr=legendFig(kind,i,b!==S);poseCrew(cr,(typeof pose==='function'?pose(i):pose)||'stand',1);cr.root.rotation.y=ry===undefined?i*1.3:ry;cr.root.position.set(x,y,z);hg.add(cr.root)});mergeStatic(hg,new Set(),true)}
+function rbFinish(o,b,F){const TT=o.TT,sq=!!SQ[b.type],dk=F.deck;
+  o.H=F.H||null;o.bw=F.bw;o.draft=F.draft;if(F.sC)o.sC=F.sC;if(F.H&&sq)o.hwS=t=>hullX(F.H,t,dk);
+  o.mz=F.mz||0;o.mh=TT.mast;o.boomY=dk+2;o.bl=TT.len*.4;o.head=[0,dk+TT.mast*.55,o.mz];o.fore=[0,dk+1,-TT.len/2];o.hounds=[0,dk+TT.mast*.6,o.mz];o.gunZ=[-TT.len*.3,TT.len*.6/Math.max(1,(TT.guns||8)-1)];
+  if(o.rig.length)o.det.add(lines(o.rig,0x2a2016));
+  if(F.legend)legendFinish(o,b,F.top,F.stern);
+  else{const fl=flagMesh(F.fw,F.fw*.62,8,ensignTex);fl.position.set(...F.stern);o.inner.add(fl);o.flag=fl;const mf=flagMesh(F.fw*1.1,F.fw*.68,8,ensignTex);mf.position.set(...F.top);o.inner.add(mf);o.xflags=[mf];o.pennant=null}
+  if(!sq){o.main=new THREE.Mesh(sailGeo3(),clothMat());o.main.frustumCulled=false;o.inner.add(o.main)}
+  o.jib=new THREE.Mesh(sailGeo3(),clothMat());o.jib.frustumCulled=false;o.jib.visible=false;o.inner.add(o.jib);o.hide=sq?['jib']:['main','jib'];
+  if(F.legend)o.legend=F.legend;else if(o.oars||o.glow)o.legend='rb';
+  const skip=new Set([o.flag,o.pennant,o.main,o.jib,...(o.xflags||[]),...(o.glow||[])]);mergeStatic(o.inner,skip);mergeStatic(o.det,skip);
+  if(b===S&&!b.ghost)o.grp.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});return o}
+const rbPir=b=>!!(b.pirate||b.fleet||b===S);
+const rbEnv=(t,a)=>Math.pow(Math.sin(Math.PI*Math.min(1,.015+t*.97)),a);   // a double-ended hull's half-breadth shape
+/* ================= Polynesia ================= */
+// Tahitian va'a: a slender dugout with sewn washstrakes and swept-up covered ends, an outrigger float to port, one crab-claw sail
+RB.poly.cutter=b=>{const o=rbBase(b),L=o.TT.len,pir=rbPir(b);
+  const H={len:L,hw:t=>.66*rbEnv(t,.85),sheer:t=>.78+1.15*Math.pow(1-t,7)+.75*Math.pow(t,7),dp:t=>.5*rbEnv(t,.5)+.03,n:2.1,m:1.4,ns:70,nr:24,colorAt:(y,t)=>y>H.sheer(t)-.22?'#c9a46a':y<.05?'#2a1c12':'#5e3d22'};
+  rbA(o,new THREE.Mesh(hullGeo2(H),rbMat()));const dAt=z=>H.sheer(z/L+.5),wood=M('#6b4a2c',{roughness:.85}),spar=M('#8a6a44',{roughness:.8});
+  {const g=deckGeo2(H,0,.9);g.translate(0,-.22,0);rbA(o,new THREE.Mesh(g,M('#2e2016',{roughness:.95})))}for(const s of[-1,1])rbA(o,sheerRail(H,s,.05,M('#b8925a',{roughness:.85})));
+  for(const z of[-3.4,-1,1.4,3.6])rbBox(o,1.15,.08,.25,wood,0,dAt(z)-.12,z);
+  for(const e of[-1,1]){rbBox(o,.5,.06,2.2,M('#3a2616'),0,dAt(e*(L/2-1.6))+.1,e*(L/2-1.6),-e*.25)}   // the covered ends
+  // the outrigger: a float to port on two curved booms, each pegged down to it
+  const ax=-3.1,AH={len:L*.5,hw:t=>.26*rbEnv(t,.7),sheer:t=>.34+.35*Math.pow(1-t,5),dp:t=>.22*rbEnv(t,.5),n:2.2,m:1.6,ns:30,nr:12,colorAt:y=>y>.2?'#4a3220':'#2a1c12'};
+  {const m=rbA(o,new THREE.Mesh(hullGeo2(AH),rbMat()));m.position.set(ax,0,-.6)}
+  for(const z of[-2.2,1.6]){const y0=dAt(z)+.05;rbCurve(o,[[.75,y0,z],[-.5,y0+.16,z],[ax*.6,y0+.22,z],[ax+.05,y0+.02,z]],.08,spar);for(const dz of[-.16,.16])rbT(o,[ax+.05,y0+.02,z+dz],[ax,.32,z+dz],.035,spar)}
+  // the mast holds the forward spar; the sail is tacked down forward
+  rbT(o,[0,dAt(-2.2)-.2,-2.2],[0,dAt(-2.2)+6.4,-2.7],.09,spar);const hd=dAt(-3.4)+.05;
+  rbClaw(o,0,-3.4,[0,hd],[-1.2,hd+9.4],[5.9,hd+7.2],rbSailMat('mat',pir),.75,.34,spar,.07);
+  o.rig.push([0,dAt(-2.2)+6.2,-2.65],[0,dAt(-L/2)+.6,-L/2+.6],[0,dAt(-2.2)+6.2,-2.65],[.6,dAt(1)+.1,1],[0,dAt(-2.2)+6.2,-2.65],[ax,.6,-1.6]);
+  rbT(o,[.6,dAt(5.4)+.5,5.2],[1.05,-.7,7.4],.06,wood);rbBox(o,.06,.9,.35,wood,1.08,-.95,7.55,.45);   // steering paddle
+  rbT(o,[0,dAt(5.9)-.1,5.9],[0,dAt(5.9)+1.9,6],.04,wood);
+  rbCrew(o,b,'islander',[[0,dAt(-1)-.2,-1,0],[0,dAt(1.4)-.2,1.4,0],[.2,dAt(4.4)-.15,4.4,.4]],i=>i<2?'sit':'stand');
+  return rbFinish(o,b,{H,deck:.8,bw:.66,draft:.5,sC:[-1.6,0,1.6],stern:[0,dAt(5.9)+1.8,6],top:[0,dAt(-2.2)+6.5,-2.7],fw:1.3,mz:-2.4})};
+// Hawaiian wa'a kaulua: two black hulls with raised manu at the ends, lashed crossbeams, a deck platform with a small shelter, two crab-claw sails
+RB.poly.sloop=b=>{const o=rbBase(b),L=o.TT.len,pir=rbPir(b),off=3.2;
+  const H={len:L,hw:t=>1.0*rbEnv(t,.8),sheer:t=>1.55+2.3*Math.pow(1-t,8)+1.8*Math.pow(t,8),dp:t=>1.1*rbEnv(t,.5)+.04,n:2.1,m:1.35,ns:90,nr:26,colorAt:(y,t)=>y>H.sheer(t)-.28?'#9a7a4e':'#171310'};
+  const hg=hullGeo2(H),hm=rbMat(),dAt=z=>H.sheer(z/L+.5),spar=M('#8a6a44',{roughness:.8}),blk=M('#1d1814',{roughness:.9}),plank=M('#a8865a',{roughness:.95});
+  for(const s of[-1,1]){const m=new THREE.Mesh(hg,hm);m.position.x=s*off;rbA(o,m);const d=new THREE.Mesh(deckGeo2(H,.12,.94),blk);d.position.x=s*off;rbA(o,d);for(const q of[-1,1]){const r=sheerRail(H,q,.06,M('#b8925a',{roughness:.85}));r.position.x=s*off;rbA(o,r)}
+    for(const e of[-1,1]){const z=e*(L/2-.9);rbBox(o,.12,1.2,1.5,blk,s*off,dAt(z)+.45,z+e*.25,e*-.55)}}   // manu: the end-boards
+  // crossbeams ('iako) arched between the hulls, the platform (pola) and a thatched A-frame shelter
+  for(const z of[-9,-4.5,0,4.5,9]){const y=dAt(z)+.12;rbCurve(o,[[-off-.7,y,z],[-off*.5,y+.3,z],[0,y+.38,z],[off*.5,y+.3,z],[off+.7,y,z]],.13,spar)}
+  rbBox(o,2*off-1.4,.16,13,plank,0,dAt(0)+.55,0);for(const s of[-1,1])rbBox(o,.1,.4,13,spar,s*(off-.7),dAt(0)+.75,0);
+  for(const s of[-1,1])rbBox(o,.1,2.5,3.4,M('#b89a5a',{roughness:1}),s*.82,dAt(0)+1.55,2.4,0,0,s*.72);
+  rbBox(o,1.8,.1,3.4,M('#8a6a3a'),0,dAt(0)+.66,2.4);
+  // two crab-claw sails, each on a mast stepped on the crossbeams
+  const sm=rbSailMat('mat',pir);for(const[z,k] of[[-6.6,1],[3.4,.86]]){const y=dAt(0)+.6;rbClaw(o,0,z,[0,y],[-.8,y+16.5*k],[7.2*k,y+14.4*k],sm,.8,.28,spar,.13);
+    o.rig.push([0,y+15*k,z-.7],[-off,dAt(z)+.2,z],[0,y+15*k,z-.7],[off,dAt(z)+.2,z],[0,y+15*k,z-.7],[0,dAt(-L/2)+1.2,-L/2+1.5])}
+  rbT(o,[off-.6,dAt(L/2-3)+.9,L/2-3.2],[off+.3,-1.4,L/2+1.2],.1,spar);rbBox(o,.08,1.6,.6,spar,off+.38,-1.6,L/2+1.5,.5);   // the great steering paddle
+  rbT(o,[-off,dAt(L/2-2.2),L/2-2.2],[-off,dAt(L/2-2.2)+2.4,L/2-2],.05,spar);
+  rbCrew(o,b,'islander',[[-off,dAt(-6)-.05,-6,0],[off,dAt(-3)-.05,-3,0],[-1.2,dAt(0)+.64,-1.5],[1.3,dAt(0)+.64,5],[off-.5,dAt(L/2-4)-.05,L/2-4,.3],[-off,dAt(6)-.05,6,0]],i=>i===0||i===1||i===5?'sit':'stand');
+  return rbFinish(o,b,{H:null,deck:1.6,bw:.02,draft:1,sC:[-off,0,off],stern:[-off,dAt(L/2-2.2)+2.3,L/2-2],top:[0,dAt(0)+17,-7.4],fw:2.2,mz:-6.6})};
+// Fijian drua: a big hull and a smaller one to leeward, a railed platform with a deckhouse, one great oceanic lateen tacked down at the bow
+RB.poly.ship=b=>{const o=rbBase(b),L=o.TT.len,pir=rbPir(b),off=7.4;
+  const H={len:L,hw:t=>1.7*rbEnv(t,.72),sheer:t=>2.5+1.5*Math.pow(1-t,5)+1.5*Math.pow(t,5),dp:t=>1.9*rbEnv(t,.45)+.08,n:2.2,m:1.5,ns:110,nr:30,colorAt:(y,t)=>y>H.sheer(t)-.4?'#7a5232':y<.1?'#1d1510':'#33241a'};
+  const H2={len:L*.78,hw:t=>1.1*rbEnv(t,.72),sheer:t=>2.1+1.1*Math.pow(1-t,5)+1.1*Math.pow(t,5),dp:t=>1.3*rbEnv(t,.45)+.06,n:2.2,m:1.5,ns:80,nr:24,colorAt:null};H2.colorAt=(y,t)=>y>H2.sheer(t)-.35?'#7a5232':y<.1?'#1d1510':'#33241a';
+  rbA(o,new THREE.Mesh(hullGeo2(H),rbMat()));{const m=rbA(o,new THREE.Mesh(hullGeo2(H2),rbMat()));m.position.x=off}
+  const dAt=z=>H.sheer(z/L+.5),spar=M('#8a6a44',{roughness:.8}),plank=M('#9a7a4e',{roughness:.95}),dk=M('#2a1c12',{roughness:.9});
+  rbA(o,new THREE.Mesh(deckGeo2(H,.1,.95),dk));{const d=new THREE.Mesh(deckGeo2(H2,.1,.95),dk);d.position.x=off;rbA(o,d)}
+  for(const z of[-15,-10.5,-6,-2,2,6,10.5,15])rbCurve(o,[[-.6,dAt(z)+.15,z],[off*.5,3.25,z],[off+.6,H2.sheer(z/H2.len+.5)+.15,z]],.16,spar);
+  const py=3.45;rbBox(o,off+1.6,.26,21,plank,off/2,py,0);
+  for(const x of[-.7,off+.7])for(let z=-10;z<=10;z+=2.5)rbT(o,[x,py,z],[x,py+1.05,z],.06,spar);for(const x of[-.7,off+.7])rbT(o,[x,py+1.05,-10.2],[x,py+1.05,10.2],.06,spar);
+  // the deckhouse: woven walls and a high thatched gable
+  rbBox(o,4.4,2.2,6.2,M('#8a6a44',{roughness:1}),off/2+.6,py+1.24,2);rbGable(o,5.6,7.2,3.2,M('#b89a5a',{roughness:1}),off/2+.6,py+2.32,2);
+  rbBox(o,.6,.6,7.6,M('#6b4a2c'),off/2+.6,py+5.5,2);
+  // the mast, raked to the bow, and the oceanic lateen: yard and boom meet at the tack on the bow
+  const mz=-2,my=dAt(mz);rbT(o,[0,my,mz],[0,my+27,mz-4.6],.42,spar);const ty=dAt(-17.5)+.4,sm=rbSailMat('mat',pir);
+  rbClaw(o,0,-17.5,[0,ty],[23.5,ty+33],[33,ty+3.4],sm,.55,.07,spar,.24);
+  o.rig.push([0,my+26.6,mz-4.5],[0,dAt(-L/2)+1,-L/2+1.5],[0,my+26.6,mz-4.5],[0,dAt(L/2)+1,L/2-1.5],[0,my+26.6,mz-4.5],[off+.6,py,-4],[0,my+26.6,mz-4.5],[-.6,dAt(-4),-4],[0,my+26.6,mz-4.5],[0,ty+15,-6]);
+  rbT(o,[-.4,dAt(L/2-2)+.8,L/2-2],[-.2,-1.8,L/2+2.2],.14,spar);rbBox(o,.1,2.2,.8,spar,-.18,-2,L/2+2.5,.5);   // steering oar
+  rbCrew(o,b,'islander',[[1.5,py+.14,-7],[5.8,py+.14,-5.5],[2.4,py+.14,7.5],[6.2,py+.14,8],[0,dAt(-12)+.02,-12],[0,dAt(13)+.02,13],[off,H2.sheer(.3)+.02,-6],[3.6,py+.14,-1.2]]);
+  return rbFinish(o,b,{H,deck:2.5,bw:1.7,draft:1.7,sC:[-1.5,3,off],stern:[0,dAt(L/2-1)+2.6,L/2-1],top:[0,my+27.2,mz-4.7],fw:3.4,mz})};
+/* ================= Indian Ocean ================= */
+const dhowCol=(H,top)=>(y,t)=>y<.2?'#e9e3d3':y>H.sheer(t)-.32?top:y>H.sheer(t)-1.15&&y<H.sheer(t)-.85?'#3a2414':'#a8743e';
+function dhowHull(o,L,B,deck,bowRise,sternRise,dp,top){const H={len:L,hw:t=>B*(t<.42?Math.pow(Math.sin(t/.42*Math.PI/2),.72):1-.2*((t-.42)/.58)**2),sheer:t=>deck+bowRise*Math.pow(1-t,2.2)+sternRise*Math.pow(t,3.2),
+    dp:t=>{const v=dp*Math.pow(Math.sin(Math.PI*Math.min(1,.03+t*.95)),.4)+.1,k=clamp((t-.82)/.18,0,1);return v-(v-dp*.28)*k*k},n:2.3,m:1.7,ns:90,nr:32,colorAt:null};H.colorAt=dhowCol(H,top||'#5a3a20');
+  rbA(o,new THREE.Mesh(hullGeo2(H),rbMat()));rbA(o,new THREE.Mesh(deckGeo2(H,.03,.96),new THREE.MeshStandardMaterial({color:'#b48d58',map:deckTex,roughness:.92,side:THREE.DoubleSide})));
+  for(const s of[-1,1])rbA(o,sheerRail(H,s,.06+L*.003,M('#4a2e18',{roughness:.8})));
+  const dAt=z=>H.sheer(z/L+.5),teak=M('#8a5a30',{roughness:.8});
+  rbT(o,[0,dAt(-L/2)*.35,-L/2+L*.015],[0,dAt(-L/2)+L*.035,-L/2-L*.075],.05+L*.004,teak);   // the long raked stem
+  const tw=hullX(H,.995,dAt(L/2)-.3)*2;rbBox(o,tw*.98,Math.min(1.8,L*.1),.14,M('#6a4226',{roughness:.8}),0,dAt(L/2)-L*.05,L/2+.03);   // transom
+  rbBox(o,.12+L*.004,dp+L*.06,L*.05,M('#3a2616'),0,dAt(L/2)*.3-.2,L/2+L*.025);   // outboard rudder
+  return{H,dAt,teak}}
+// Sambuk: a small dhow with a raked stem, a square carved transom, a big lateen and a little mizzen
+RB.india.cutter=b=>{const o=rbBase(b),L=o.TT.len,pir=rbPir(b),{H,dAt,teak}=dhowHull(o,L,2.05,1.25,.95,1.25,1.25),spar=M('#9a7a4e',{roughness:.75}),sm=rbSailMat('cotton',pir);
+  for(let i=-1;i<=1;i++)rbBox(o,.28,.22,.05,M('#d8b878'),i*.65,dAt(L/2)-.45,L/2+.12);
+  const t1=rbLateen(o,spar,-1.3,dAt(-1.3),11,.16,-L/2-1.3,L/2-1,1.9,sm,.16);const t2=rbLateen(o,spar,3.9,dAt(3.9),6.5,.05,1.2,L/2+1.4,1.1,sm,.1);
+  o.rig.push(t1,[-1.6,dAt(-1),-1],t1,[1.6,dAt(-1),-1],t1,[0,dAt(L/2)+.3,L/2-.4],t2,[0,dAt(L/2)+.3,L/2]);
+  rbT(o,[0,dAt(L/2-.4),L/2-.4],[0,dAt(L/2-.4)+1.8,L/2-.2],.04,teak);
+  rbCrew(o,b,'lascar',[[-.6,dAt(-4)+.02,-4],[.7,dAt(0)+.02,0],[0,dAt(5.6)+.02,5.6]]);
+  return rbFinish(o,b,{H,deck:1.25,bw:2.05,draft:1.2,stern:[0,dAt(L/2-.4)+1.7,L/2-.2],top:t1,fw:1.4,mz:-1.3})};
+// Maratha grab: low and beamy with a long beak and bow guns on a forward platform; square-rigged on two masts with a lateen mizzen
+RB.india.sloop=b=>{const o=rbBase(b),L=o.TT.len,pir=rbPir(b),B=3.7,deck=2.0,spar=M('#9a7a4e',{roughness:.75}),dk=M('#2a1c12',{roughness:.85}),wood=M('#5a3a22',{roughness:.85});
+  const H={len:L,hw:t=>B*(t<.3?Math.pow(Math.sin(t/.3*Math.PI/2),.6):1-.15*((t-.3)/.7)**2),sheer:t=>deck+.55*Math.pow(1-t,2)+1.1*Math.pow(t,3),dp:t=>{const v=2.2*Math.pow(Math.sin(Math.PI*Math.min(1,.03+t*.95)),.38)+.12,k=clamp((t-.85)/.15,0,1);return v-(v-.8)*k*k},n:2.5,m:2,ns:90,nr:34,colorAt:null};
+  H.colorAt=(y,t)=>y<.3?'#e9e3d3':y>H.sheer(t)-.3?'#8a2418':y>H.sheer(t)-1.1&&y<H.sheer(t)-.75?'#1d140d':'#9a6a3a';
+  rbA(o,new THREE.Mesh(hullGeo2(H),rbMat()));rbA(o,new THREE.Mesh(deckGeo2(H,.03,.96),new THREE.MeshStandardMaterial({color:'#b48d58',map:deckTex,roughness:.92,side:THREE.DoubleSide})));
+  const dAt=z=>H.sheer(z/L+.5);for(const s of[-1,1])rbA(o,sheerRail(H,s,.09,M('#3a2414',{roughness:.8})));
+  // the beak: a long low prow, with a gun platform and three bow chasers
+  rbCurve(o,[[0,deck-.9,-L/2+1.2],[0,deck-.2,-L/2-2],[0,deck+.3,-L/2-6.2]],.42,dk);rbBox(o,1.3,.18,4,wood,0,deck+.05,-L/2-1.6);
+  rbBox(o,4.6,.22,4.4,wood,0,dAt(-L/2+2.6)+.4,-L/2+2.6);for(const x of[-1.3,0,1.3]){const g=new THREE.Mesh(new THREE.CylinderGeometry(.13,.19,2,8),M('#22201e',{metalness:.5,roughness:.5}));g.rotation.x=Math.PI/2;g.position.set(x,dAt(-L/2+2.6)+.78,-L/2+.9);rbA(o,g,1)}
+  rbGuns(o,H,7,deck-.45,-L*.28,L*.3,.13);
+  // a poop with stern windows
+  rbBox(o,2*B*.9,1.3,5.2,dk,0,dAt(L/2-2.8)+.65,L/2-2.8);for(let i=-2;i<=2;i++)rbBox(o,.5,.55,.06,M('#f0cf86',{emissive:0x6a4a12,roughness:.2}),i*1.15,dAt(L/2)+.1,L/2+.06,0,0,0,1);
+  const sm=rbSailMat('cotton',pir);
+  for(const[z,h] of[[-7.5,25],[2,29]]){const y0=dAt(z),top=regMast(o,spar,0,y0,z,h,.02,.26);rbSq(o,z-.3,y0+h*.56,B*2.8,h*.32,sm,spar);rbSq(o,z-.25,y0+h*.9,B*2.1,h*.26,sm,spar);
+    for(const sd of[-1,1])for(let k=0;k<3;k++)o.rig.push([sd*(hullX(H,(z+L/2)/L,deck)+.15),deck+.2,z-.8+k*.8],[sd*.3,y0+h*.6,z]);o.rig.push(top,[0,deck+.3,-L/2-5.5])}
+  const t3=rbLateen(o,spar,10.5,dAt(10.5),13,.04,7.4,L/2+3,1.6,sm,.15);o.rig.push(t3,[0,dAt(L/2)+.5,L/2]);
+  rbT(o,[0,dAt(L/2-.4),L/2-.4],[0,dAt(L/2-.4)+3,L/2+.2],.06,wood);
+  rbCrew(o,b,'lascar',[[-1.4,dAt(-8)+.02,-8],[1.5,dAt(-3)+.02,-3],[-1.2,dAt(3)+.02,3],[1.2,dAt(7)+.02,7],[0,dAt(L/2-2.8)+1.32,L/2-2.6],[0,dAt(-L/2+2.6)+.52,-L/2+3]]);
+  return rbFinish(o,b,{H,deck,bw:B,draft:2,stern:[0,dAt(L/2-.4)+2.9,L/2+.2],top:[0,dAt(2)+29.2,2],fw:2.4,mz:2})};
+// Baghlah: a great dhow with a towering carved stern, three masts and huge lateens
+function baghlahBuild(b,legend){const o=rbBase(b),L=o.TT.len,pir=rbPir(b),B=legend?4.8:5.2,deck=legend?3:3.2,spar=M(legend?'#6a4a2a':'#9a7a4e',{roughness:.75}),gold=M('#c9a13b',{metalness:.55,roughness:.35});
+  const{H,dAt,teak}=dhowHull(o,L,B,deck,1.7,3.6,3.3,legend?'#1f6a3a':'#4a2e18');
+  rbGuns(o,H,legend?9:7,deck-.6,-L*.3,L*.28,.15);
+  // the stern: a carved and gilded transom with lit windows, quarter galleries and a high rail
+  const sz=L/2,sy=dAt(sz),tw=hullX(H,.99,sy-1)*2;rbBox(o,tw,3.2,.3,M(legend?'#123d24':'#3a2414'),0,sy-1.5,sz+.08);
+  for(const yy of[sy-2.2,sy-.8])for(let i=-2;i<=2;i++){rbBox(o,tw*.11,.8,.06,M('#f0cf86',{emissive:0x6a4a12,roughness:.2}),i*tw*.18,yy,sz+.25,0,0,0,1);rbBox(o,.12,1,.1,gold,i*tw*.18+tw*.09,yy,sz+.26,0,0,0,1)}
+  rbBox(o,tw+.3,.3,.4,gold,0,sy-3.15,sz+.2);rbBox(o,tw+.3,.3,.4,gold,0,sy+.1,sz+.2);
+  for(const sd of[-1,1]){rbBox(o,.9,2.6,3,M(legend?'#123d24':'#3a2414'),sd*(hullX(H,.93,sy-1)+.35),sy-1.6,sz-2.2);for(let i=0;i<2;i++)rbBox(o,.06,.6,.55,M('#f0cf86',{emissive:0x6a4a12,roughness:.2}),sd*(hullX(H,.93,sy-1)+.82),sy-1.5,sz-2.9+i*1.3,0,0,0,1)}
+  for(let z=L*.2;z<sz;z+=1.4)for(const sd of[-1,1]){const x=hullX(H,(z+L/2)/L,dAt(z))*.97;rbT(o,[sd*x,dAt(z),z],[sd*x,dAt(z)+1,z],.06,teak)}
+  for(const sd of[-1,1]){const pts=[];for(let z=L*.2;z<=sz;z+=1.4)pts.push([sd*hullX(H,(z+L/2)/L,dAt(z))*.97,dAt(z)+1,z]);rbCurve(o,pts,.07,gold)}
+  if(legend){   // the Mughal emperor's ship: a gilded domed pavilion (chhatri) on the poop, two small ones at the quarters, lanterns astern
+    const py=dAt(sz-4);for(const[dx,dz] of[[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]])rbT(o,[dx,py,sz-4+dz],[dx,py+2.6,sz-4+dz],.1,gold);
+    rbBox(o,3.6,.25,3.6,M('#f1ece0'),0,py+2.7,sz-4);{const d=new THREE.Mesh(new THREE.SphereGeometry(1.7,16,10,0,Math.PI*2,0,Math.PI/2),gold);d.position.set(0,py+2.8,sz-4);d.scale.y=1.15;rbA(o,d)}
+    {const f=new THREE.Mesh(new THREE.ConeGeometry(.15,1,8),gold);f.position.set(0,py+5.2,sz-4);rbA(o,f)}
+    for(const sd of[-1,1]){const d=new THREE.Mesh(new THREE.SphereGeometry(.7,12,8,0,Math.PI*2,0,Math.PI/2),gold);d.position.set(sd*(tw/2-.2),sy+1.2,sz-.4);rbA(o,d);rbBox(o,1.3,1.2,1.3,M('#f1ece0'),sd*(tw/2-.2),sy+.6,sz-.4)}
+    o.glow=[];for(const sd of[-1,0,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),M('#ffd890',{emissive:0xffb040,emissiveIntensity:1.3}));l.position.set(sd*(tw/2-.6),sy+.9+(sd?0:1.1),sz+.6);rbA(o,l);o.glow.push(l)}}
+  else rbBox(o,2*B*.8,1.4,6,M('#3a2414'),0,dAt(sz-4)+.7,sz-4.5);
+  const sm=rbSailMat(legend?'mughal':'cotton',pir),ms=legend?[[-11,20,.1,-L/2-3.4,-3],[-3,31,.16,-12,7.5],[8,22,.06,1,L/2+2]]:[[-12,22,.1,-L/2-4,-4],[-3.5,35,.17,-13,8],[9,25,.06,1.5,L/2+2.5]];
+  let top=null;for(const[z,h,rk,tz,cz] of ms){const t=rbLateen(o,spar,z,dAt(z),h,rk,tz,cz,h*.14,sm,.36,.8);if(!top||h>30)top=t;
+    for(const sd of[-1,1])for(let k=0;k<3;k++)o.rig.push([sd*(hullX(H,(z+L/2)/L,dAt(z))+.1),dAt(z)+.2,z+.6+k*.7],[0,dAt(z)+h*.85,z-h*rk*.85])}
+  rbT(o,[0,dAt(sz-.5),sz-.5],[0,dAt(sz-.5)+4.5,sz+.4],.09,teak);
+  if(legend){rbCrew(o,b,'mughal',[[-2,dAt(-10)+.02,-10],[2,dAt(-5)+.02,-5],[-1.6,dAt(1)+.02,1],[1.8,dAt(6)+.02,6],[0,dAt(sz-4)+.02,sz-2],[-1.8,dAt(-13)+.02,-13]]);
+    return rbFinish(o,b,{H,deck,bw:B,draft:2.6,legend:'india',stern:[0,dAt(sz-.5)+4.3,sz+.4],top:[top[0],top[1]+.3,top[2]]})}
+  rbCrew(o,b,'lascar',[[-2,dAt(-12)+.02,-12],[2.2,dAt(-6)+.02,-6],[-1.8,dAt(0)+.02,0],[2,dAt(5)+.02,5],[-1.2,dAt(10)+.02,10],[0,dAt(sz-4.5)+1.42,sz-4]]);
+  return rbFinish(o,b,{H,deck,bw:B,draft:2.8,stern:[0,dAt(sz-.5)+4.3,sz+.4],top,fw:3.6,mz:-3.5})}
+RB.india.ship=b=>baghlahBuild(b,false);
+/* ================= Japan ================= */
+// wasen: flat-bottomed and slab-sided, a tall stem post, an open transom with a big rudder
+function wasenHull(o,L,B,deck,bowRise,dp,body){const H={len:L,hw:t=>B*(t<.22?.25+.75*Math.pow(Math.sin(t/.22*Math.PI/2),.7):1-.14*((t-.22)/.78)**2),sheer:t=>deck+bowRise*Math.pow(1-t,3)+bowRise*.4*Math.pow(t,2.5),
+    dp:t=>dp*Math.pow(Math.sin(Math.PI*Math.min(1,.03+t*.95)),.3)+.05,n:3.4,m:3.2,ns:80,nr:30,colorAt:null};
+  H.colorAt=(y,t)=>y<.15?'#3a2a1c':y>H.sheer(t)-.22?'#1d1814':(body||'#a8804f');
+  rbA(o,new THREE.Mesh(hullGeo2(H),rbMat()));rbA(o,new THREE.Mesh(deckGeo2(H,.02,.96),new THREE.MeshStandardMaterial({color:'#b8966a',map:deckTex,roughness:.92,side:THREE.DoubleSide})));
+  const dAt=z=>H.sheer(z/L+.5),wood=M('#3a2a1c',{roughness:.85});
+  rbT(o,[0,-dp*.6,-L/2+L*.03],[0,dAt(-L/2)+L*.05,-L/2-L*.035],.06+L*.005,wood);rbBox(o,.22+L*.008,.18,.5+L*.01,M('#1d1814'),0,dAt(-L/2)+L*.05,-L/2-L*.035);
+  rbBox(o,.1+L*.004,dp+L*.08,L*.07,M('#2a1e14'),0,-dp*.2,L/2+L*.03,-.25);
+  return{H,dAt,wood}}
+// the tate: shield planks along the sides with gaps to shoot through
+function rbTate(o,H,z0,z1,h,n,mat){const dAt=z=>H.sheer(z/H.len+.5);for(const sd of[-1,1])for(let i=0;i<n;i++){const z=z0+(z1-z0)*(i+.5)/n,t=(z+H.len/2)/H.len,x=hullX(H,t,dAt(z)-.05);rbBox(o,.07,h,(z1-z0)/n*.96,mat,sd*x,dAt(z)+h/2,z)}}
+function rbNobori(o,b,pts,h){const pir=rbPir(b),pole=M('#2a2018',{roughness:.8});pts.forEach(([x,y,z],i)=>{rbT(o,[x,y,z],[x,y+h,z],.045,pole);const m=new THREE.Mesh(new THREE.PlaneGeometry(.62,h*.72),new THREE.MeshStandardMaterial({map:rbBannerTex(pir,i),side:THREE.DoubleSide,roughness:.9}));m.position.set(x,y+h*.6,z+.33);m.rotation.y=Math.PI/2;rbA(o,m)})}
+// Kobaya: a small fast oared boat walled with shield planks, one square strip sail and banners astern
+RB.japan.cutter=b=>{const o=rbBase(b),L=o.TT.len,pir=rbPir(b),B=1.95,deck=1.1,{H,dAt,wood}=wasenHull(o,L,B,deck,.95,.6),spar=M('#7a5a3a',{roughness:.8});
+  rbTate(o,H,-4.6,5.2,1.05,9,M('#3a2a1c',{roughness:.85}));
+  const y0=dAt(-.6),top=regMast(o,spar,0,y0,-.6,11.5,0,.14);rbSq(o,-.8,y0+11,6.4,7.2,rbSailMat('strip',pir),spar);o.rig.push(top,[0,dAt(-L/2)+.6,-L/2+.3],top,[0,dAt(L/2)+.2,L/2-.4],top,[-B,dAt(-.6),.4],top,[B,dAt(-.6),.4]);
+  legendOars(o,5,L,B+.12,deck+.1,3.6,[-3.6,3.4]);
+  rbNobori(o,b,[[-B*.7,dAt(5.6),5.6],[B*.7,dAt(5.6),5.6]],4.2);
+  rbCrew(o,b,'samurai',[[0,dAt(-3.4)+.02,-3.4,0],[.5,dAt(1.6)+.02,1.6],[0,dAt(5.4)+.02,5.4,.3]]);
+  return rbFinish(o,b,{H,deck,bw:B,draft:.6,stern:[0,dAt(L/2-.5)+2,L/2-.4],top,fw:1.3,mz:-.6})};
+// Sekibune: an armoured deckhouse with loopholes from stem to stern, a stern tower, one big strip sail and banks of oars
+RB.japan.sloop=b=>{const o=rbBase(b),L=o.TT.len,pir=rbPir(b),B=3.4,deck=1.9,{H,dAt,wood}=wasenHull(o,L,B,deck,1.5,1.2),spar=M('#7a5a3a',{roughness:.8}),wall=M('#2e241c',{roughness:.85}),slit=M('#0a0806'),plaster=M('#ebe6da',{roughness:.9}),tile=M('#3a3e40',{roughness:.7});
+  const zA=-9,zB=10.5,wy=dAt(0)+1.2,ww=2*B*.94;rbBox(o,ww,2.4,zB-zA,wall,0,wy,(zA+zB)/2);rbBox(o,ww+.3,.16,zB-zA+.3,M('#8a6a44'),0,wy+1.25,(zA+zB)/2);
+  for(const sd of[-1,1])for(let z=zA+1;z<zB;z+=1.5)rbBox(o,.05,.45,.22,slit,sd*(ww/2+.02),wy+.3,z,0,0,0,1);
+  rbBox(o,ww,2.4,.12,wall,0,wy,zA);   // the front bulkhead
+  // the stern tower: white plaster, dark posts, a tiled roof
+  rbBox(o,3.8,1.9,3.6,plaster,0,wy+2.25,7.4);for(const[dx,dz] of[[-1.9,-1.8],[1.9,-1.8],[-1.9,1.8],[1.9,1.8]])rbBox(o,.18,1.9,.18,wall,dx,wy+2.25,7.4+dz);rbRoof(o,5.4,5.2,1.4,tile,0,wy+3.2,7.4);
+  const y0=wy+1.3,top=regMast(o,spar,0,y0,-2.2,24,0,.24);rbSq(o,-2.45,y0+23.2,13,15,rbSailMat('strip',pir),spar);
+  for(const sd of[-1,1])o.rig.push(top,[sd*ww/2,y0,-4],top,[sd*ww/2,y0,0]);o.rig.push(top,[0,dAt(-L/2)+1,-L/2+.6]);
+  legendOars(o,10,L,B+.15,deck-.1,5.4,[-10,9]);
+  rbNobori(o,b,[[-ww/2+.2,y0,-8.4],[ww/2-.2,y0,-8.4],[-ww/2+.2,y0,9.8],[ww/2-.2,y0,9.8]],5.2);
+  rbCrew(o,b,'samurai',[[-1.4,y0+.02,-6],[1.5,y0+.02,-3],[-1.2,y0+.02,2],[1.3,y0+.02,4.4],[0,dAt(-12)+.02,-12,0]]);
+  return rbFinish(o,b,{H,deck,bw:B,draft:1.2,stern:[0,wy+4.9,7.4],top,fw:2.4,mz:-2.2})};
+// Atakebune: a floating fortress: walls with three rows of loopholes, a castle keep of three storeys, one great sail, a hundred oars
+RB.japan.ship=b=>{const o=rbBase(b),L=o.TT.len,pir=rbPir(b),B=5.4,deck=2.6,{H,dAt,wood}=wasenHull(o,L,B,deck,1.8,2.4,'#6a4a30'),spar=M('#6a4a2e',{roughness:.8}),wall=M('#2b211a',{roughness:.85}),slit=M('#0a0806'),plaster=M('#ece6d8',{roughness:.9}),tile=M('#30363a',{roughness:.7}),gold=M('#c9a13b',{metalness:.6,roughness:.3});
+  const zA=-15,zB=15.5,ww=2*B*.95,wy=dAt(0)+2.5;rbBox(o,ww,5,zB-zA,wall,0,wy,(zA+zB)/2);rbBox(o,ww+.4,.2,zB-zA+.4,M('#7a5a3a'),0,wy+2.6,(zA+zB)/2);
+  for(const sd of[-1,1])for(const yy of[-1.3,0,1.3])for(let z=zA+1;z<zB;z+=1.6)rbBox(o,.05,.42,.26,slit,sd*(ww/2+.02),wy+yy,z+(yy?0:.8),0,0,0,1);
+  for(const zz of[zA,zB])for(const yy of[-1.3,0,1.3])for(let x=-ww/2+1;x<ww/2;x+=1.6)rbBox(o,.26,.42,.05,slit,x,wy+yy,zz+Math.sign(zz)*.02,0,0,0,1);
+  // the keep: three storeys of white plaster under flared grey roofs, gilded fish on the ridge
+  const ky=wy+2.7,kz=5;rbBox(o,9,3.2,9.6,plaster,0,ky+1.6,kz);for(const[dx,dz] of[[-4.5,-4.8],[4.5,-4.8],[-4.5,4.8],[4.5,4.8]])rbBox(o,.22,3.2,.22,wall,dx,ky+1.6,kz+dz);rbRoof(o,12,12.6,2.2,tile,0,ky+3,kz);
+  rbBox(o,6,2.6,6.4,plaster,0,ky+5.9,kz);rbRoof(o,8.4,8.8,1.8,tile,0,ky+7.1,kz);rbBox(o,3.6,2,3.8,plaster,0,ky+9.6,kz);rbRoof(o,5.4,5.6,1.6,tile,0,ky+10.5,kz);
+  for(const sd of[-1,1]){const f=new THREE.Mesh(new THREE.ConeGeometry(.22,1,6),gold);f.position.set(0,ky+12.4,kz+sd*.9);f.rotation.x=sd*.5;rbA(o,f)}
+  for(let i=-1;i<=1;i++)for(const yy of[ky+1.9,ky+5.9])rbBox(o,.9,.7,.06,M('#2a2420'),i*2.4,yy,kz-(yy>ky+3?3.22:4.82),0,0,0,1);
+  const y0=wy+2.7,top=regMast(o,spar,0,y0,-7,33,0,.4);rbSq(o,-7.4,y0+32,19,21,rbSailMat('strip',pir),spar,o.yards);
+  for(const sd of[-1,1])o.rig.push(top,[sd*ww/2,y0,-10],top,[sd*ww/2,y0,-4]);o.rig.push(top,[0,dAt(-L/2)+1.4,-L/2+.8],top,[0,ky+9,kz]);
+  {const g=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,2.4,10),M('#22201e',{metalness:.5,roughness:.5}));g.rotation.x=Math.PI/2;g.position.set(0,wy+.4,zA-1);rbA(o,g,1)}
+  legendOars(o,14,L,B+.2,deck-.3,7,[-15,14]);
+  rbNobori(o,b,[[-ww/2+.3,y0,-14],[ww/2-.3,y0,-14],[-ww/2+.3,y0,-1],[ww/2-.3,y0,-1],[-ww/2+.3,y0,14.6],[ww/2-.3,y0,14.6]],6.2);
+  rbCrew(o,b,'samurai',[[-3,y0+.02,-12],[3,y0+.02,-10],[-3.2,y0+.02,-2],[3.4,y0+.02,-1],[0,ky+.02,kz-6.4,0],[-3.2,y0+.02,13]]);
+  return rbFinish(o,b,{H,deck,bw:B,draft:2.2,stern:[0,ky+13.4,kz],top,fw:3.6,mz:-7})};
+/* ================= the legends ================= */
+// Maori waka taua: one long red-ochre hull, a carved prow (tauihu) and a towering sternpost (taurapa) hung with feathers, a hundred paddles
+function wakaBuild(b){const o=rbBase(b),L=o.TT.len,deck=1.45;
+  const H={len:L,hw:t=>1.35*Math.pow(Math.sin(Math.PI*Math.min(1,.01+t*.98)),.5),sheer:t=>deck+.55*Math.pow(1-t,4)+.4*Math.pow(t,5),dp:t=>.95*rbEnv(t,.45)+.04,n:2.2,m:1.5,ns:110,nr:28,colorAt:null};
+  H.colorAt=(y,t)=>y>H.sheer(t)-.32?'#14100c':y<.08?'#3a1a10':'#8e2a17';rbA(o,new THREE.Mesh(hullGeo2(H),rbMat()));
+  const dAt=z=>H.sheer(z/L+.5),red=M('#8e2a17',{roughness:.75}),blk=M('#14100c',{roughness:.7}),wht=M('#e8e2d2',{roughness:.8}),paua=M('#3fb8b0',{emissive:0x0a3a38,metalness:.4,roughness:.25});
+  {const g=deckGeo2(H,0,.9);g.translate(0,-.35,0);rbA(o,new THREE.Mesh(g,M('#3a2418',{roughness:.95})))}for(const s of[-1,1]){rbA(o,sheerRail(H,s,.07,wht))}
+  // the tauihu: a fretted board of double spirals reaching forward, a face with paua-shell eyes
+  const bz=-L/2,by=dAt(bz);rbBox(o,.16,1.5,2.8,red,0,by+.35,bz-1.1);for(const[dz,dy] of[[-.6,.45],[-1.7,.3]])for(const s of[-1,1]){const t=new THREE.Mesh(new THREE.TorusGeometry(.42,.07,6,18),blk);t.rotation.y=Math.PI/2;t.position.set(s*.09,by+dy,bz+dz);rbA(o,t)}
+  {const hd=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),red);hd.position.set(0,by+.75,bz-2.6);hd.scale.set(.8,1,1.1);rbA(o,hd);for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),paua);e.position.set(s*.18,by+.85,bz-2.95);rbA(o,e)}}
+  // the taurapa: a tall openwork sternpost of spirals, feathers streaming from its top
+  const sz=L/2,sy=dAt(sz);rbCurve(o,[[0,sy-.4,sz-.7],[0,sy+1.6,sz-.2],[0,sy+3.6,sz+.25],[0,sy+5.4,sz+.75]],.2,red);
+  for(let i=0;i<5;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.36-i*.03,.065,6,16),i%2?wht:blk);t.rotation.y=Math.PI/2;t.position.set(0,sy+.5+i*1,sz-.45+i*.27);rbA(o,t)}
+  for(let k=0;k<6;k++)o.rig.push([0,sy+5.3,sz+.7],[(k-2.5)*.15,sy+2.6-k*.2,sz+1.6+k*.12]);o.rig.push([0,by+1.05,bz-2.3],[0,by-.8,bz-3.2]);
+  // paddlers kneel in pairs the length of her; the chant leader stands amidships
+  legendOars(o,10,L,1.12,deck-.05,2.8,[-12,11.5]);
+  const sp=[];for(let i=0;i<10;i++){const z=-12+i*23.5/9;for(const sd of[-1,1])sp.push([sd*.62,dAt(z)-.32,z,0])}sp.push([0,dAt(.6)-.3,.6,Math.PI]);
+  rbCrew(o,b,'warrior',sp,i=>i<20?'sit':'stand');
+  // a tall triangular sail of flax matting on a short mast, point down
+  const spar=M('#6b4a2c',{roughness:.8}),mz=-3.5;rbT(o,[0,dAt(mz)-.3,mz],[0,dAt(mz)+9,mz-.6],.14,spar);rbClaw(o,0,mz,[0,dAt(mz)+.2],[-4.8,dAt(mz)+17],[5.6,dAt(mz)+15.6],rbSailMat('mat',false),.75,.1,spar,.12);
+  o.rig.push([0,dAt(mz)+8.8,mz-.6],[0,by+.6,bz+.4],[0,dAt(mz)+8.8,mz-.6],[0,sy,sz-1.5]);
+  return rbFinish(o,b,{H,deck,bw:1.35,draft:.8,legend:'poly',stern:[0,sy+5,sz+.7],top:[0,dAt(mz)+9.2,mz-.6]})}
+// Korean turtle ship (geobukseon): a roof of iron-spiked plates over the whole deck, a dragon's head at the bow breathing smoke, gun ports, oars
+function turtleBuild(b){const o=rbBase(b),L=o.TT.len,B=4.6,deck=2.2,{H,dAt,wood}=wasenHull(o,L,B,deck,1.1,2,'#4a3424');
+  const iron=M('#2b2a28',{metalness:.5,roughness:.5}),red=M('#9a2a1c',{roughness:.7}),gold=M('#c9a13b',{metalness:.55,roughness:.35});
+  // the shell
+  const rz=1,rl=L*.36,rw=hullX(H,.5,deck)*1.02,sh=new THREE.Mesh(new THREE.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:'#efe8dc',map:rbHexTex(),roughness:.85}));
+  sh.scale.set(rw,3.1,rl);sh.position.set(0,deck-.05,rz);rbA(o,sh);rbBox(o,2*rw+.2,.35,2*rl*.96,M('#5a3a22'),0,deck+.1,rz);
+  const sp=new THREE.InstancedMesh(new THREE.ConeGeometry(.07,.5,5),iron,260),dm=new THREE.Object3D(),n0=V3(0,1,0);let n=0;
+  for(let i=1;i<9&&n<260;i++){const ph=i/9*Math.PI/2*.95;for(let j=0;j<34&&n<260;j++){const th=j/34*Math.PI*2+(i%2)*.09,nx=Math.cos(th)*Math.cos(ph),ny=Math.sin(ph),nz=Math.sin(th)*Math.cos(ph);
+    if(Math.abs(nz)>.97)continue;const p=V3(nx*rw,ny*3.1+deck-.05,nz*rl+rz),nrm=V3(nx/rw,ny/3.1,nz/rl).normalize();dm.position.copy(p).addScaledVector(nrm,.2);dm.quaternion.setFromUnitVectors(n0,nrm);dm.updateMatrix();sp.setMatrixAt(n++,dm.matrix)}}
+  sp.count=n;o.det.add(sp);
+  for(const sd of[-1,1])for(let k=0;k<7;k++){const z=rz-rl*.75+k*rl*1.5/6;rbBox(o,.08,.5,.6,M('#0d0b0a'),sd*(rw+.04),deck+.55,z,0,0,0,1);const g=new THREE.Mesh(new THREE.CylinderGeometry(.1,.14,.9,8),iron);g.rotation.z=Math.PI/2;g.position.set(sd*(rw+.45),deck+.55,z);rbA(o,g,1)}
+  // the dragon's head: a scarlet neck, gilded horns and glaring eyes, and a mouth that glows with the fire inside
+  const bz=-L/2+.8,by=dAt(bz);rbCurve(o,[[0,deck+.6,bz+1.8],[0,deck+1.8,bz+.2],[0,deck+2.6,bz-1.1]],.55,red);rbBox(o,1.2,1,1.9,red,0,deck+2.9,bz-1.9);rbBox(o,1,.35,1.4,red,0,deck+2.25,bz-2.2,.25);
+  for(const sd of[-1,1]){const hn=new THREE.Mesh(new THREE.ConeGeometry(.14,1.3,6),gold);hn.position.set(sd*.4,deck+3.8,bz-1.3);hn.rotation.x=.7;rbA(o,hn);const e=new THREE.Mesh(new THREE.SphereGeometry(.15,8,6),M('#ffd040',{emissive:0x664400}));e.position.set(sd*.45,deck+3.15,bz-2.6);rbA(o,e)}
+  o.glow=[];{const m=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),M('#ff6a20',{emissive:0xff4010,emissiveIntensity:1.4}));m.position.set(0,deck+2.55,bz-2.85);rbA(o,m);o.glow.push(m)}
+  // two masts through the roof with battened sails, a stern deck with the captain and a flag
+  const spar=M('#5a3a22',{roughness:.8}),sm=rbSailMat('korean',true);let top=null;
+  for(const[z,h] of[[-5.5,22],[4,25]]){const y0=deck+2.6,t=regMast(o,spar,0,y0,z,h,0,.32);if(!top||h>24)top=t;addFa(o,z,0,lugP(h,y0,h*.5,y0+1.4),sm,.85,{boom:true,batten:8,r:.12})}
+  legendOars(o,10,L,rw+.15,deck-.1,5.5,[-10,11]);
+  rbCrew(o,b,'joseon',[[-1.2,dAt(14.5)+.02,14.5],[1.2,dAt(15.5)+.02,15.5],[0,dAt(16)+.02,16.4,Math.PI]]);
+  return rbFinish(o,b,{H,deck,bw:B,draft:2,legend:'japan',stern:[0,dAt(L/2)+3.2,L/2+.3],top:[top[0],top[1]+.3,top[2]]})}
+const RB_LEG={poly:wakaBuild,india:b=>baghlahBuild(b,true),japan:turtleBuild};
+// route the builders: each sea's own ships, and its legend in the 'ghost' slot
+{const mb0=makeBoat30;makeBoat30=function(b){if(b.type!=='ghost'){const rk=regRigKey(b),f=RB[rk]&&RB[rk][b.type];if(f)return f(b)}return mb0(b)}}
+{const lb0=legendBuild;legendBuild=function(b){const f=RB_LEG[legendKey()];return f?f(b):lb0(b)}}
+// regStyle must not hang a second set of galley oars or painted eyes on a ship built here
+{const rs0=regStyle;regStyle=function(o,b){if(!o||!o.rbCustom)return rs0(o,b);const R0=RG(),ov=R0.oars,ev=R0.eye;R0.oars=false;R0.eye=false;try{return rs0(o,b)}finally{R0.oars=ov;R0.eye=ev}}}
+/* ---- games/broadside/newwaters.js ---- */
+/* broadside/newwaters: two more seas.
+ *   Indian Ocean  dhows, Maratha grabs and baghlahs; the East India Company's navy in European ships; Mughal treasure; the monsoon,
+ *                 which every so often swings the wind right round (Malabar shipwrights: repairs at sea go twice as fast)
+ *   Japan         kobaya, sekibune and atakebune; the shogun's navy; a sea of small pine-covered islands; tidal whirlpools in the
+ *                 narrows that spin a ship round and can wreck her (Murakami pilots: the whirlpools barely touch you)
+ * Their ships are built in regionboats.js. Everything here plugs into the same tables the other five seas use. */
+Object.assign(REG,{
+ india:{navy:'East India Company',ships:['Bombay Castle','Revenge','Victory','Hawke','Defiance','Success','Restoration','Swallow','Drake','Britannia'],harb:['Bombay Castle','Fort St George','Surat Bar','Tellicherry'],
+  loot:{gold:'gold mohurs',jewels:'diamonds',spices:'pepper',silk:'calico',rum:'indigo'},crew:'Malabar shipwrights: your carpenters patch her twice as fast at sea',boats:{cutter:'Sambuk dhow',sloop:'Maratha grab',ship:'Baghlah',ghost:'Ganj-i-Sawai'},
+  sail:'tan',sailC:'#d6c398',band:null,hullT:null,legend:'The Mughal treasure fleet sails for Surat with the emperor’s gold',hazard:'monsoon',bird:'frigate'},
+ japan:{navy:'Shogun’s navy',ships:['Atake Maru','Nihon Maru','Tenchi Maru','Kaiun Maru','Hōō Maru','Ryūjin Maru','Fuji Maru','Asahi Maru','Hayate Maru','Kongō Maru'],harb:['Nagasaki','Hirado','Shimonoseki','Osaka Bay'],
+  loot:{gold:'koban',jewels:'pearls',spices:'tea',silk:'silk',rum:'sake'},crew:'Murakami pilots: tide races and whirlpools barely touch her',boats:{cutter:'Kobaya',sloop:'Sekibune',ship:'Atakebune',ghost:'The Turtle Ship'},
+  sail:'tan',sailC:'#d9ccb0',band:null,hullT:null,oars:true,legend:'A turtle ship with an iron-spiked roof prowls the straits',hazard:'typhoon',bird:'crane'}});
+Object.assign(LEGENDS,{india:{n:'Ganj-i-Sawai',note:'Ganj-i-Sawai, the Exceeding Treasure: the Mughal emperor’s great ship, gilded, with a domed pavilion on her poop and huge lateen sails. Her crew fight like twice their number.'},
+  japan:{n:'The Turtle Ship',note:'The Turtle Ship: a Korean warship roofed with iron-spiked plates, a dragon’s head at her bow breathing smoke. Her crew fight like twice their number.'},
+  poly:{n:'Te Manu Nui',note:'Te Manu Nui: a great carved Maori war canoe, red with ochre, a towering sternpost hung with feathers and twenty paddlers a side. Her warriors fight like twice their number.'}});
+Object.assign(ARRIVE,{india:'A great ship gilded from stem to stern glides past under red and gold lateens: the Ganj-i-Sawai, bound for Surat',
+  japan:'Out of the sea mist crawls a ship with a shell like a turtle, smoke curling from its dragon’s mouth... and is gone',
+  poly:'Te Manu Nui, the great war canoe, sweeps past, forty paddles flashing together to the chant. Her warriors raise their paddles to you'});
+Object.assign(CREW_NAMES,{india:['Hassan','Raghu','Yusuf','Manoj','Abdul','Kanhoji','Ibrahim','Selim','Govind','Musa'],japan:['Jirō','Kichi','Tokuemon','Hanzō','Gonbei','Sakichi','Yasuke','Rokurō','Heita','Matsu']});
+Object.assign(CAPTS,{india:['Angre','Avery','Kidd','Tew','Malik','Rajan','Hussain','Sambhaji'],japan:['Murakami','Kurushima','Noshima','Kuki','Matsura','Kōno','Takeda','Mōri']});
+Object.assign(SEA_CHAR,{india:{sw:1.45,ch:1,st:1.05,cl:[1.05,1.01,.93],cn:1.1},japan:{sw:.75,ch:1.12,st:1.12,cl:[.92,.95,.99],cn:1.25}});
+Object.assign(TIDE_A,{india:.7,japan:1.05});Object.assign(CUR_A,{india:.5,japan:.95});
+Object.assign(WATERS_BLURB,{india:'Dhows, Mughal treasure ships and the monsoon',japan:'Atakebune, Murakami pirates and tidal whirlpools'});
+WATERS_BLURB.poly='Outriggers, double canoes, atolls and island chiefs';
+// the East India Company's navy sails European ships, like the French explorers in the South Seas
+{const r0=regRigKey;regRigKey=function(b){const r=r0(b);if(r==='india'&&b.navy&&!b.merchant&&!b.fleet&&!b.pirate)return'';return r}}
+// studding sails belong to square-rigged European ships only
+canStun=function(b){if(!b)return false;const rk=typeof regKey==='function'?regKey():'carib';if(rk!=='carib'&&rk!=='med'&&rk!=='baltic')return false;if(b.type==='ship')return true;if(b.type==='ghost')return rk==='carib';if(b.type==='sloop')return rk==='carib';return false};
+// flags: the Company's red and white stripes with St George's cross; the shogun's red sun
+{const f0=regFlag;regFlag=function(c,w,h,env){const e=env||ENV_ACT;
+  if(e==='india'){for(let i=0;i<9;i++){c.fillStyle=i%2?'#f4f1ea':'#b8202a';c.fillRect(0,i*h/9,w,h/9+1)}c.fillStyle='#f4f1ea';c.fillRect(0,0,w*.42,h*.5);c.fillStyle='#b8202a';c.fillRect(w*.18,0,w*.06,h*.5);c.fillRect(0,h*.2,w*.42,h*.1);return}
+  if(e==='japan'){c.fillStyle='#f4f1ea';c.fillRect(0,0,w,h);c.fillStyle='#c8102e';c.beginPath();c.arc(w/2,h/2,h*.3,0,7);c.fill();return}
+  return f0(c,w,h,env)}}
+// crews: Polynesian islanders, lascars, the Mughal emperor's men, Japanese sailors under wide hats, Koreans in black horsehair hats
+{const lf0=legendFig;legendFig=function(kind,i,lite){const P={
+    islander:{suit:['#8d5a3b','#a06a45','#7a4a2e'][i%3],vest:['#8d5a3b','#a06a45','#7a4a2e'][i%3],legs:['#d8c49a','#c9a86a','#b8202a'][i%3],skin:['#8d5a3b','#a06a45','#7a4a2e'][i%3],hat:'#1d140d',glove:'#8d5a3b'},
+    lascar:{suit:['#ece6d6','#2b4a7a','#ece6d6'][i%3],vest:['#b8202a','#ece6d6','#2f6a5a'][i%3],legs:'#ece6d6',skin:['#8a5a3a','#6f4428','#a06a45'][i%3],hat:'#ece6d6',glove:'#8a5a3a'},
+    mughal:{suit:'#f1ece0',vest:['#1f6a3a','#a8261c','#c9a13b'][i%3],legs:'#e8dcc0',skin:['#a06a45','#8a5a3a'][i%2],hat:'#f1ece0',glove:'#a06a45'},
+    samurai:{suit:['#2b3550','#5a3a22','#3a3a3a'][i%3],vest:['#1d2236','#3a2a1c','#5a2a1a'][i%3],legs:'#2b2b2b',skin:['#e0b48a','#d4a57a'][i%2],hat:'#2a2420',glove:'#d4a57a'},
+    joseon:{suit:'#e8e2d2',vest:['#2a3a5a','#8a2a1c'][i%2],legs:'#e8e2d2',skin:['#e0b48a','#d4a57a'][i%2],hat:'#151515',glove:'#d4a57a'}}[kind];
+  if(!P)return lf0(kind,i,lite);const cr=makeCrew(Object.assign({lite:true},P)),h=cr.J.head,mm=(c,o)=>M(c,Object.assign({roughness:.7},o||{}));
+  if(kind==='islander'){const bun=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),mm('#1d140d'));bun.position.set(0,.2,.06);h.add(bun);if(i%3===1){const f=new THREE.Mesh(new THREE.SphereGeometry(.04,6,5),mm('#e83a4a'));f.position.set(.1,.14,-.02);h.add(f)}}
+  else if(kind==='lascar'||kind==='mughal'){const tb=new THREE.Mesh(new THREE.TorusGeometry(.09,.045,6,12),mm(kind==='mughal'?['#c9a13b','#f1ece0','#1f6a3a'][i%3]:['#ece6d6','#b8202a','#d8a020'][i%3]));tb.rotation.x=Math.PI/2;tb.position.y=.15;h.add(tb);
+    const tp=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8,0,Math.PI*2,0,Math.PI/2),tb.material);tp.position.y=.15;h.add(tp);if(kind==='mughal'){const pl=new THREE.Mesh(new THREE.ConeGeometry(.02,.14,4),mm('#f4f1ea'));pl.position.set(0,.29,-.06);h.add(pl)}}
+  else if(kind==='samurai'){const k=new THREE.Mesh(new THREE.ConeGeometry(.24,.09,14),mm(i%2?'#2a2420':'#c9a86a'));k.position.y=.2;h.add(k)}
+  else if(kind==='joseon'){const br=new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.012,16),mm('#151515'));br.position.y=.15;h.add(br);const cn=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.14,12),mm('#151515'));cn.position.y=.22;h.add(cn)}
+  return cr}}
+// Malabar shipwrights: repairs at sea go twice as fast in the Indian Ocean
+{const r0=repairTick;repairTick=function(rd){r0(rd);if(PI&&PI.perk==='india'&&S&&S.repair)r0(rd)}}
+/* ----- Japan: a sea of small islands, and whirlpools in the narrows between them ----- */
+{const ri0=regIslets;regIslets=function(isl,rnd){ri0(isl,rnd);if(ROPES||BATTLE||ENV_ACT!=='japan')return;
+  for(let t=0,k=0;k<16&&t<900;t++){const r=10+rnd()*16,a=rnd()*6.283,d=220+rnd()*820,x=Math.cos(a)*d,y=Math.sin(a)*d;
+    if(isl.some(I=>I.main?Math.hypot(x-I.x,y-I.y)<islR(I,Math.atan2(y-I.y,x-I.x))+r+70:Math.hypot(I.x-x,I.y-y)<I.r+r+55))continue;
+    const I0={x,y,r,h:[[2,.07+rnd()*.05,rnd()*6],[3,.05,rnd()*6],[5,.03,rnd()*6]],palms:0,seed:rnd()*1000,small:1};islCode(I0);isl.push(I0);k++}}}
+const NW={ref:null,wh:[],mon:null,o3:[],tex:null};
+function nwInit(){NW.ref=PI;NW.wh=[];NW.mon=null;NW.warn=0;for(const m of NW.o3)if(m.parent)m.parent.remove(m);NW.o3=[];if(NW.dir0!==undefined){C.windDir=NW.dir0;NW.dir0=undefined}
+  if(!PI||PI.tut||ENV_ACT!=='japan')return;
+  // whirlpools sit in the narrows: midway between two islands with a gap of open water between them
+  const L=PI.isl.filter(I=>!I.main&&!I.port),cand=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const A=L[i],B=L[j],d=Math.hypot(A.x-B.x,A.y-B.y),gap=d-A.r-B.r;
+    if(gap<45||gap>230)continue;const x=A.x+(B.x-A.x)*(A.r+gap/2)/d,y=A.y+(B.y-A.y)*(A.r+gap/2)/d;if(Math.hypot(x,y)>1080||inIsland(x,y,25)||seaDepth0(x,y)<7)continue;cand.push({x,y,g:gap})}
+  cand.sort((a,c)=>a.g-c.g);for(const c of cand){if(NW.wh.length>=4)break;if(NW.wh.some(w=>Math.hypot(w.x-c.x,w.y-c.y)<380))continue;if(S&&Math.hypot(S.x-c.x,S.y-c.y)<160)continue;NW.wh.push({x:c.x,y:c.y,R:Math.min(78,22+c.g*.42),a:Math.random()*6})}}
+const whirlK=()=>.3+.7*Math.abs(Math.cos(tidePh()));   // strongest when the tide runs hardest
+function whirlTick(rd,dt){if(!NW.wh.length)return;const s=whirlK(),ts=C.timeScale||1;
+  for(const w of NW.wh){w.a+=dt*(.6+1.2*s);
+    for(const b of boats){if(b.sunk||b.docked||b.anch||b.moorLock||b.net)continue;const dx=b.x-w.x,dy=b.y-w.y,d=Math.hypot(dx,dy);if(d>w.R||d<.01)continue;
+      const f=(1-d/w.R)*s*(b===S&&PI.perk==='japan'?.3:1),tx=-dy/d,ty=dx/d;b.x+=(tx*3.2*f-dx/d*.9*f)*dt;b.y+=(ty*3.2*f-dy/d*.9*f)*dt;b.h=wrap(b.h+.32*f*dt);
+      if(b===S){if(!NW.warn||Wd.t>NW.warn){NW.warn=Wd.t+60*ts;toast(PI.perk==='japan'?'A whirlpool! Your Murakami pilots hold her steady through it':'A whirlpool has her! She spins in the race: steer out before she is drawn in')}
+        if(d<w.R*.22&&f>.4&&Wd.t>(NW.hitT||0)){NW.hitT=Wd.t+3*ts;S.hull=Math.max(0,S.hull-2*armorK());S.u*=.7;shake=.35;SND.crunch&&SND.crunch();toast('The whirlpool slams her about! Hull at '+Math.round(S.hull)+'%');hullCheck()}}}}}
+/* ----- the Indian Ocean: the monsoon swings the wind right round ----- */
+function monsoonTick(rd){const ts=C.timeScale||1;if(!NW.mon)NW.mon={t:Wd.t+(330+Math.random()*240)*ts,st:'wait'};const m=NW.mon;
+  if(m.st==='wait'&&Wd.t>m.t-55*ts){m.st='warn';toast('The air goes heavy and the sky darkens over the land: the monsoon is about to break. The wind will swing right round');SND.horn&&SND.horn(1,140)}
+  if(m.st==='warn'&&Wd.t>m.t){m.st='turn';m.t0=Wd.t;if(NW.dir0===undefined)NW.dir0=C.windDir;m.d0=C.windDir;
+    Wd.cells.push({type:'squall',x:S.x,y:S.y,vx:0,vy:0,r:1600,s:.45,d:0,age:0,life:150*ts,e:0,id:Math.random(),warned:true});toast('The monsoon breaks! Rain sweeps in and the wind is going round')}
+  if(m.st==='turn'){const k=clamp((Wd.t-m.t0)/(60*ts),0,1),e=k*k*(3-2*k);C.windDir=((m.d0+180*e)%360+360)%360;if(k>=1){m.st='wait';m.t=Wd.t+(600+Math.random()*300)*ts;toast('The monsoon has set in from the other quarter: the wind now blows from where it was going')}}}
+{const t0=regTick;regTick=function(rd,dt){t0(rd,dt);if((!PI)||mode!=='pirate'||PI.tut)return;if(NW.ref!==PI)nwInit();if(!S||S.sunk)return;if(ENV_ACT==='japan')whirlTick(rd,dt);else if(ENV_ACT==='india')monsoonTick(rd)}}
+// the whirlpools on the water: a turning disc of foam streaks round a dark eye
+function whirlTex(){return NW.tex||(NW.tex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=128;
+  const rg=g.createRadialGradient(R,R,4,R,R,R);rg.addColorStop(0,'rgba(8,28,36,.85)');rg.addColorStop(.25,'rgba(20,60,70,.45)');rg.addColorStop(.7,'rgba(40,90,100,.12)');rg.addColorStop(1,'rgba(40,90,100,0)');g.fillStyle=rg;g.fillRect(0,0,256,256);
+  g.lineCap='round';for(let k=0;k<7;k++){const a0=k/7*Math.PI*2;g.beginPath();for(let q=0;q<=60;q++){const u=q/60,r=14+u*104,a=a0+u*4.2;g.lineTo(R+Math.cos(a)*r,R+Math.sin(a)*r)}g.strokeStyle=`rgba(235,245,245,${k%2?.55:.8})`;g.lineWidth=k%2?2.5:4;g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})())}
+{const l0=local3;local3=function(rt){l0(rt);if(!PI||!T3.pirG||NW.ref!==PI||!NW.wh.length)return;
+  if(!NW.o3.length)for(const w of NW.wh){const m=new THREE.Mesh(new THREE.CircleGeometry(w.R,48),new THREE.MeshBasicMaterial({map:whirlTex(),transparent:true,depthWrite:false,opacity:.95}));m.rotation.x=-Math.PI/2;m.renderOrder=2;T3.pirG.add(m);NW.o3.push(m)}
+  const s=whirlK();NW.wh.forEach((w,i)=>{const m=NW.o3[i];if(!m)return;m.position.set(w.x,waveAt(T3.WV,w.x,w.y,rt)*.4+.12,w.y);m.rotation.z=-w.a;m.material.opacity=.45+.5*s;m.scale.setScalar(.85+.15*s)})}}
+{const c0=craft2D;craft2D=function(sx,sy){c0(sx,sy);if(NW.ref!==PI||!NW.wh.length)return;const s=whirlK();cx.save();cx.lineCap='round';
+  for(const w of NW.wh){const X=sx(w.x),Y=sy(w.y),R=w.R*PX;if(X<-R||Y<-R||X>W+R||Y>H+R)continue;for(let k=0;k<5;k++){cx.beginPath();for(let q=0;q<=30;q++){const u=q/30,r=R*(.12+.88*u),a=-w.a+k/5*6.283+u*4;cx.lineTo(X+Math.cos(a)*r,Y+Math.sin(a)*r)}cx.strokeStyle=`rgba(235,245,245,${(.25+.45*s).toFixed(2)})`;cx.lineWidth=Math.max(1,PX*.8);cx.stroke()}
+    cx.fillStyle='rgba(10,30,40,.35)';cx.beginPath();cx.arc(X,Y,R*.18,0,7);cx.fill()}cx.restore()}}
+{const w0=wreckChart;wreckChart=function(c,X,Y){w0(c,X,Y);if(NW.ref!==PI||!NW.wh.length)return;c.save();c.strokeStyle='#2a4a5a';c.lineWidth=1.4;c.font='10px Georgia,serif';c.textAlign='center';c.fillStyle='#2a4a5a';
+  for(const w of NW.wh){const x=X(w.x),y=Y(w.y);c.beginPath();for(let q=0;q<=24;q++){const u=q/24,r=1+u*7,a=u*9;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}c.stroke();c.fillText('Whirlpool',x,y+17)}c.restore()}}
+/* ---- games/broadside/garvis.js ---- */
+/* broadside/garvis: Home Port refits you can see from across the bay.
+ *   Sail plan  racing canvas: masts a sixth taller and royals crossed above the topgallants; handy rig: a shorter rig, topgallants sent down
+ *   Guns       carronades: short, fat black barrels; long nines: long gleaming bronze barrels
+ *   Bottom     tarred planking: black below the waterline with green weed; copper: bright copper with verdigris, up to the waterline
+ *   Paint      the whole of her topsides in your colour (not a tint over black); trim recolours every band and moulding
+ *   Sails      any colour on every sea's ships, the hand-built ones included
+ *   Deck       a bronze bomb mortar on its bed amidships */
+{const mb=makeBoat30;makeBoat30=function(b){const c=b&&b.cfg;if(!c||b.type==='ghost'||(c.sail!=='race'&&c.sail!=='handy'))return mb(b);
+  const TT=TYPES[b.type],m0=TT.mast,k=c.sail==='race'?1.16:.86;TT.mast=m0*k;GARH=k;GARX=c.sail;
+  try{const o=mb(b);if(o&&o.rbCustom){for(const f of o.fa||[])f.g.scale.y=k;for(const y of o.tops||[])y.yg.scale.set(k,k,1);for(const y of SQ[b.type]?o.yards:[])y.yg.scale.set(k,k,1)}return o}finally{TT.mast=m0;GARH=1;GARX=''}}}
+function garHull(obj,c){const P=new THREE.Color(c.hc||'#000'),T=new THREE.Color(c.tc||'#000'),cop=c.hull==='copper',B=new THREE.Color(cop?'#c97b45':'#1d1a16'),B2=new THREE.Color(cop?'#6f9d82':'#3c4a26'),B3=new THREE.Color(cop?'#e0965a':'#26231e');
+  obj.grp.traverse(x=>{if(!x.isMesh||x.isInstancedMesh)return;const m=x.material;if(!m||Array.isArray(m)||!m.vertexColors)return;
+    if(!((m.map&&m.map.image&&m.map.image.width===1024)||(m.color&&m.color.getHexString()==='fffffe')))return;   // hulls only
+    const g=x.geometry,C=g.attributes.color,Q=g.attributes.position;if(!C||!Q)return;
+    const key=i=>((C.getX(i)*40)|0)+','+((C.getY(i)*40)|0)+','+((C.getZ(i)*40)|0),cnt=new Map();
+    for(let i=0;i<C.count;i++){if(Q.getY(i)<.5)continue;const k=key(i);cnt.set(k,(cnt.get(k)||0)+1)}
+    let top='',n=0;for(const[k,v] of cnt)if(v>n){n=v;top=k}   // the commonest topside colour is the paint; the rest are bands and mouldings
+    for(let i=0;i<C.count;i++){const y=Q.getY(i),px=Q.getX(i),pz=Q.getZ(i);
+      if(y<.45){const nz=Math.sin(px*3.1+pz*1.7)*Math.sin(pz*.9-px*2.3),q=y>.3?B3:nz>(cop?.78:.5)?B2:B;C.setXYZ(i,q.r,q.g,q.b);continue}
+      const k=key(i);if(k===top){if(c.hc)C.setXYZ(i,P.r,P.g,P.b)}else if(c.tc)C.setXYZ(i,T.r,T.g,T.b)}
+    C.needsUpdate=true})}
+function garGuns(obj,c){const kind=c.guns;if(kind!=='carr'&&kind!=='long')return;
+  obj.grp.traverse(x=>{if(!x.isInstancedMesh||!x.geometry||x.geometry.type!=='CylinderGeometry')return;const p=x.geometry.parameters,
+    g=kind==='carr'?new THREE.CylinderGeometry(p.radiusTop*2,p.radiusBottom*1.7,p.height*.55,10):new THREE.CylinderGeometry(p.radiusTop*.75,p.radiusBottom*.85,p.height*1.75,10);g.rotateZ(Math.PI/2);x.geometry=g;
+    x.material=kind==='carr'?M('#111010',{metalness:.35,roughness:.6}):M('#b8903c',{metalness:.75,roughness:.28})})}
+function garMortar(obj,b){const TT=TYPES[b.type],z=-TT.len*.12,y=obj.H?obj.H.sheer(z/TT.len+.5):(obj.boomY||3)-2,k=Math.max(.7,Math.min(1.6,TT.len/28)),br=M('#a8823f',{metalness:.7,roughness:.3});
+  const bed=new THREE.Mesh(new THREE.BoxGeometry(1.8*k,.55*k,1.8*k),M('#4a3423',{roughness:.85}));bed.position.set(0,y+.28*k,z);obj.inner.add(bed);
+  const mo=new THREE.Mesh(new THREE.CylinderGeometry(.52*k,.42*k,1.15*k,14),br);mo.position.set(0,y+.95*k,z-.2*k);mo.rotation.x=-.5;obj.inner.add(mo);
+  const mz=new THREE.Mesh(new THREE.TorusGeometry(.5*k,.09*k,6,14),br);mz.position.set(0,y+1.45*k,z-.48*k);mz.rotation.x=Math.PI/2-.5;obj.inner.add(mz)}
+garLivery=function(obj,b){const c=b.cfg,R0=RG(),bandH=R0.band?new THREE.Color(R0.band).getHexString():'';
+  obj.grp.traverse(x=>{const m=x.material;if(!m||Array.isArray(m))return;const img=m.map&&m.map.image;
+    if(c.sc&&img&&m.side===THREE.DoubleSide&&(img.width===256||(img.width===128&&img.height===128))){x.material=m.clone();x.material.map=regSailTex(c.sc==='stripe'?'stripe':'plain',c.sc==='stripe'?'#ece6d6':c.sc);x.material.color.set('#ffffff');if(img.width===128)sailGlow(x.material)}
+    else if(!m.map&&m.color&&c.tc){const h=m.color.getHexString();if(h==='7a1f18'||h==='a8823f'||h==='d1a043'||(bandH&&h===bandH)){x.material=m.clone();x.material.color.set(c.tc)}}});
+  garHull(obj,c);garGuns(obj,c);if(c.deck==='mortar')garMortar(obj,b);
+  if(c.flag&&c.flag!=='jolly'&&obj.pennant&&obj.pennant.material&&obj.pennant.material.map===skullTex){obj.pennant.material=obj.pennant.material.clone();obj.pennant.material.map=garFlagTex(c.flag)}};
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
@@ -9019,7 +9600,10 @@ attract();setPanel(false);openMenu(false);
 LOOP.start();
 }
 </script>
-<script>(function(){function go(){var l=document.getElementById('bsLoad');if(!l)return;document.documentElement.setAttribute('data-ui','');clearInterval(window.__bsLoadT);requestAnimationFrame(function(){requestAnimationFrame(function(){l.classList.add('out');setTimeout(function(){l.remove()},700)})})}if(document.readyState==='complete')go();else window.addEventListener('load',go)})();</script>
+<script>/* the loading screen stays up until the game has drawn its first frames (not just until the page has loaded), and for at least 1.5 s */
+(function(){var t0=Date.now(),loaded=false,ready=false,done=false;function go(){if(done)return;done=true;var l=document.getElementById('bsLoad');if(!l)return;document.documentElement.setAttribute('data-ui','');clearInterval(window.__bsLoadT);requestAnimationFrame(function(){requestAnimationFrame(function(){l.classList.add('out');setTimeout(function(){l.remove()},700)})})}
+function tryGo(){if(loaded&&ready)setTimeout(go,Math.max(0,1500-(Date.now()-t0)))}window.__bsReady=function(){ready=true;tryGo()};
+if(document.readyState==='complete'){loaded=true;tryGo()}else window.addEventListener('load',function(){loaded=true;tryGo()});setTimeout(go,20000)})();</script>
 
 
 </body></html>
