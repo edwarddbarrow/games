@@ -1397,7 +1397,7 @@ function hud(){lessonHud();
   {const pb=mode==='pirate'&&WAR[S.type]&&!!PI,bb=$('boardBtn'),tb=$('tBoard'),fb=$('fleetBtn'),tf=$('tFleet'),nf=pb?fleetOf().length:0;bb.style.display=tb.style.display=pb?'':'none';fb.style.display=tf.style.display=nf?'':'none';{const cb=$('cmdBtn'),tc=$('tCmd'),nx=nf?nextCmd():null;cb.style.display=tc.style.display=nx?'':'none';if(nx)cb.textContent='Take command of '+nx.name+' (N)'}
    if(pb){const B=PI.board,t=B?null:boardTarget(),ok=!!t&&relKn(t,S)<=5,cd=PI.boardCd-Wd.t;bb.classList.toggle('on',!!B||ok);tb.classList.toggle('on',!!B||ok);
      const gk=!B&&digNear(),dk=!B&&!gk&&PORTUI.near,rk=!B&&!dk&&!gk&&PORTUI.raid;if(dk||rk||gk){const ok=S.u<6.5;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
-     bb.textContent=B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':gk?(PI.dig?'Digging… '+Math.round(PI.dig.t/6*100)+'%':'Dig for treasure (B)'):cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
+     bb.textContent=B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':gk?(PI.dig?'Digging… '+Math.round(PI.dig.t/6*100)+'%':'Land and dig for treasure (B)'):cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
      tb.innerHTML=B?'Melee':dk?'Dock':rk?'Raid':gk?'Dig':'Board';
      if(nf){fb.textContent='Fleet of '+nf+': '+(PI.order==='attack'?'engage at will':'follow me')+' (F)';tf.innerHTML='Fleet<br>'+(PI.order==='attack'?'attack':'follow')}}}
   if(WAR[S.type]){const rp=(S.cdP||0)-Wd.t,rs=(S.cdS||0)-Wd.t,sec=r=>Math.ceil(r/C.timeScale)+' s';
@@ -2975,7 +2975,6 @@ function shipHit0(o,by,am){if(o.safe&&mode==='pirate'&&am!=='reef'&&am!=='fire')
   (o.holes=o.holes||[]).push({z:(Math.random()-.5)*TYPES.ship.len*.7,sd:sdh,y:Math.random()<.5?2.4:3.9});o.dmgSd=sdh;
   if(o===S){S.hull=Math.max(0,S.hull-8*(rake?1.6:1)*armorK()*100/(TYPES[S.type].hull||100));if(am!=='fire')S.leak=(S.leak||0)+.0032*(rake?1.6:1)*armorK();if(S.hull<40&&!S.dmast&&Math.random()<.5){S.dmast=1;S.rigK=.72;dismast(S,-sdh);toast('Your mainmast is shot away! She is slower now')}if(rake)toast('Raked from end to end!');shake=.5;toast(S.hull>0?'Hit! Hull at '+Math.round(S.hull)+'%':'Your ship is going down!');hullCheck();return}
   o.hp-=rake&&am!=='chain'?2:1;if(rake&&by===S)toast('Raking fire! Double damage down her length');o.dmg=clamp(1-o.hp/(o.hpMax||2),0,1);if(o.hp<=0&&!o.sunk){o.sunk=true;o.sinkT=0;if(PI.board&&PI.board.t===o)PI.board=null;if(o.fleet){PI.lost++;toast('Your '+o.name+' is going down! Her cargo is adrift')}else{if(o.merchant)PI.merch=(PI.merch||0)+1;else PI.sunk++;toast(o.name+' is sinking! Her cargo is adrift')}
-    if(o.merchant&&Math.random()<(o.galleon?1:.4))PI.tre.push({x:o.x+(Math.random()-.5)*20,y:o.y+(Math.random()-.5)*20,t:'map',ph:Math.random()*6});
     for(let i=0;i<(o.galleon?9:o.merchant?5:3);i++)PI.tre.push({x:o.x+(Math.random()-.5)*30,y:o.y+(Math.random()-.5)*30,t:LK[Math.floor(Math.random()*LK.length)],ph:Math.random()*6})}
   else if(o.hp>0)toast(o.name+' hit!')}
 function fortHit(f){if(f.dead)return;f.hp--;SND.hit(dist(f,S));gunSmoke.push({x:f.x,y:f.y,z:8,vx:0,vy:0,r:4,a:0,l:7});
@@ -3021,7 +3020,7 @@ function pirAI(b,rd){if(b.fleet)return fleetAI(b,rd);if(b.merchant)return merchA
     if(lat>10&&Math.abs(al)<lat*.45+12){b[k]=Wd.t+42+(1-sk)*20;fireSide(b,sd)}}
   if(dP<270&&(b.cdC||0)<Wd.t&&!b.tutT){const fx=Math.sin(b.h),fy=-Math.cos(b.h),dx=T0.x-b.x,dy=T0.y-b.y,al=dx*fx+dy*fy,lat=Math.abs(dx*Math.cos(b.h)+dy*Math.sin(b.h));if(al>25&&lat<al*.3+8){b.cdC=Wd.t+15+(1-sk)*10;npcChase(b,T0)}}
   return{rudder:clamp(err/(14*D),-1,1)*(.45+.3*sk)}}
-function pirateTick(rd,dt){if(!PI||PI.over)return;diffScale();fleetChip();portTick(rd,dt);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);seaTick(rd);raidTick(rd);raidPanel();merchTick(rd);digTick(rd);craftTick(rd);if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
+function pirateTick(rd,dt){if(!PI||PI.over)return;diffScale();fleetChip();portTick(rd,dt);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);seaTick(rd);raidTick(rd);raidPanel();merchTick(rd);buryTick(rd);craftTick(rd);if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
   {const bt=PI.board?null:boardTarget();if(bt&&bt!==PI.hintT){PI.hintT=bt;toast('Alongside '+bt.name+': press B (or Board) to send your boarders over')}if(!bt&&PI.hintT&&dist(PI.hintT,S)>BOARD_R+20)PI.hintT=null}
   for(const q of fxq)q.t-=rd;const due=fxq.filter(q=>q.t<=0);fxq=fxq.filter(q=>q.t>0);due.forEach(q=>q.f());
   // running aground
@@ -3030,7 +3029,6 @@ function pirateTick(rd,dt){if(!PI||PI.over)return;diffScale();fleetChip();portTi
       if(pen>0){b.x+=nx*(pen+.3);b.y+=ny*(pen+.3);b.u*=.5;if(b===S&&Wd.t>(S.agCd||0)){S.agCd=Wd.t+12;S.hull=Math.max(0,S.hull-6);diffScale();toast('Aground! Hull at '+Math.round(S.hull)+'%');shake=.4;if(S.hull<=0&&!S.sunk){S.sunk=true;S.sinkT=0;lootLoss(S);fxq.push({t:4,f:()=>pirateOver(false)})}}}}}
   // treasure pickup
   for(const t of PI.tre){if(t.got)continue;const fx=Math.sin(S.h),fy=-Math.cos(S.h),al=clamp((t.x-S.x)*fx+(t.y-S.y)*fy,-18,18),d=Math.hypot(S.x+fx*al-t.x,S.y+fy*al-t.y);
-    if(d<9&&!S.sunk&&t.t==='map'){t.got=true;mpGot(t);mapPiece('A message in a bottle');continue}
     if(d<9&&!S.sunk){t.got=true;mpGot(t);SND.coin();PI.gold+=t.v||LOOT[t.t].v;if(t.t==='rum'){S.hull=Math.min(100,S.hull+15);S.leak=(S.leak||0)*.5}toast('+'+(t.v||LOOT[t.t].v)+' · '+LOOT[t.t].n+' hauled aboard'+(t.t==='rum'?' (the crew patch the hull: '+Math.round(S.hull)+'%)':''));}}
   // forts fire at you when you sail within range
   for(const f of PI.forts){if(f.dead||PI.tut)continue;if(f.friend){portBattery(f,dt);continue}let tg=S,d=S.sunk||S.safe?1e9:dist(f,S);for(const b of boats)if(b.fleet&&!b.sunk&&!b.safe){const e=dist(f,b);if(e<d){d=e;tg=b}}f.cd-=dt;if(d<230&&f.cd<=0){f.cd=22+Math.random()*8;
@@ -3416,7 +3414,7 @@ function capture(t,ch){if(!t)return;
     $('przJoin').disabled=fl>=FLEET_CAP;$('przJoinS').textContent=fl>=FLEET_CAP?'Your fleet is full ('+FLEET_CAP+' ships)':'A prize crew sails her under your flag (+100 gold)';
     $('przRepS').textContent='Strip her timber to patch your hull (+'+Math.max(0,Math.min(60,100-Math.round(S.hull)))+'%), pump dry, sign on '+Math.max(0,Math.min(surv,crewMax(S)-crewOf(S)))+' of her men, then scuttle her (+100 gold)';
     $('przLootS').textContent='Empty her hold for '+prizeVal(t)+' gold, then send her to the bottom';$('prize').hidden=false;SND.cheer();setTimeout(()=>{if(!$('przJoin').disabled)$('przJoin').focus()},60);return}
-  $('prize').hidden=true;HOLD=false;PI.prize=null;if(t.merchant)PI.merch=(PI.merch||0)+1;else PI.captured++;SND.coin();if(Math.random()<(t.galleon?1:t.merchant?.5:.25))fxq.push({t:1.5,f:()=>mapPiece('In her captain\u2019s cabin')});melClear();mpPrize(t,ch);
+  $('prize').hidden=true;HOLD=false;PI.prize=null;if(t.merchant)PI.merch=(PI.merch||0)+1;else PI.captured++;SND.coin();melClear();mpPrize(t,ch);
   if(ch==='join'){t.navy=false;t.fleet=true;t.pirate=true;t.struck=false;t.hpMax=(TYPES[t.type].hp||2)+1+(t.legend?3:0);t.hp=t.hpMax;t.dmg=0;t.fire=0;t.rigK=Math.max(t.rigK||1,.85);t.color='#ffcf3a';t.name=t.name.replace(/^HMS /,'');t.wp=null;t.cdP=t.cdS=Wd.t+12;t.skill=Math.max(t.skill,.8);t.crew=Math.max(Math.round(crewMax(t)*.35),crewOf(t));
     PI.gold+=100;SND.horn(.9,262);toast(t.name+' hoists your flag and joins your fleet ('+fleetOf().length+' ship'+(fleetOf().length>1?'s':'')+')');if(T3)rebuild3(t);return}
   if(ch==='rep'){const n=Math.max(0,Math.min(crewOf(t),crewMax(S)-crewOf(S)));S.hull=Math.min(100,S.hull+60);S.flood=0;S.leak=0;S.fire=0;S.crew=crewOf(S)+n;PI.gold+=100;toast('Her timber patches your hull ('+Math.round(S.hull)+'%) and '+n+' of her men sign your articles. She is scuttled')}
@@ -3462,7 +3460,7 @@ function fleetAI(b,rd){const TT=TYPES[b.type],sk=Math.max(.75,b.skill),wfP=b.wf,
       wp={x:sx0+fx*30,y:sy0+fy*30};if(off<28)hold=S.h;
       if(ahead>6)sheetT=clamp(sheetT+.25+ahead/60,0,1);   // ahead of station: ease the sheets and fall back
     }}
-  for(const t of PI.tre){if(t.got)continue;if(dist(t,b)<11&&t.t==='map'){t.got=true;mpGot(t);mapPiece(b.name+' fished a bottle out of the sea');continue}if(dist(t,b)<11){t.got=true;mpGot(t);PI.gold+=t.v||LOOT[t.t].v;SND.coin();toast(b.name+' hauled in '+LOOT[t.t].n+': +'+(t.v||LOOT[t.t].v)+' gold');if(t.t==='rum')b.hp=Math.min(3,b.hp+1)}}
+  for(const t of PI.tre){if(t.got)continue;if(dist(t,b)<11){t.got=true;mpGot(t);PI.gold+=t.v||LOOT[t.t].v;SND.coin();toast(b.name+' hauled in '+LOOT[t.t].n+': +'+(t.v||LOOT[t.t].v)+' gold');if(t.t==='rum')b.hp=Math.min(3,b.hp+1)}}
   let tgtH=hold!==null&&Math.abs(wrap(wfP-hold))>(TT.up+6)*D?hold:avoidIslands(b,nav(b,harbourRoute(b,wp),wfP,upA,sk),wfP,TT);
   if(dist(b,S)<32&&!PI.board){const away=Math.atan2(b.x-S.x,-(b.y-S.y));tgtH=avoidIslands(b,away,wfP,TT)}   // never crowd the flagship
   b.sheet=clamp(b.sheet+clamp(sheetT-b.sheet,-.45*rd,.45*rd),0,1);
@@ -3525,14 +3523,14 @@ function drawPirate2D(sx,sy,rt){if(!PI)return;reefs2D(sx,sy,rt);
 // mini chart (replaces the polar diagram in pirate mode)
 function drawChart(){const c=pcx,w=150,h=130,R0=1150,sc=Math.min(w,h-14)/(2*R0),ox=w/2,oy=(h+12)/2;c.clearRect(0,0,w,h);
   c.fillStyle='rgba(255,255,255,.7)';c.font='600 11px "Barlow Semi Condensed",sans-serif';c.textAlign='left';c.fillText('Chart',4,11);
-  for(const I of PI.isl){c.fillStyle='rgba(110,215,215,.32)';c.beginPath();c.arc(ox+I.x*sc,oy+I.y*sc,Math.max(3,(I.r+48)*sc),0,7);c.fill()}
-  if(PI.reefs)for(const r of PI.reefs){c.save();c.translate(ox+r.x*sc,oy+r.y*sc);c.rotate(r.ang);c.fillStyle=r.type==='reef'?'rgba(255,120,90,.9)':'rgba(240,226,170,.85)';c.beginPath();c.ellipse(0,0,Math.max(2,r.a*sc),Math.max(1.2,r.b*sc),0,0,7);c.fill();
+  for(const I of PI.isl){if(!islSeen(I))continue;c.fillStyle='rgba(110,215,215,.32)';c.beginPath();c.arc(ox+I.x*sc,oy+I.y*sc,Math.max(3,(I.r+48)*sc),0,7);c.fill()}
+  if(PI.reefs)for(const r of PI.reefs){if(!seenAt(r.x,r.y))continue;c.save();c.translate(ox+r.x*sc,oy+r.y*sc);c.rotate(r.ang);c.fillStyle=r.type==='reef'?'rgba(255,120,90,.9)':'rgba(240,226,170,.85)';c.beginPath();c.ellipse(0,0,Math.max(2,r.a*sc),Math.max(1.2,r.b*sc),0,0,7);c.fill();
     if(r.type==='reef'){c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=.8;c.stroke()}c.restore()}
-  for(const I of PI.isl){c.fillStyle='#d9c48f';c.beginPath();c.arc(ox+I.x*sc,oy+I.y*sc,Math.max(2,I.r*sc),0,7);c.fill()}
-  for(const t of PI.tre)if(!t.got){c.fillStyle=LOOT[t.t].c;c.fillRect(ox+t.x*sc-1.5,oy+t.y*sc-1.5,3,3)}
-  for(const f of PI.forts)if(!f.dead&&!f.friend){c.fillStyle='#ff5b45';c.fillRect(ox+f.x*sc-2.5,oy+f.y*sc-2.5,5,5)}
-  portChart(c,ox,oy,sc);
-  for(const b of boats){if(b.sunk)continue;c.fillStyle=b===S?'#fff':b.fleet?'#ffcf3a':'#ff6a5a';c.beginPath();c.arc(ox+b.x*sc,oy+b.y*sc,b===S?3.5:2.5,0,7);c.fill()}}
+  for(const I of PI.isl){c.fillStyle='#d9c48f';c.beginPath();c.arc(ox+I.x*sc,oy+I.y*sc,Math.max(2,I.r*sc),0,7);if(islSeen(I))c.fill();else{c.strokeStyle='rgba(217,196,143,.5)';c.lineWidth=1;c.stroke()}}
+  for(const t of PI.tre)if(!t.got&&seenAt(t.x,t.y)){c.fillStyle=LOOT[t.t].c;c.fillRect(ox+t.x*sc-1.5,oy+t.y*sc-1.5,3,3)}
+  for(const f of PI.forts)if(!f.dead&&!f.friend&&(!f.isl||islSeen(f.isl))){c.fillStyle='#ff5b45';c.fillRect(ox+f.x*sc-2.5,oy+f.y*sc-2.5,5,5)}
+  portChart(c,ox,oy,sc);buryMini(c,ox,oy,sc);
+  for(const b of boats){if(b.sunk||!sighted(b))continue;c.fillStyle=b===S?'#fff':b.fleet?'#ffcf3a':'#ff6a5a';c.beginPath();c.arc(ox+b.x*sc,oy+b.y*sc,b===S?3.5:2.5,0,7);c.fill()}}
 function pirateContacts(){for(let i=0;i<boats.length;i++)for(let j=i+1;j<boats.length;j++){const a=boats[i],b=boats[j];if(a.sunk||b.sunk||Math.abs(a.x-b.x)>45||Math.abs(a.y-b.y)>45)continue;
   const g=sat(hullPoly(a),hullPoly(b),a,b);if(!g)continue;const p=g.o/2+.05;a.x-=g.nx*p;a.y-=g.ny*p;b.x+=g.nx*p;b.y+=g.ny*p;
   const key=i+'-'+j;if(R.contacts[key]&&Wd.t-R.contacts[key]<6)continue;R.contacts[key]=Wd.t;if(a===S||b===S)SND.crunch();if(a.safe||b.safe){a.u*=.7;b.u*=.7;continue}
@@ -4171,28 +4169,30 @@ function chartDraw(){if(!SEAC.open)return;const cv=$('scC'),r=cv.getBoundingClie
   const c=cv.getContext('2d'),W2=r.width,H2=r.height;c.setTransform(dp,0,0,dp,0,0);
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const I of PI.isl){x0=Math.min(x0,I.x-I.r*1.4);x1=Math.max(x1,I.x+I.r*1.4);y0=Math.min(y0,I.y-I.r*1.4);y1=Math.max(y1,I.y+I.r*1.4)}
   for(const b of boats)if(!b.sunk&&Math.hypot(b.x,b.y)<1300){x0=Math.min(x0,b.x-40);x1=Math.max(x1,b.x+40);y0=Math.min(y0,b.y-40);y1=Math.max(y1,b.y+40)}
-  const nar=W2<600,lh=nar?44:24,pad=20,sc=Math.min((W2-pad*2)/(x1-x0),(H2-pad*2-30-lh)/(y1-y0)),ox=W2/2-(x0+x1)/2*sc,oy=(H2+30-lh)/2-(y0+y1)/2*sc,X=x=>ox+x*sc,Y=y=>oy+y*sc;
+  const nar=W2<600,lh=44,pad=20,sc=Math.min((W2-pad*2)/(x1-x0),(H2-pad*2-30-lh)/(y1-y0)),ox=W2/2-(x0+x1)/2*sc,oy=(H2+30-lh)/2-(y0+y1)/2*sc,X=x=>ox+x*sc,Y=y=>oy+y*sc;
   // sea and grid
   const g=c.createRadialGradient(W2/2,H2/2,10,W2/2,H2/2,Math.max(W2,H2)*.7);g.addColorStop(0,'#2f6f86');g.addColorStop(1,'#163a4c');c.fillStyle=g;c.fillRect(0,0,W2,H2);
   c.strokeStyle='rgba(255,255,255,.06)';c.lineWidth=1;for(let v=-2000;v<=2000;v+=200){c.beginPath();c.moveTo(X(v),0);c.lineTo(X(v),H2);c.stroke();c.beginPath();c.moveTo(0,Y(v));c.lineTo(W2,Y(v));c.stroke()}
+  if(fogOn()){const fc=document.createElement('canvas');fc.width=fc.height=EXN;const fx2=fc.getContext('2d'),im=fx2.createImageData(EXN,EXN);for(let i=0;i<EXN*EXN;i++){im.data[i*4]=24;im.data[i*4+1]=36;im.data[i*4+2]=44;im.data[i*4+3]=PI.exp[i]?0:205}fx2.putImageData(im,0,0);
+    c.save();c.imageSmoothingEnabled=true;c.fillStyle='rgba(24,36,44,.8)';const ex0=X(EXO),ey0=Y(EXO),ew=EXN*EXC*sc;c.fillRect(0,0,W2,Math.max(0,ey0));c.fillRect(0,ey0+ew,W2,H2);c.fillRect(0,0,Math.max(0,ex0),H2);c.fillRect(ex0+ew,0,W2,H2);try{c.filter='blur('+Math.max(3,EXC*sc*.7).toFixed(1)+'px)'}catch(e){}c.drawImage(fc,ex0,ey0,ew,ew);c.filter='none';c.restore()}
   // islands: shoals, then the land in its true shape
   const shape=(I,k)=>{c.beginPath();for(let i=0;i<=48;i++){const a=i/48*6.2832,rr=islR(I,a)*k+(k>1?14:0);const x=X(I.x+Math.cos(a)*rr),y=Y(I.y+Math.sin(a)*rr);i?c.lineTo(x,y):c.moveTo(x,y)}c.closePath()};
-  for(const I of PI.isl){shape(I,1.25);c.fillStyle='rgba(120,210,210,.28)';c.fill()}
-  if(PI.reefs)for(const rf of PI.reefs){c.save();c.translate(X(rf.x),Y(rf.y));c.rotate(rf.ang);c.fillStyle=rf.type==='reef'?'rgba(255,120,90,.85)':'rgba(240,226,170,.8)';c.beginPath();c.ellipse(0,0,Math.max(2,rf.a*sc),Math.max(1.2,rf.b*sc),0,0,7);c.fill();c.restore()}
-  for(const I of PI.isl){shape(I,1);c.fillStyle='#d8c08a';c.fill();c.strokeStyle='#8a6a3a';c.lineWidth=1.2;c.stroke();shape(I,.62);c.fillStyle='rgba(90,130,60,.55)';c.fill()}
+  for(const I of PI.isl){if(!islSeen(I))continue;shape(I,1.25);c.fillStyle='rgba(120,210,210,.28)';c.fill()}
+  if(PI.reefs)for(const rf of PI.reefs){if(!seenAt(rf.x,rf.y))continue;c.save();c.translate(X(rf.x),Y(rf.y));c.rotate(rf.ang);c.fillStyle=rf.type==='reef'?'rgba(255,120,90,.85)':'rgba(240,226,170,.8)';c.beginPath();c.ellipse(0,0,Math.max(2,rf.a*sc),Math.max(1.2,rf.b*sc),0,0,7);c.fill();c.restore()}
+  for(const I of PI.isl){if(!islSeen(I)){c.beginPath();c.arc(X(I.x),Y(I.y),I.r*1.05*sc,0,7);c.fillStyle='rgba(216,192,138,.16)';c.fill();c.setLineDash([4,5]);c.strokeStyle='rgba(230,214,178,.55)';c.lineWidth=1.3;c.stroke();c.setLineDash([]);continue}shape(I,1);c.fillStyle='#d8c08a';c.fill();c.strokeStyle='#8a6a3a';c.lineWidth=1.2;c.stroke();shape(I,.62);c.fillStyle='rgba(90,130,60,.55)';c.fill()}
   // harbour walls
-  c.lineCap='round';for(const p of PI.ports||[]){c.strokeStyle='#efe6cf';c.lineWidth=Math.max(2,sc*7);for(const w of p.walls){c.beginPath();w.forEach((q,i)=>i?c.lineTo(X(q.x),Y(q.y)):c.moveTo(X(q.x),Y(q.y)));c.stroke()}}c.lineCap='butt';
+  c.lineCap='round';for(const p of PI.ports||[]){if(!islSeen(p.isl))continue;c.strokeStyle='#efe6cf';c.lineWidth=Math.max(2,sc*7);for(const w of p.walls){c.beginPath();w.forEach((q,i)=>i?c.lineTo(X(q.x),Y(q.y)):c.moveTo(X(q.x),Y(q.y)));c.stroke()}}c.lineCap='butt';
   // treasure
-  for(const t of PI.tre)if(!t.got){c.fillStyle=(LOOT[t.t]||LOOT.gold).c;c.beginPath();c.arc(X(t.x),Y(t.y),3.2,0,7);c.fill();c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=1;c.stroke()}
+  for(const t of PI.tre)if(!t.got&&seenAt(t.x,t.y)){c.fillStyle=(LOOT[t.t]||LOOT.gold).c;c.beginPath();c.arc(X(t.x),Y(t.y),3.2,0,7);c.fill();c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=1;c.stroke()}
   const tag=(x,y,txt,bg,fg)=>{c.font='700 12px "Barlow Semi Condensed",sans-serif';const w=c.measureText(txt).width+12;x=clamp(x,w/2+6,W2-w/2-6);c.fillStyle=bg;c.beginPath();c.roundRect(x-w/2,y,w,17,8);c.fill();c.fillStyle=fg;c.textAlign='center';c.fillText(txt,x,y+12.5)};
   for(const k of (SEA.ref===PI?SEA.kr:[]))if(k.seen){const x=X(k.lx),y=Y(k.ly);c.strokeStyle=k.hp>0?'#c25a9a':'rgba(220,200,220,.6)';c.lineWidth=2;c.lineCap='round';for(let j=0;j<6;j++){const a=j*1.047;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a)*12,y+Math.sin(a)*12,x+Math.cos(a+.6)*15,y+Math.sin(a+.6)*15);c.stroke()}c.fillStyle=k.hp>0?'#7a2a3a':'#6a6070';c.beginPath();c.arc(x,y,6,0,7);c.fill();c.lineCap='butt';tag(x,y+16,k.hp>0?'Kraken':'Kraken (slain)',k.hp>0?'rgba(90,20,50,.9)':'rgba(60,50,60,.8)','#f3d6ea')}
   // forts and harbours
-  for(const f of PI.forts){if(f.dead||f.port)continue;const x=X(f.x),y=Y(f.y);c.fillStyle=f.friend?'#111':'#c0262c';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.rect(x-5,y-5,10,10);c.fill();c.stroke()}
-  for(const p of PI.ports||[]){const hv=p.state==='haven',x=X(p.x),y=Y(p.y);c.fillStyle=hv?'#111':'#b8202a';c.strokeStyle=hv?'#ffd770':'#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.stroke();
+  for(const f of PI.forts){if(f.dead||f.port||(f.isl&&!islSeen(f.isl)))continue;const x=X(f.x),y=Y(f.y);c.fillStyle=f.friend?'#111':'#c0262c';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.rect(x-5,y-5,10,10);c.fill();c.stroke()}
+  for(const p of PI.ports||[]){if(p.state!=='haven'&&!islSeen(p.isl))continue;const hv=p.state==='haven',x=X(p.x),y=Y(p.y);c.fillStyle=hv?'#111':'#b8202a';c.strokeStyle=hv?'#ffd770':'#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.stroke();
     c.fillStyle=hv?'#ffd770':'#fff';c.font='700 12px sans-serif';c.textAlign='center';c.fillText(hv?'\u2693':'\u2694',x,y+4.5);tag(x,y+12,p.name+(hv?' \u00b7 haven':p.naval?' \u00b7 navy harbour':' \u00b7 navy'),hv?'rgba(14,12,10,.85)':'rgba(150,28,24,.9)',hv?'#ffd770':'#fff');
     if(p.naval)for(const f of p.forts)if(!f.dead){c.fillStyle='#c0262c';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.rect(X(f.x)-5,Y(f.y)-5,10,10);c.fill();c.stroke()}}
   // ships: navy red, your fleet gold, you white; heading triangles
-  for(const b of boats){if(b.sunk)continue;const x=X(b.x),y=Y(b.y),me=b===S,col=me?'#ffffff':b.fleet?'#ffcf3a':b.ally?'#5fe0d0':b.struck?'#b9b2a4':b.galleon?'#ffd24a':b.merchant?'#c8a070':b.rival?'#ff9a3a':'#ff5a4a',s2=me?9:b.type==='ship'||b.type==='ghost'?8:b.type==='sloop'?7:5.5;
+  for(const b of boats){if(b.sunk||!sighted(b))continue;const x=X(b.x),y=Y(b.y),me=b===S,col=me?'#ffffff':b.fleet?'#ffcf3a':b.ally?'#5fe0d0':b.struck?'#b9b2a4':b.galleon?'#ffd24a':b.merchant?'#c8a070':b.rival?'#ff9a3a':'#ff5a4a',s2=me?9:b.type==='ship'||b.type==='ghost'?8:b.type==='sloop'?7:5.5;
     c.save();c.translate(x,y);c.rotate(b.h);c.fillStyle=col;c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1.2;c.beginPath();c.moveTo(0,-s2*1.4);c.lineTo(s2*.7,s2);c.lineTo(-s2*.7,s2);c.closePath();c.fill();c.stroke();c.restore();
     if(me){c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(x,y,15,0,7);c.stroke()}
     if((b.navy&&!b.fleet&&(!b.merchant||b.galleon))||b.rival||b.ally){c.font='600 11px "Barlow Semi Condensed",sans-serif';c.textAlign='center';c.fillStyle='rgba(255,255,255,.9)';c.fillText(b.name.replace(/^HMS /,''),x,y-s2*1.6-3)}}
@@ -4203,7 +4203,7 @@ function chartDraw(){if(!SEAC.open)return;const cv=$('scC'),r=cv.getBoundingClie
     c.beginPath();c.moveTo(wx+ux*20,wy+uy*20);c.lineTo(wx+ux*10-uy*7,wy+uy*10+ux*7);c.lineTo(wx+ux*10+uy*7,wy+uy*10-ux*7);c.closePath();c.fill();c.font='600 11px sans-serif';c.textAlign='center';c.fillText('wind',wx,wy+36);
     c.fillStyle='#fff';c.font='700 12px sans-serif';c.fillText('N',wx,44)}
   {const m=200*sc,bx=W2-m-60,by=H2-lh-10;c.strokeStyle='#f3e6c8';c.lineWidth=2;c.beginPath();c.moveTo(bx,by);c.lineTo(bx+m,by);c.moveTo(bx,by-5);c.lineTo(bx,by+3);c.moveTo(bx+m,by-5);c.lineTo(bx+m,by+3);c.stroke();c.fillStyle='#f3e6c8';c.font='600 11px sans-serif';c.textAlign='left';c.fillText('200 m',bx+m+6,by+4)}
-  {const L=[['#ffffff','You'],['#ffcf3a','Your fleet'],['#ff5a4a','Navy'],['#c8a070','Merchants'],['#111','Haven'],['#c0262c','Navy fort'],['#ffcf3a','Treasure',1]],rows=nar?[L.slice(0,4),L.slice(4)]:[L];c.fillStyle='rgba(20,12,6,.7)';c.fillRect(0,H2-lh-2,W2,lh+2);
+  {const L=[['#ffffff','You'],['#ffcf3a','Your fleet'],['#ff5a4a','Navy'],['#c8a070','Merchants'],['#111','Haven'],['#c0262c','Navy fort'],['#ffcf3a','Loot',1],['#e01818','Buried treasure']],rows=nar?[L.slice(0,4),L.slice(4)]:[L.slice(0,4),L.slice(4)];c.fillStyle='rgba(20,12,6,.7)';c.fillRect(0,H2-lh-2,W2,lh+2);
     c.font='600 12px "Barlow Semi Condensed",sans-serif';c.textAlign='left';rows.forEach((row,ri)=>{const tw=row.reduce((a,[,t])=>a+c.measureText(t).width+30,0);let x=(W2-tw)/2;const y=H2-lh+14+ri*20;
       for(const[col,t,dot]of row){c.fillStyle=col;c.strokeStyle='rgba(0,0,0,.6)';c.beginPath();dot?c.arc(x+5,y-4,4,0,7):c.rect(x,y-9,9,9);c.fill();c.stroke();c.fillStyle='#f3e6c8';c.fillText(t,x+15,y);x+=c.measureText(t).width+30}})}
   chartMap(c,W2,H2,X,Y,sc)}
@@ -4211,11 +4211,11 @@ function chartDraw(){if(!SEAC.open)return;const cv=$('scC'),r=cv.getBoundingClie
 function compassMapBadge(c){if(!BS||mode!=='pirate')return;c.save();c.translate(102,102);c.fillStyle='rgba(30,18,8,.9)';c.strokeStyle='#d9a441';c.lineWidth=2;c.beginPath();c.arc(0,0,17,0,7);c.fill();c.stroke();
   c.fillStyle='#f3e6c8';c.beginPath();c.moveTo(-10,-7);c.lineTo(-3,-9);c.lineTo(3,-7);c.lineTo(10,-9);c.lineTo(10,7);c.lineTo(3,9);c.lineTo(-3,7);c.lineTo(-10,9);c.closePath();c.fill();
   c.strokeStyle='#7a5a2a';c.lineWidth=1.2;c.beginPath();c.moveTo(-3,-9);c.lineTo(-3,7);c.moveTo(3,-7);c.lineTo(3,9);c.stroke();c.fillStyle='#c0262c';c.beginPath();c.arc(6,-1,1.8,0,7);c.fill();
-  const m=PI&&PI.tmap;if(m&&!m.dug&&m.pieces){c.strokeStyle='#d01818';c.lineWidth=2.4;c.beginPath();c.moveTo(-8,-4);c.lineTo(-2,2);c.moveTo(-2,-4);c.lineTo(-8,2);c.stroke();if(m.pieces>=3){c.fillStyle='#ff3030';c.beginPath();c.arc(12,-12,4.5,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=1.2;c.stroke()}}c.restore()}
+  if(PI&&PI.bury&&PI.bury.some(b=>b.found&&!b.dug)){c.fillStyle='#ff3030';c.beginPath();c.arc(12,-12,4.5,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=1.2;c.stroke()}c.restore()}
 (function(){const d=document.createElement('div');d.id='seachart';d.hidden=true;d.setAttribute('role','dialog');d.setAttribute('aria-label','Sea chart');d.innerHTML='<canvas id="scC"></canvas>';document.querySelector('main').appendChild(d);
   const st=document.createElement('style');st.textContent='#seachart{position:absolute;inset:calc(8px + var(--st)) calc(8px + var(--sr)) calc(8px + var(--sb)) calc(8px + var(--sl));z-index:40;border-radius:14px;overflow:hidden;border:3px solid #d9a441;box-shadow:0 10px 30px rgba(0,0,0,.6);background:#163a4c}#seachart[hidden]{display:none}#seachart canvas{width:100%;height:100%;display:block}:root[data-game=broadside] #compass{cursor:pointer}';document.head.appendChild(st);
   d.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const r=$('scC').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,M0=SEAC.mapRect;
-    if(SEAC.big||(M0&&x>=M0.x&&x<=M0.x+M0.w&&y>=M0.y&&y<=M0.y+M0.h)){SEAC.big=!SEAC.big;chartDraw();return}chartClose()});
+chartClose()});
   $('compass').addEventListener('click',e=>{if(BS&&mode==='pirate'){e.stopPropagation();chartOpen()}});
   addEventListener('keydown',e=>{if(SEAC.open&&(e.key==='Escape'||e.key==='m'||e.key==='M'||e.key==='Tab')){e.preventDefault();e.stopPropagation();chartClose()}else if(BS&&mode==='pirate'&&started&&(e.key==='Tab')){e.preventDefault();chartOpen()}},true);
   addEventListener('resize',()=>{if(SEAC.open)chartDraw()});setInterval(()=>{if(SEAC.open&&MP.on)chartDraw()},500)})();
@@ -4459,62 +4459,54 @@ function merchAI(b,rd){const TT=TYPES[b.type],sk=b.skill||.6,wfP=b.wf,upA=(TT.up
   if(b.galleon&&thr&&td<190)for(const sd of[-1,1]){const k=sd<0?'cdP':'cdS';if(b[k]>Wd.t)continue;const fx=Math.sin(b.h),fy=-Math.cos(b.h),rx=Math.cos(b.h)*sd,ry=Math.sin(b.h)*sd,dx=thr.x-b.x,dy=thr.y-b.y,lat=dx*rx+dy*ry,al=dx*fx+dy*fy;
     if(lat>10&&Math.abs(al)<lat*.45+12){b[k]=Wd.t+38;fireSide(b,sd)}}
   return{rudder:clamp(err/(14*D),-1,1)*(.45+.3*sk)}}
-/* ===== Treasure maps: three torn pieces show an island and an X; anchor off it, row ashore and dig ===== */
-function mapNew(){const forts=new Set(PI.forts.filter(f=>!f.friend).map(f=>f.isl)),C0=PI.isl.filter(I=>!I.port&&!forts.has(I)&&I.r>=20);const L=C0.length?C0:PI.isl;
-  for(let k=0;k<40;k++){const I=L[Math.floor(Math.random()*L.length)],a=Math.random()*6.283,R0=islR(I,a),ax=I.x+Math.cos(a)*(R0+28),ay=I.y+Math.sin(a)*(R0+28);
-    if(inIsland(ax,ay,6)||seaDepth(ax,ay)<3||Math.hypot(ax,ay)>1050)continue;return{isl:I,a,x:I.x+Math.cos(a)*(R0-7),y:I.y+Math.sin(a)*(R0-7),ax,ay,pieces:0,dug:false}}
-  const I=L[0];return{isl:I,a:0,x:I.x+islR(I,0)-7,y:I.y,ax:I.x+islR(I,0)+28,ay:I.y,pieces:0,dug:false}}
-function mapPiece(src){if(!PI)return;if(!PI.tmap||PI.tmap.dug)PI.tmap=mapNew();const m=PI.tmap;if(m.pieces>=3){PI.gold+=150;toast(src+': another copy of a map you already have. Sold to a collector: +150 gold');return}
-  m.pieces++;SND.chime&&SND.chime();toast(src+': a torn treasure map! Piece '+m.pieces+' of 3'+(m.pieces<3?'. Find the rest: tap the compass to look at it':'. X marks the spot! Tap the compass to see where, then anchor off the island and dig (B)'))}
-function mapLandmark(m){let best=null,bd=1e9;for(const p of PI.ports||[]){const d=Math.hypot(p.x-m.x,p.y-m.y);if(d<bd){bd=d;best=p}}if(!best)return'';const a=Math.atan2(m.x-best.x,-(m.y-best.y))/D,P=['north','north-east','east','south-east','south','south-west','west','north-west'];
-  return P[Math.round(((a%360)+360)%360/45)%8]+' of '+best.name+', about '+Math.round(bd/10)*10+' m'}
-function digNear(){const m=PI&&PI.tmap;if(!m||m.pieces<3||m.dug||!S||S.sunk)return null;return Math.hypot(S.x-m.x,S.y-m.y)<80?m:null}
-function digTry(){const m=digNear();if(!m)return false;if(PI.dig)return true;if(S.u>3.5){toast('Heave to first: slow under 3 knots so the boat can be lowered');return true}PI.dig={t:0,m};toast('A boat is lowered and your crew row ashore with picks and shovels…');return true}
+/* ===== Buried treasure: some islands hide a chest. Sail close and your lookout spots the X; land and dig, as you would dock ===== */
+const BURY_N=3;
+function buryPick(avoidSeen){const forts=new Set(PI.forts.filter(f=>!f.friend).map(f=>f.isl)),used=new Set((PI.bury||[]).map(b=>b.isl));
+  let L=PI.isl.filter(I=>!I.port&&!forts.has(I)&&I.r>=18&&!used.has(I)&&(!avoidSeen||!I.seen));if(!L.length)L=PI.isl.filter(I=>!I.port&&!used.has(I));if(!L.length)return null;
+  for(let k=0;k<50;k++){const I=L[Math.floor(Math.random()*L.length)],a=Math.random()*6.283,R0=islR(I,a),ax=I.x+Math.cos(a)*(R0+28),ay=I.y+Math.sin(a)*(R0+28);
+    if(inIsland(ax,ay,6)||seaDepth(ax,ay)<3||Math.hypot(ax,ay)>1050)continue;return{isl:I,a,x:I.x+Math.cos(a)*(R0-7),y:I.y+Math.sin(a)*(R0-7),ax,ay,found:false,dug:false}}return null}
+function buryTick(rd){if(!PI||!S||PI.tut||ROPES)return;exploreTick(rd);
+  if(!PI.bury){PI.bury=[];for(let i=0;i<BURY_N;i++){const b=buryPick();if(b)PI.bury.push(b)}PI.buryT=Wd.t+300}
+  for(const b of PI.bury){if(b.found||b.dug)continue;if([S,...fleetOf()].some(o=>!o.sunk&&Math.hypot(o.x-b.x,o.y-b.y)<(o===S?240:180))){b.found=true;SND.chime&&SND.chime();toast('Your lookout spots an X cut into a rock on that island: buried treasure! Land there to dig (B). It is on your chart')}}
+  if(PI.bury.every(b=>b.dug)&&Wd.t>PI.buryT){const b=buryPick(true);if(b){PI.bury.push(b);toast('They say another chest lies buried somewhere in these islands… explore to find it')}PI.buryT=Wd.t+300}
+  digTick(rd)}
+function digNear(){if(!PI||!PI.bury||!S||S.sunk)return null;for(const b of PI.bury)if(b.found&&!b.dug&&Math.hypot(S.x-b.x,S.y-b.y)<80)return b;return null}
+function digTry(){const m=digNear();if(!m)return false;if(PI.dig)return true;if(S.u>3.5){toast('Heave to first: slow under 3 knots so the boat can be lowered');return true}PI.dig={t:0,m};toast('You land on the beach and your crew start digging by the X…');return true}
 function digTick(rd){const D0=PI.dig;if(!D0)return;const m=D0.m;if(S.sunk||Math.hypot(S.x-m.x,S.y-m.y)>130){PI.dig=null;toast('You sailed off and left the diggers ashore! They row back empty-handed');return}
   D0.t+=rd;if(Math.random()<rd*6)flashes.push({x:m.x+(Math.random()-.5)*3,y:m.y+(Math.random()-.5)*3,z:1.5,a:0,l:.05});
-  if(D0.t>=6){PI.dig=null;m.dug=true;(PI.dugs=PI.dugs||[]).push({x:m.x,y:m.y});PI.mapsDone=(PI.mapsDone||0)+1;const g=Math.round(900+Math.random()*900);PI.gold+=g+250;SND.coin();SND.cheer&&SND.cheer();shake=.3;
+  if(D0.t>=6){PI.dig=null;m.dug=true;PI.mapsDone=(PI.mapsDone||0)+1;const g=Math.round(900+Math.random()*900);PI.gold+=g+250;SND.coin();SND.cheer&&SND.cheer();shake=.3;PI.buryT=Math.max(PI.buryT||0,Wd.t+180);
     toast('Treasure! Six feet down the spades strike an iron-bound chest: '+g+' gold and a casket of jewels (+250)');if(MP.on&&MP.band)mpEv({k:'news',msg:(NET.me().name||'A pirate')+' dug up a buried treasure!'})}}
-function treasure2D(sx,sy,rt){const m=PI&&PI.tmap;if(!m||m.pieces<3||m.dug)return;const X=sx(m.x),Y=sy(m.y),r=Math.max(6,PX*2.2);cx.save();cx.strokeStyle='#d0202a';cx.lineWidth=Math.max(3,PX*.9);cx.lineCap='round';
-  cx.beginPath();cx.moveTo(X-r,Y-r);cx.lineTo(X+r,Y+r);cx.moveTo(X+r,Y-r);cx.lineTo(X-r,Y+r);cx.stroke();if(PI.dig){cx.fillStyle='#fff';cx.font='700 12px sans-serif';cx.textAlign='center';cx.fillText('Digging… '+Math.round(PI.dig.t/6*100)+'%',X,Y-r-6)}cx.restore()}
-function treasure3(rt){const t3=T3;if(!t3.pirG)return;const m=PI&&PI.tmap,on=!!m&&m.pieces>=3&&!m.dug;
-  if(!t3.xMark||t3.xMark.parent!==t3.pirG){const g=new THREE.Group(),post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,4.2,8),M('#6b4a2a',{roughness:.9}));post.position.y=2.1;g.add(post);
-    const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.1),new THREE.MeshStandardMaterial({color:'#c0202a',side:THREE.DoubleSide,roughness:.8}));fl.position.set(.9,3.6,0);g.add(fl);g.userData.fl=fl;
-    for(const s of[-1,1]){const x=new THREE.Mesh(new THREE.BoxGeometry(3.2,.12,.5),M('#c0202a'));x.rotation.y=s*.785;x.position.y=.06;g.add(x)}t3.xMark=g;t3.pirG.add(g)}
-  t3.xMark.visible=on;if(on){t3.xMark.position.set(m.x,Math.max(.5,islH(m.isl,m.x,m.y)),m.y);t3.xMark.userData.fl.rotation.y=Math.sin(rt*2)*.3}}
-// the treasure map on the sea chart: each piece narrows the search, and the whole map marks the spot
-function mapArea(m){if(m.cx===undefined){const a=Math.random()*6.283,r=Math.random()*90;m.cx=m.x+Math.cos(a)*r;m.cy=m.y+Math.sin(a)*r;const b=Math.random()*6.283,r2=Math.random()*35;m.cx2=m.isl.x+Math.cos(b)*r2;m.cy2=m.isl.y+Math.sin(b)*r2}return m}
-function chartMap(c,W2,H2,X,Y,sc){const m=PI&&PI.tmap;SEAC.mapRect=null;
-  // islands where you have already dug: a crossed-out X, a record of your finds
-  for(const d of PI.dugs||[]){const x=X(d.x),y=Y(d.y);c.strokeStyle='rgba(255,215,112,.8)';c.lineWidth=2;c.beginPath();c.moveTo(x-5,y-5);c.lineTo(x+5,y+5);c.moveTo(x+5,y-5);c.lineTo(x-5,y+5);c.stroke();c.beginPath();c.arc(x,y,8,0,7);c.stroke()}
-  if(!m||m.dug||!m.pieces)return;mapArea(m);const t=performance.now()/1000;c.save();
-  if(m.pieces===1){const x=X(m.cx),y=Y(m.cy),r=Math.max(40,(m.isl.r+110)*sc);c.setLineDash([8,6]);c.strokeStyle='rgba(255,90,70,.85)';c.lineWidth=2.5;c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.setLineDash([]);
-    c.fillStyle='rgba(255,90,70,.10)';c.fill();c.font='700 12px "Barlow Semi Condensed",sans-serif';c.textAlign='center';c.fillStyle='#ffd0c8';c.fillText('Treasure somewhere here?',x,y-r-6)}
-  else if(m.pieces===2){const x=X(m.cx2),y=Y(m.cy2),r=Math.max(26,(m.isl.r*1.5+30)*sc);c.setLineDash([6,5]);c.strokeStyle='rgba(255,70,60,.95)';c.lineWidth=2.5;c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.setLineDash([]);
-    c.font='700 12px "Barlow Semi Condensed",sans-serif';c.textAlign='center';c.fillStyle='#ffd0c8';c.fillText('The treasure island?',x,y-r-6)}
-  else{const I=m.isl;c.beginPath();for(let i=0;i<=48;i++){const a=i/48*6.283,r=(islR(I,a)+6)*sc,px=X(I.x)+Math.cos(a)*r,py=Y(I.y)+Math.sin(a)*r;i?c.lineTo(px,py):c.moveTo(px,py)}c.closePath();c.setLineDash([5,4]);c.strokeStyle='#ff4030';c.lineWidth=2;c.stroke();c.setLineDash([]);
-    const x=X(m.x),y=Y(m.y),k=8+Math.sin(t*4)*1.5;c.strokeStyle='#fff';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(x-k,y-k);c.lineTo(x+k,y+k);c.moveTo(x+k,y-k);c.lineTo(x-k,y+k);c.stroke();c.strokeStyle='#e01818';c.lineWidth=3.5;c.stroke();c.lineCap='butt';
-    c.font='700 12px "Barlow Semi Condensed",sans-serif';const tx='X marks the spot',w=c.measureText(tx).width+12,lx=clamp(x,w/2+6,W2-w/2-6);c.fillStyle='rgba(120,10,10,.9)';c.beginPath();c.roundRect(lx-w/2,y+12,w,17,8);c.fill();c.fillStyle='#fff';c.textAlign='center';c.fillText(tx,lx,y+24.5)}
-  c.restore();
-  // the torn map itself: small in the corner, or large when tapped
-  const big=!!SEAC.big,w=big?Math.min(W2-40,(H2-120)/.78,520):Math.min(150,W2*.36),h=w*.78,x0=big?(W2-w)/2:12,y0=big?Math.max(60,(H2-h)/2):H2-h-(W2<600?60:40);
-  if(big){c.fillStyle='rgba(8,20,28,.82)';c.fillRect(0,30,W2,H2-30)}
-  c.save();c.fillStyle='#e9dcb8';const strip=w/3;c.beginPath();
-  for(let i=0;i<m.pieces;i++){const xa=x0+i*strip,xb=xa+strip;c.moveTo(xa,y0);c.lineTo(xb,y0);for(let k=0;k<=8;k++)c.lineTo(xb+(m.pieces<3&&i===m.pieces-1?(k%2?4:-3):0),y0+k*h/8);c.lineTo(xa,y0+h);c.closePath()}c.save();c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=8;c.fill();c.restore();c.clip();
-  const I=m.isl,kk=h*.42/(I.r*1.3),cx0=x0+w/2,cy0=y0+h*.55;
-  // neighbouring islands, the island itself, its palms, a compass rose, and the X
-  for(const J of PI.isl){if(J===I)continue;const dx=(J.x-I.x)*kk,dy=(J.y-I.y)*kk;if(Math.abs(dx)>w*.7||Math.abs(dy)>h*.7)continue;c.beginPath();for(let i=0;i<=32;i++){const a=i/32*6.283,r=islR(J,a)*kk,px=cx0+dx+Math.cos(a)*r,py=cy0+dy+Math.sin(a)*r;i?c.lineTo(px,py):c.moveTo(px,py)}c.fillStyle='rgba(160,130,80,.5)';c.fill()}
-  c.beginPath();for(let i=0;i<=48;i++){const a=i/48*6.283,r=islR(I,a)*kk,px=cx0+Math.cos(a)*r,py=cy0+Math.sin(a)*r;i?c.lineTo(px,py):c.moveTo(px,py)}c.closePath();c.fillStyle='#cdb27a';c.fill();c.strokeStyle='#5a3d1e';c.lineWidth=big?2.5:1.5;c.stroke();
-  c.fillStyle='#4a6a30';for(let i=0;i<4;i++){const a=I.seed+i*1.7,px=cx0+Math.cos(a)*I.r*kk*.45,py=cy0+Math.sin(a)*I.r*kk*.45;c.beginPath();c.arc(px,py,big?5:3,0,7);c.fill()}
-  {const rx=x0+w-(big?34:18),ry=y0+(big?36:18),rr=big?22:11;c.strokeStyle='#6b4a2a';c.lineWidth=1.2;c.beginPath();c.arc(rx,ry,rr,0,7);c.stroke();c.fillStyle='#6b4a2a';c.beginPath();c.moveTo(rx,ry-rr);c.lineTo(rx+rr*.25,ry);c.lineTo(rx-rr*.25,ry);c.closePath();c.fill();c.font=(big?'700 14px':'700 9px')+' Georgia,serif';c.textAlign='center';c.fillText('N',rx,ry-rr-3)}
-  if(m.pieces>=3){const px=cx0+(m.x-I.x)*kk,py=cy0+(m.y-I.y)*kk,q=big?10:6;c.strokeStyle='#b0101a';c.lineWidth=big?4:3;c.beginPath();c.moveTo(px-q,py-q);c.lineTo(px+q,py+q);c.moveTo(px+q,py-q);c.lineTo(px-q,py+q);c.stroke()}
-  c.restore();if(big){c.fillStyle='#f3e6c8';c.font='italic 600 '+Math.max(14,Math.round(w/28))+'px "IM Fell English",Georgia,serif';c.textAlign='center';c.fillText(m.pieces>=2?'X lies '+mapLandmark(m):'…the rest of the map is missing…',x0+w/2,y0+h+24)}c.strokeStyle='#6b4a2a';c.lineWidth=2;for(let i=0;i<m.pieces;i++)c.strokeRect(x0+i*strip,y0,strip,h);
-  c.fillStyle='#ffd770';c.font='700 12px "Barlow Semi Condensed",sans-serif';c.textAlign='left';c.fillText('Treasure map · '+m.pieces+' of 3 pieces',x0,y0-(big?22:20));
-  c.fillStyle='#f3e6c8';c.font='600 11px "Barlow Semi Condensed",sans-serif';c.fillText(big?'Tap to close the map':m.pieces>=2?'X lies '+mapLandmark(m)+' · tap the map':'Find more pieces · tap the map to look',x0,y0-6);
-  SEAC.mapRect={x:x0,y:y0-26,w:Math.max(w,180),h:h+26}}
-// the tavern at a haven: map pieces and the gossip of the sea
-function tavernDraw(L,btn,k){const m=PI.tmap,need=!m||m.dug||m.pieces<3,c=Math.round(250*k);
-  L.insertAdjacentHTML('beforeend','<p>An old salt in the corner says he knows where a captain buried his gold. For a price.</p>');
-  btn(`<b>Buy a torn map piece · ${c} gold</b><span>${!need?'You already have the whole map: go and dig':m&&!m.dug?'You have '+m.pieces+' of 3 pieces':'The first piece of a new map'}</span>`,!need||purse()<c,()=>{if(!spend(c))return;mapPiece('From the old salt');portDraw()});
+/* --- exploring: the chart is blank until your ships have sailed there --- */
+const EXN=64,EXC=40,EXO=-1280;
+function exploreAt(x,y,r){const a=PI.exp,i0=Math.floor((x-r-EXO)/EXC),i1=Math.floor((x+r-EXO)/EXC),j0=Math.floor((y-r-EXO)/EXC),j1=Math.floor((y+r-EXO)/EXC);
+  for(let j=Math.max(0,j0);j<=Math.min(EXN-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(EXN-1,i1);i++){const cx0=EXO+(i+.5)*EXC,cy0=EXO+(j+.5)*EXC;if(Math.hypot(cx0-x,cy0-y)<r)a[j*EXN+i]=1}}
+function exploreTick(rd){PI.expT=(PI.expT||0)-rd;if(PI.exp&&PI.expT>0)return;PI.expT=.5;if(!PI.exp){PI.exp=new Uint8Array(EXN*EXN);for(const p of havens()){exploreAt(p.x,p.y,320);p.isl.seen=true}}
+  const fl=fleetOf().filter(f=>!f.sunk);exploreAt(S.x,S.y,330);for(const f of fl)exploreAt(f.x,f.y,220);
+  for(const I of PI.isl)if(!I.seen&&(Math.hypot(S.x-I.x,S.y-I.y)<I.r+330||fl.some(f=>Math.hypot(f.x-I.x,f.y-I.y)<I.r+220)))I.seen=true}
+const fogOn=()=>!!(PI&&PI.exp&&!PI.tut&&!ROPES);
+function seenAt(x,y){if(!fogOn())return true;const i=Math.floor((x-EXO)/EXC),j=Math.floor((y-EXO)/EXC);if(i<0||j<0||i>=EXN||j>=EXN)return false;return PI.exp[j*EXN+i]>0}
+const islSeen=I=>!fogOn()||!!I.seen;
+function sighted(b){return !fogOn()||b===S||b.fleet||b.ally||[S,...fleetOf()].some(o=>!o.sunk&&Math.hypot(o.x-b.x,o.y-b.y)<650)}
+function treasure2D(sx,sy,rt){if(!PI||!PI.bury)return;for(const m of PI.bury){if(!m.found||m.dug)continue;const X=sx(m.x),Y=sy(m.y),r=Math.max(6,PX*2.2);cx.save();cx.strokeStyle='#d0202a';cx.lineWidth=Math.max(3,PX*.9);cx.lineCap='round';
+  cx.beginPath();cx.moveTo(X-r,Y-r);cx.lineTo(X+r,Y+r);cx.moveTo(X+r,Y-r);cx.lineTo(X-r,Y+r);cx.stroke();if(PI.dig&&PI.dig.m===m){cx.fillStyle='#fff';cx.font='700 12px sans-serif';cx.textAlign='center';cx.fillText('Digging… '+Math.round(PI.dig.t/6*100)+'%',X,Y-r-6)}cx.restore()}}
+function treasure3(rt){const t3=T3;if(!t3.pirG||!PI||!PI.bury)return;
+  for(const m of PI.bury){const on=m.found&&!m.dug;if(!m.o3||m.o3.parent!==t3.pirG){if(!on)continue;const g=new THREE.Group(),post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,4.2,8),M('#6b4a2a',{roughness:.9}));post.position.y=2.1;g.add(post);
+      const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.1),new THREE.MeshStandardMaterial({color:'#c0202a',side:THREE.DoubleSide,roughness:.8}));fl.position.set(.9,3.6,0);g.add(fl);g.userData.fl=fl;
+      for(const s2 of[-1,1]){const x=new THREE.Mesh(new THREE.BoxGeometry(3.2,.12,.5),M('#c0202a'));x.rotation.y=s2*.785;x.position.y=.06;g.add(x)}m.o3=g;t3.pirG.add(g)}
+    m.o3.visible=on;if(on){m.o3.position.set(m.x,Math.max(.5,islH(m.isl,m.x,m.y)),m.y);m.o3.userData.fl.rotation.y=Math.sin(rt*2)*.3}}}
+// buried treasure on the sea chart: a red X where your lookout found one, a gold ring where you have dug
+function chartMap(c,W2,H2,X,Y,sc){if(!PI||!PI.bury)return;const t=performance.now()/1000;c.save();
+  for(const m of PI.bury){if(!m.found)continue;const x=X(m.x),y=Y(m.y);
+    if(m.dug){c.strokeStyle='rgba(255,215,112,.8)';c.lineWidth=2;c.beginPath();c.moveTo(x-5,y-5);c.lineTo(x+5,y+5);c.moveTo(x+5,y-5);c.lineTo(x-5,y+5);c.stroke();c.beginPath();c.arc(x,y,8,0,7);c.stroke();continue}
+    const k=8+Math.sin(t*4)*1.5;c.strokeStyle='#fff';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(x-k,y-k);c.lineTo(x+k,y+k);c.moveTo(x+k,y-k);c.lineTo(x-k,y+k);c.stroke();c.strokeStyle='#e01818';c.lineWidth=3.5;c.stroke();c.lineCap='butt';
+    c.font='700 12px "Barlow Semi Condensed",sans-serif';const tx='Buried treasure',w=c.measureText(tx).width+12,lx=clamp(x,w/2+6,W2-w/2-6);c.fillStyle='rgba(120,10,10,.9)';c.beginPath();c.roundRect(lx-w/2,y+12,w,17,8);c.fill();c.fillStyle='#fff';c.textAlign='center';c.fillText(tx,lx,y+24.5)}
+  c.restore()}
+function buryMini(c,ox,oy,sc){if(!PI||!PI.bury)return;c.strokeStyle='#ff3030';c.lineWidth=1.8;for(const m of PI.bury){if(!m.found||m.dug)continue;const x=ox+m.x*sc,y=oy+m.y*sc;c.beginPath();c.moveTo(x-3,y-3);c.lineTo(x+3,y+3);c.moveTo(x+3,y-3);c.lineTo(x-3,y+3);c.stroke()}}
+// the tavern at a haven: rumours of buried gold and the gossip of the sea
+function tavernDraw(L,btn,k){const c=Math.round(200*k),open=(PI.bury||[]).filter(b=>b.found&&!b.dug).length;
+  L.insertAdjacentHTML('beforeend','<p>An old salt in the corner says he knows an island where a captain buried his gold. For a price, he will tell you which.</p>');
+  btn(`<b>Buy his rumour · ${c} gold</b><span>${open?'You already know of '+open+' buried chest'+(open>1?'s':'')+': go and dig':'He marks the island on your chart'}</span>`,open>0||purse()<c,()=>{if(!spend(c))return;if(!PI.bury)PI.bury=[];let b=PI.bury.find(q=>!q.found&&!q.dug)||buryPick(true);if(!b){toast('The old salt shrugs: every chest here has been found');return}
+    if(!PI.bury.includes(b))PI.bury.push(b);b.found=true;b.isl.seen=true;if(PI.exp)exploreAt(b.isl.x,b.isl.y,b.isl.r+60);toast('The old salt sketches the island and marks an X: it is on your chart');portDraw()});
   const tr=boats.filter(b=>b.merchant&&!b.sunk&&!b.struck),g=tr.find(b=>b.galleon);
   L.insertAdjacentHTML('beforeend',`<h3>Gossip</h3><p class="note">${g?'They say the '+esc(g.name)+' is crossing the islands to the '+compassDir(g)+' right now, heavy with silver.':'No word of the treasure fleet yet. She sails when the season turns.'} ${tr.length?tr.length+' merchant'+(tr.length>1?'s are':' is')+' at sea.':''}</p>`)}
 /* ===== Difficulty: Easy, Normal and Hard scale the damage your own ship takes from every source ===== */
@@ -4879,7 +4871,7 @@ function port2D(cx,sx,sy){if(!PI||!PI.ports)return;
     if(p.state==='haven'){cx.strokeStyle='rgba(255,215,112,.35)';cx.setLineDash([6,6]);cx.lineWidth=1.5;cx.beginPath();cx.arc(sx(p.x),sy(p.y),p.R*PX,0,7);cx.stroke();cx.setLineDash([])}
     const X=sx(p.fx),Y=sy(p.fy);cx.strokeStyle='#3a2c1e';cx.lineWidth=2;cx.beginPath();cx.moveTo(X,Y);cx.lineTo(X,Y-PX*12);cx.stroke();
     cx.fillStyle=p.state==='haven'?'#111':'#b8202a';cx.fillRect(X,Y-PX*12,PX*8,PX*5);if(p.state==='haven'){cx.fillStyle='#f2efe6';cx.beginPath();cx.arc(X+PX*4,Y-PX*9.8,PX*1.2,0,7);cx.fill()}else{cx.fillStyle='#f1c232';cx.fillRect(X,Y-PX*10.3,PX*8,PX*1.6)}}}
-function portChart(c,ox,oy,sc){if(!PI||!PI.ports)return;for(const p of PI.ports){const X=ox+p.x*sc,Y=oy+p.y*sc,hv=p.state==='haven';
+function portChart(c,ox,oy,sc){if(!PI||!PI.ports)return;for(const p of PI.ports){if(p.state!=='haven'&&!islSeen(p.isl))continue;const X=ox+p.x*sc,Y=oy+p.y*sc,hv=p.state==='haven';
     c.strokeStyle='rgba(235,228,210,.95)';c.lineWidth=1.6;for(const w of p.walls){c.beginPath();w.forEach((q,i)=>i?c.lineTo(ox+q.x*sc,oy+q.y*sc):c.moveTo(ox+q.x*sc,oy+q.y*sc));c.stroke()}
     c.fillStyle=hv?'#111':'#b8202a';c.strokeStyle=hv?'#ffd770':'#fff';c.lineWidth=1.2;c.beginPath();c.arc(X,Y,5,0,7);c.fill();c.stroke();
     c.fillStyle=hv?'#ffd770':'#fff';c.font='700 8px sans-serif';c.textAlign='center';c.fillText(hv?'\u2693':'\u2694',X,Y+3)}}
