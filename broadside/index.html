@@ -9595,11 +9595,7 @@ function monsoonTick(rd){const ts=C.timeScale||1;if(!NW.mon)NW.mon={t:Wd.t+(330+
   if(m.st==='warn'&&Wd.t>m.t){m.st='turn';m.t0=Wd.t;if(NW.dir0===undefined)NW.dir0=C.windDir;m.d0=C.windDir;
     Wd.cells.push({type:'squall',x:S.x,y:S.y,vx:0,vy:0,r:1600,s:.45,d:0,age:0,life:150*ts,e:0,id:Math.random(),warned:true});toast('The monsoon breaks! Rain sweeps in and the wind is going round')}
   if(m.st==='turn'){const k=clamp((Wd.t-m.t0)/(60*ts),0,1),e=k*k*(3-2*k);C.windDir=((m.d0+180*e)%360+360)%360;if(k>=1){m.st='wait';m.t=Wd.t+(600+Math.random()*300)*ts;toast('The monsoon has set in from the other quarter: the wind now blows from where it was going')}}}
-// beyond the charts there is only open ocean: past 1.25 km from the islands a current sets every ship back, and 1.6 km is as far as anyone sails
-function edgeTick(dt){const ts=C.timeScale||1;for(const b of[S,...fleetOf()]){if(!b||b.sunk||b.docked)continue;const R=Math.hypot(b.x,b.y);if(R<1250)continue;const k=Math.min(1,(R-1250)/300),v=(1+3*k)*dt*ts;
-    b.x-=b.x/R*v;b.y-=b.y/R*v;if(R>1600){b.x*=1600/R;b.y*=1600/R}
-    if(b===S&&Wd.t>(NW.edgeT||0)){NW.edgeT=Wd.t+45*ts;toast('Beyond the charts there is only open ocean: a strong current sets her back toward the islands. Open the chart for a course home')}}}
-{const t0=regTick;regTick=function(rd,dt){t0(rd,dt);if((!PI)||mode!=='pirate'||PI.tut)return;if(S&&!S.sunk&&!MP.on)edgeTick(dt);if(NW.ref!==PI)nwInit();if(!S||S.sunk)return;if(ENV_ACT==='japan')whirlTick(rd,dt);else if(ENV_ACT==='india')monsoonTick(rd)}}
+{const t0=regTick;regTick=function(rd,dt){t0(rd,dt);if((!PI)||mode!=='pirate'||PI.tut)return;if(NW.ref!==PI)nwInit();if(!S||S.sunk)return;if(ENV_ACT==='japan')whirlTick(rd,dt);else if(ENV_ACT==='india')monsoonTick(rd)}}
 // the whirlpools on the water: a turning disc of foam streaks round a dark eye
 function whirlTex(){return NW.tex||(NW.tex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=128;
   const rg=g.createRadialGradient(R,R,4,R,R,R);rg.addColorStop(0,'rgba(8,28,36,.85)');rg.addColorStop(.25,'rgba(20,60,70,.45)');rg.addColorStop(.7,'rgba(40,90,100,.12)');rg.addColorStop(1,'rgba(40,90,100,0)');g.fillStyle=rg;g.fillRect(0,0,256,256);
