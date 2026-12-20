@@ -1488,8 +1488,8 @@ function hud(){lessonHud();
   {const pb=mode==='pirate'&&WAR[S.type]&&!!PI,bb=$('boardBtn'),tb=$('tBoard'),fb=$('fleetBtn'),tf=$('tFleet'),nf=pb?fleetOf().length:0;bb.style.display=tb.style.display=pb?'':'none';fb.style.display=tf.style.display=nf?'':'none';{const cb=$('cmdBtn'),tc=$('tCmd'),nx=nf?nextCmd():null;cb.style.display=tc.style.display=nx?'':'none';if(nx)cb.textContent='Take command of '+nx.name+' (N)'}
    if(pb){const B=PI.board,t=B?null:boardTarget(),ok=!!t&&relKn(t,S)<=5,cd=PI.boardCd-Wd.t;bb.classList.toggle('on',!!B||ok);tb.classList.toggle('on',!!B||ok);
      const gk=!B&&digNear(),dk=!B&&!gk&&PORTUI.near,rk=!B&&!dk&&!gk&&PORTUI.raid;if(dk||rk||gk){const ok=S.u<6.5;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
-     const ag=!B&&agroundS(),hl=!B&&!ag&&!t&&!dk&&!rk&&!gk&&hailNear();if(hl){bb.classList.add('on');tb.classList.add('on')}if(ag){bb.classList.add('on');tb.classList.add('on')}bb.textContent=ag?(S.kedge?'Kedging her off…':'Float her off (B)'):B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':gk?(PI.dig?'Digging… '+Math.round(PI.dig.t/6*100)+'%':'Land and dig for treasure (B)'):hl?'Hail the '+hl.nm+' (B)':cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
-     tb.innerHTML=ag?(S.kedge?'Kedging…':'Float<br>off'):B?'Melee':dk?'Dock':rk?'Raid':gk?'Dig':hl?'Hail':'Board';
+     const cn=!B&&careenNear();if(cn){bb.classList.add('on');tb.classList.add('on')}const ag=!B&&!cn&&agroundS(),hl=!B&&!ag&&!t&&!dk&&!rk&&!gk&&hailNear();if(hl){bb.classList.add('on');tb.classList.add('on')}if(ag){bb.classList.add('on');tb.classList.add('on')}bb.textContent=ag?(S.kedge?'Kedging her off…':'Float her off (B)'):cn?'Careen the fleet here (B)':S.careen?'Careening…':B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':gk?(PI.dig?'Digging… '+Math.round(PI.dig.t/6*100)+'%':'Land and dig for treasure (B)'):hl?'Hail the '+hl.nm+' (B)':cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
+     tb.innerHTML=ag?(S.kedge?'Kedging…':'Float<br>off'):cn?'Careen':S.careen?'Hove<br>down':B?'Melee':dk?'Dock':rk?'Raid':gk?'Dig':hl?'Hail':'Board';
      if(nf){fb.textContent='Fleet of '+nf+': '+(PI.order==='attack'?'engage at will':'follow me')+' (F)';tf.innerHTML=(BS?'Fleet:<br>':'Fleet<br>')+(PI.order==='attack'?(BS?'attack!':'attack'):'follow');tf.classList.toggle('on',PI.order==='attack')}}}
   if(WAR[S.type]){const rp=(S.cdP||0)-Wd.t,rs=(S.cdS||0)-Wd.t,sec=r=>Math.ceil(r/C.timeScale)+' s';
     kb.classList.toggle('on',rp<=0);tk.classList.toggle('on',rp<=0);sb.classList.toggle('on',rs<=0);ts.classList.toggle('on',rs<=0);
@@ -2718,11 +2718,11 @@ function islK(I){if(I.k)return I.k;const f=k=>{const s=Math.sin(I.seed*k)*43758.
   K.cliff=I.r>38&&f(4.4)<.8;K.ca=f(5.9)*6.2832;K.cw=.45+.5*f(6.1);K.ch=6+Math.min(16,I.r*.12)*(.6+.6*f(7.3));
   for(const t of forts)if(Math.abs(wrapA(t.a-K.ca))<K.cw+.5)K.ca=wrapA(t.a+Math.PI);
   if(I.port&&Math.abs(wrapA(I.port.a-K.ca))<K.cw+.7)K.ca=wrapA(I.port.a+Math.PI);
-  K.vil=!!I.port||I.r>42&&f(8.9)<.85;if(K.vil){let a=wrapA(K.ca+Math.PI+(f(9.7)-.5)*1.2);for(const t of forts)if(Math.abs(wrapA(t.a-a))<.9)a=wrapA(a+1.6);if(I.port)a=I.port.a;K.va=a;const R0=islR(I,a);K.vx=I.x+Math.cos(a)*R0*.8;K.vz=I.y+Math.sin(a)*R0*.8}
+  K.vil=!!I.port||I.r>42&&f(8.9)<.85;if(K.vil){let a=wrapA(K.ca+Math.PI+(f(9.7)-.5)*1.2);for(const t of forts)if(Math.abs(wrapA(t.a-a))<.9)a=wrapA(a+1.6);if(I.port)a=I.port.a;K.va=a;const R0=islR(I,a);const vr=I.main?R0-40:R0*.8;K.vx=I.x+Math.cos(a)*vr;K.vz=I.y+Math.sin(a)*vr}
   K.kn=[];if(I.r>45){const nk=1+Math.floor(f(11.3)*(I.r>85?4:3));for(let i=0;i<nk;i++){const a=f(12.1+i*3.7)*6.2832,d=.15+.35*f(13.9+i*2.3),R0=islR(I,a),x=I.x+Math.cos(a)*R0*d,z=I.y+Math.sin(a)*R0*d;
     if(forts.some(t=>Math.hypot(x-t.x,z-t.y)<38)||(K.vil&&Math.hypot(x-K.vx,z-K.vz)<36))continue;K.kn.push({x,z,r:9+I.r*.11*(.6+.8*f(14.7+i)),h:12+Math.min(30,I.r*.25)*(.5+.8*f(15.3+i))})}}
   return I.k=K}
-function islH(I,x,z){const K=islK(I),dx=x-I.x,dz=z-I.y,th=Math.atan2(dz,dx),f=Math.hypot(dx,dz)/islR(I,th),n=vfbm(x*.017+K.o,z*.017-K.o,4),n2=vfbm(x*.07,z*.07,3);
+function islH(I,x,z){if(I.main)return mainH(I,x,z);const K=islK(I),dx=x-I.x,dz=z-I.y,th=Math.atan2(dz,dx),f=Math.hypot(dx,dz)/islR(I,th),n=vfbm(x*.017+K.o,z*.017-K.o,4),n2=vfbm(x*.07,z*.07,3);
   let h;if(f>=1)h=-.3-(f-1)*Math.min(30,I.r*.3);else if(f>K.bf)h=-.3+1.75*Math.pow((1-f)/(1-K.bf),.85);
   else{const g=clamp((K.bf-f)/(K.bf-.12),0,1);h=1.45+K.peak*Math.pow(g,1.3)*(.5+.95*n)*(1+.35*Math.cos(th-K.pa))+g*2.5*n2+g*K.peak*.2*(1-Math.abs(2*vfbm(x*.035-K.o,z*.035+K.o,3)-1))}
   for(const q of K.kn){const d=Math.hypot(x-q.x,z-q.z)/q.r;if(d<1.2){const b=clamp(1.15-d,0,1),hk=1.45+q.h*Math.pow(sstep(0,.5,b),1.5)*(.8+.4*n2);if(hk>h)h=hk}}
@@ -2788,13 +2788,13 @@ function islScenery(g){const G=islGeos(),pal=[],bus=[],rks=[],trs=[],parts=[],rn
   const slopeAt=(I,x,z)=>{const e=1.5;return Math.hypot(islH(I,x+e,z)-islH(I,x-e,z),islH(I,x,z+e)-islH(I,x,z-e))/(2*e)};
   let wreckDone=false;
   for(const I of PI.isl){const K=islK(I),R=rnd0(I.seed),pt=(f,th)=>{const r=islR(I,th)*f;return[I.x+Math.cos(th)*r,I.y+Math.sin(th)*r]},inCliff=th=>K.cliff&&Math.abs(wrapA(th-K.ca))<K.cw,nearFort=(x,z,d)=>K.forts.some(t=>Math.hypot(x-t.x,z-t.y)<d)||(K.vil&&Math.hypot(x-K.vx,z-K.vz)<d*.8);
-    const np=Math.round((I.r*.45+3)*IQ.veg*EV().palm);
+    if(I.main)mainVeg(I,R,pal,bus,trs,rks,slopeAt,nearFort);const np=I.main?0:Math.round((I.r*.45+3)*IQ.veg*EV().palm);
     for(let k=0,t=0;k<np&&t<np*6;t++){const beach=R()<.65,th=R()*6.2832,f=beach?.8+R()*.12:.25+R()*.52;if(beach&&inCliff(th))continue;const[x,z]=pt(f,th),y=islH(I,x,z);if(y<.6||slopeAt(I,x,z)>.5||nearFort(x,z,14))continue;
       pal.push(Object.assign([x,y-.2,z,-th+(R()-.5)*1.1,.8+R()*.45],{c:R()}));k++;if(beach&&R()<.5){const a2=R()*6.28,d2=2.5+R()*3,x2=x+Math.cos(a2)*d2,z2=z+Math.sin(a2)*d2,y2=islH(I,x2,z2);if(y2>.6&&!nearFort(x2,z2,14)){pal.push(Object.assign([x2,y2-.2,z2,-th+(R()-.5)*1.6,.65+R()*.5],{c:R()}));k++}}}
-    const nb=Math.round((I.r*5+6)*IQ.veg*EV().bush);   // dense jungle in patches, thinning to scrub at the beach and clearings
+    const nb=I.main?0:Math.round((I.r*5+6)*IQ.veg*EV().bush);   // dense jungle in patches, thinning to scrub at the beach and clearings
     for(let k=0,t=0;k<nb&&t<nb*5;t++){const th=R()*6.2832,f=Math.sqrt(R())*.86,[x,z]=pt(f,th),y=islH(I,x,z),fo=vfbm(x*.03+K.o,z*.03,3);if(y<1.9||fo<.33-y*.012||slopeAt(I,x,z)>.75||nearFort(x,z,12))continue;
       const s=(1.8+R()*3.2)*(.7+fo*.8)*(y<3?.6:1);if(y>2.6&&fo>.4&&R()<EV().treeP&&slopeAt(I,x,z)<.6)trs.push([x,y-.3,z,R()*6.3,(.75+R()*.6)*(.8+fo*.5),R()]);else bus.push([x,y+s*.12,z,R()*6.3,s,s*(.75+R()*.55),R()]);k++}
-    const nr=Math.round(((K.cliff?22+I.r*.45:7)+I.r*.12)*EV().rocks);
+    const nr=I.main?0:Math.round(((K.cliff?22+I.r*.45:7)+I.r*.12)*EV().rocks);
     for(let k=0;k<nr;k++){let th,f;if(K.cliff&&k<nr*.75){th=K.ca+(R()-.5)*2*K.cw*.9;f=.99+R()*.09}else{th=R()*6.2832;f=R()<.5?1+R()*.12:.84+R()*.12}const[x,z]=pt(f,th);if(nearFort(x,z,13))continue;const y=islH(I,x,z),s=f>1?.9+R()*(K.cliff?3.6:2.4):1.4+R()*(K.cliff&&f>.92&&f<1?4.5:3.2);rks.push([x,Math.max(y,-1.2)+s*.1,z,R()*6.3,s*(.9+R()*.6),s*(.6+R()*.6),s,R()])}
     if(K.vil){const a=K.va,ox=Math.cos(a),oz=Math.sin(a),px=-oz,pz=ox,nh=I.r>80?4:3;
       if(EV().vil!=='huts')town(parts,I,K,R,a,ox,oz,px,pz,false);else{town(parts,I,K,R,a,ox,oz,px,pz,true);
@@ -2810,7 +2810,7 @@ function islScenery(g){const G=islGeos(),pal=[],bus=[],rks=[],trs=[],parts=[],rn
         {const[dx,dz]=at(0,D/2+.03);parts.push([new THREE.BoxGeometry(1,1.7,.1),MX(dx,fl+.95,dz,ry),'#2b2117'])}
         for(const s2 of[-1,1]){const[wx,wz]=at(s2*W*.3,D/2+.03);parts.push([new THREE.BoxGeometry(.8,.6,.1),MX(wx,fl+1.55,wz,ry),'#1e1812'])}}}
       // jetty out from the beach on piles
-      const R0=islR(I,a),j0=R0*.94,jlr=16+R()*8,jl=I.port?I.port.jl:jlr,jx=I.x+ox*(j0+jl/2),jz=I.y+oz*(j0+jl/2);
+      const R0=islR(I,a),j0=I.main?R0-6:R0*.94,jlr=16+R()*8,jl=I.port?I.port.jl:jlr,jx=I.x+ox*(j0+jl/2),jz=I.y+oz*(j0+jl/2);
       parts.push([boxU(jl,.28,2.4,2),MX(jx,1.05,jz,-a),'#9a7a52']);
       for(let s=0;s<=jl;s+=3)for(const s2 of[-1,1]){const x=I.x+ox*(j0+s)+px*s2*1.1,z=I.y+oz*(j0+s)+pz*s2*1.1;parts.push([new THREE.CylinderGeometry(.15,.17,4.4,6),MX(x,-1.2,z),'#5d4730'])}
       const ex=I.x+ox*(j0+jl-.6),ez=I.y+oz*(j0+jl-.6);parts.push([new THREE.CylinderGeometry(.07,.07,2.6,5),MX(ex,2.4,ez),'#3a2c1e'],[new THREE.BoxGeometry(.35,.45,.35),MX(ex,3.8,ez),'#ffcf6a']);
@@ -2874,15 +2874,15 @@ function lootMesh(t){const g=new THREE.Group(),wood=M('#7a5230',{roughness:.8});
   else{m=new THREE.Mesh(new THREE.SphereGeometry(.75,12,10),M('#c89a5a',{roughness:1}));m.scale.y=.8;g.add(m)}
   const glow=new THREE.Mesh(new THREE.TorusGeometry(2.4,.12,6,32),new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:.7,fog:false}));glow.rotation.x=Math.PI/2;glow.position.y=.2;g.add(glow);g.userData.glow=glow;return g}
 function buildPirate3(){const t3=T3;if(t3.pirG){t3.sc.remove(t3.pirG);const keep=ISLG?new Set(Object.values(ISLG)):new Set();t3.pirG.traverse(o=>{if(o.geometry&&!keep.has(o.geometry))o.geometry.dispose()})}t3.pirRef=PI;t3.pirG=null;t3.lootObj=new Map();if(!PI)return;
-  const tB=performance.now(),g=new THREE.Group();t3.pirG=g;t3.sc.add(g);for(const I of PI.isl){I.k=null;g.add(islandMesh(I))}islScenery(g);for(const f of PI.forts){f.o3=fortMesh(f);g.add(f.o3)}portScenery(g);t3.farG=farIsles();g.add(t3.farG);t3.buildMs=Math.round(performance.now()-tB)}
+  const tB=performance.now(),g=new THREE.Group();t3.pirG=g;t3.sc.add(g);for(const I of PI.isl){I.k=null;g.add(I.main?mainMesh(I):islandMesh(I))}islScenery(g);for(const f of PI.forts){f.o3=fortMesh(f);g.add(f.o3)}portScenery(g);t3.farG=farIsles();g.add(t3.farG);t3.buildMs=Math.round(performance.now()-tB)}
 function updPirate3(rt){const t3=T3;if(t3.pirRef!==PI)buildPirate3();ISLU.uTime.value=rt;
-  const U=t3.seaU.uIsl.value;for(let i=0;i<12;i++){const I=PI&&PI.isl[i];if(I)U[i].set(I.x,I.y,I.r,1+(I.code||0));else U[i].set(0,0,0,0)}
+  const U=t3.seaU.uIsl.value;for(let i=0;i<12;i++){const I=PI&&(PI.islS||(PI.islS=PI.isl.filter(J=>!J.main)))[i];if(I)U[i].set(I.x,I.y,I.r,1+(I.code||0));else U[i].set(0,0,0,0)}
   if(!PI)return;
   if(t3.farG){t3.farG.position.set(t3.cam.position.x,0,t3.cam.position.z);t3.farG.material.color.copy(t3.sc.fog.color).lerp(FARC,.3)}
   for(const t of PI.tre){let o=t3.lootObj.get(t);if(t.got){if(o){t3.pirG.remove(o);t3.lootObj.delete(t)}continue}
     if(!o){o=lootMesh(t);t3.lootObj.set(t,o);t3.pirG.add(o)}const h=waveAt(t3.WV,t.x,t.y,rt);o.position.set(t.x,h+.1,t.y);o.rotation.set(Math.sin(rt*1.3+t.ph)*.15,rt*.3+t.ph,Math.cos(rt*1.1+t.ph)*.15);
     if(o.userData.spin)o.userData.spin.rotation.y=rt*2;o.userData.glow.scale.setScalar(1+.15*Math.sin(rt*4+t.ph))}
-  portAnim3(rt);harbDmg3(rt);life3(rt);updSea3(rt);treasure3(rt);local3(rt);
+  portAnim3(rt);harbDmg3(rt);life3(rt);main3(rt);updSea3(rt);treasure3(rt);local3(rt);
   for(const f of PI.forts){const u=f.o3&&f.o3.userData;if(!u)continue;
     if(f.dead&&!u.ruined){u.ruined=true;u.upper.visible=false;u.fl.visible=false;u.base.scale.y=.62;u.base.material=u.base.material.clone();u.base.material.color.setHex(0x6e665c)}
     if(!u.ruined){const P=u.fl.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,Math.sin(rt*5-x*2+f.a)*.16*x/3.2)}P.needsUpdate=true}}}
@@ -3012,21 +3012,21 @@ const LOOT={gold:{v:100,c:'#ffcf3a',n:'gold'},jewels:{v:250,c:'#c45cff',n:'jewel
 LOOT.purse={v:0,c:'#ffe066',n:'lost purse'};const LK=Object.keys(LOOT).filter(k=>k!=='purse');
 let PI=null,fxq=[];
 // island outline radius at angle th (a lumpy circle)
-function islR(I,th){let r=I.r;for(const[k,a,p] of I.h)r+=I.r*a*Math.sin(k*th+p);return r}
+function islR(I,th){if(I.main)return mainR(I,th);let r=I.r;for(const[k,a,p] of I.h)r+=I.r*a*Math.sin(k*th+p);return r}
 function inIsland(x,y,pad){if(!PI)return null;for(const I of PI.isl){const dx=x-I.x,dy=y-I.y,d=Math.hypot(dx,dy);if(d>I.r*1.5+pad)continue;if(d<islR(I,Math.atan2(dy,dx))+pad)return I}return null}
 function genPirate(){ENV_ACT=BS?ENV:'carib';
-  const isl=[],rnd=Math.random;
-  for(let t=0;isl.length<11&&t<400;t++){const r=isl.length<3?70+rnd()*60:22+rnd()*55,a=rnd()*6.283,d=180+rnd()*900,x=Math.cos(a)*d,y=Math.sin(a)*d;
+  const isl=[],rnd=Math.random,ML=BS&&!ROPES&&!BATTLE?mkMainland(rnd):null;if(ML)isl.push(ML);
+  for(let t=0;isl.length<(ML?12:11)&&t<400;t++){const r=isl.length<3?70+rnd()*60:22+rnd()*55,a=rnd()*6.283,d=180+rnd()*900,x=Math.cos(a)*d,y=Math.sin(a)*d;
     if(isl.some(I=>Math.hypot(I.x-x,I.y-y)<I.r+r+90))continue;
     const I0={x,y,r,h:[[2,.08+rnd()*.06,rnd()*6],[3,.05+rnd()*.05,rnd()*6],[5,.03,rnd()*6]],palms:Math.round(r/18)+1,seed:rnd()*1000};islCode(I0);isl.push(I0)}
   const tre=[],forts=[];
-  isl.forEach((I,k)=>{const n=1+Math.round(rnd()*(I.r>60?2:1));for(let j=0;j<n;j++){const a=rnd()*6.283,d=islR(I,a)+14+rnd()*22;tre.push({x:I.x+Math.cos(a)*d,y:I.y+Math.sin(a)*d,t:LK[Math.floor(rnd()*LK.length)],ph:rnd()*6})}});
-  [...isl].sort((a,b)=>b.r-a.r).slice(0,4).forEach(I=>{const a=rnd()*6.283,R0=islR(I,a),fx=I.x+Math.cos(a)*(R0-8),fy=I.y+Math.sin(a)*(R0-8);
+  isl.forEach((I,k)=>{const n=1+Math.round(rnd()*(I.r>60?2:1));for(let j=0;j<n;j++){const a=I.main?mainArcA(I,rnd):rnd()*6.283,d=islR(I,a)+14+rnd()*22;tre.push({x:I.x+Math.cos(a)*d,y:I.y+Math.sin(a)*d,t:LK[Math.floor(rnd()*LK.length)],ph:rnd()*6})}});
+  [...isl].filter(I=>!I.main).sort((a,b)=>b.r-a.r).slice(0,4).forEach(I=>{const a=rnd()*6.283,R0=islR(I,a),fx=I.x+Math.cos(a)*(R0-8),fy=I.y+Math.sin(a)*(R0-8);
     forts.push({x:fx,y:fy,a,isl:I,hp:3,cd:20+rnd()*20,dx:I.x+Math.cos(a)*(R0+22),dy:I.y+Math.sin(a)*(R0+22),dead:false})});
   const ports=genPorts(isl,forts,rnd);
-  return{isl,tre,forts,ports,bank:0,gold:0,sunk:0,fortsDown:0,hit:0,captured:0,lost:0,order:'follow',board:null,boardCd:0,best:PI?PI.best:0,over:false}}
+  return{isl,tre,forts,ports,main:ML,bank:0,gold:0,sunk:0,fortsDown:0,hit:0,captured:0,lost:0,order:'follow',board:null,boardCd:0,best:PI?PI.best:0,over:false}}
 function startPirate(){$('melee').hidden=true;$('port').hidden=true;$('portCall').hidden=true;PORTUI.job=null;PORTUI.hint=null;$('lead').hidden=true;Object.assign(LEAD,{call:'',t:0,html:'',warnT:0});$('ropes').hidden=true;SND.setSong(O.boat==='ghost'?2:0);
-  PI=BATTLE?mpSeeded(R.seed^0x5eed,genPirate):genPirate();PI.reefs=genReefs(PI.isl);portReefs();Wd.islands=PI.isl.map(I=>({x:I.x,y:I.y,r:I.r}));
+  PI=BATTLE?mpSeeded(R.seed^0x5eed,genPirate):genPirate();PI.reefs=genReefs(PI.isl);portReefs();Wd.islands=PI.isl.filter(I=>!I.main).map(I=>({x:I.x,y:I.y,r:I.r}));
   const pt=WAR[O.boat]?O.boat:'sloop';S=mkBoat(createBoat(0,0,Wd.mwf-100*D,3,pt),'You','#ffffff',false,1,0);S.pirate=true;S.hull=100;S.cdP=S.cdS=0;S.hpMax=TYPES[pt].hp;S.shipName={cutter:'Kestrel',sloop:'Revenge',ship:'Queen Anne\'s Fury',ghost:'The Wraith'}[pt]||'Revenge';PI&&(PI.cmdI=0);boats=[S];
   PI.up={armor:0,reload:0,crew:0};S.crew=crewMax(S);
   if(BATTLE){mpBattleSetup();return}
@@ -3111,7 +3111,7 @@ function pirAI(b,rd){if(b.fleet)return fleetAI(b,rd);if(b.merchant)return merchA
     if(lat>10&&Math.abs(al)<lat*.45+12){b[k]=Wd.t+42+(1-sk)*20;fireSide(b,sd)}}
   if(dP<270&&(b.cdC||0)<Wd.t&&!b.tutT){const fx=Math.sin(b.h),fy=-Math.cos(b.h),dx=T0.x-b.x,dy=T0.y-b.y,al=dx*fx+dy*fy,lat=Math.abs(dx*Math.cos(b.h)+dy*Math.sin(b.h));if(al>25&&lat<al*.3+8){b.cdC=Wd.t+15+(1-sk)*10;npcChase(b,T0)}}
   return{rudder:clamp(err/(14*D),-1,1)*(.45+.3*sk)}}
-function pirateTick(rd,dt){if(!PI||PI.over)return;diffScale();cdGuard();dmgSail();fleetChip();portTick(rd,dt);lifeTick(rd,dt);kedgeTick(rd);harbTick(rd);repairTick(rd);anchorTick(rd);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);seaTick(rd);raidTick(rd);raidPanel();merchTick(rd);buryTick(rd);craftTick(rd);if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
+function pirateTick(rd,dt){if(!PI||PI.over)return;diffScale();cdGuard();dmgSail();fleetChip();portTick(rd,dt);lifeTick(rd,dt);mainHint();kedgeTick(rd);harbTick(rd);repairTick(rd);anchorTick(rd);careenTick(rd);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);seaTick(rd);raidTick(rd);raidPanel();merchTick(rd);buryTick(rd);craftTick(rd);if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
   {const bt=PI.board?null:boardTarget();if(bt&&bt!==PI.hintT){PI.hintT=bt;toast('Alongside '+bt.name+': press B (or Board) to send your boarders over')}if(!bt&&PI.hintT&&dist(PI.hintT,S)>BOARD_R+20)PI.hintT=null}
   for(const q of fxq)q.t-=rd;const due=fxq.filter(q=>q.t<=0);fxq=fxq.filter(q=>q.t>0);due.forEach(q=>q.f());
   // running aground
@@ -3454,7 +3454,7 @@ const fleetOf=()=>boats.filter(b=>b.fleet&&!b.sunk);
 const relKn=(a,b)=>Math.hypot(a.vx-b.vx,a.vy-b.vy)/KT;
 function nearestNavy(from){let best=null,bd=1e9;for(const b of boats){if(!b.navy||b.sunk||b.rival||b.heldBy)continue;const d=dist(b,from);if(d<bd){bd=d;best=b}}return best}
 function boardTarget(){if(mode!=='pirate'||!PI||!S||S.sunk||!WAR[S.type])return null;const n=nearestNavy(S);return n&&dist(n,S)<BOARD_R?n:null}
-function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;if(floatOff())return;if(digTry())return;if(portTryDock())return;if(portTryRaid())return;if(hailTry())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
+function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;if(careenTry())return;if(floatOff())return;if(digTry())return;if(portTryDock())return;if(portTryRaid())return;if(hailTry())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
   if(Wd.t<PI.boardCd){toast('Your crew are regrouping… '+Math.ceil((PI.boardCd-Wd.t)/C.timeScale)+' s');return}
   const t=boardTarget();if(!t){const n=nearestNavy(S);toast(n?'Get alongside '+n.name+' to board her: within '+BOARD_R+' m (she is '+Math.round(dist(n,S))+' m off)':'No navy ships left to board');return}
   const rv=relKn(t,S);if(rv>6){toast('Match her speed to board: you are '+rv.toFixed(1)+' kn apart (need under 6)');return}
@@ -3591,7 +3591,7 @@ function pirateTarget(){if(!PI)return null;let best=null,bd=1e9;for(const t of P
 // 2D drawing: islands with beaches, palms, docks and forts, plus floating treasure and your firing arcs
 function drawPirate2D(sx,sy,rt){if(!PI)return;reefs2D(sx,sy,rt);
   for(const I of PI.isl){const X=sx(I.x),Y=sy(I.y);if(X<-I.r*PX*1.6||X>W+I.r*PX*1.6||Y<-I.r*PX*1.6||Y>H+I.r*PX*1.6)continue;
-    const path=(k,pad)=>{cx.beginPath();for(let i=0;i<=64;i++){const th=i/64*6.2832,r=(islR(I,th)+pad)*k*PX;i?cx.lineTo(X+Math.cos(th)*r,Y+Math.sin(th)*r):cx.moveTo(X+Math.cos(th)*r,Y+Math.sin(th)*r)}cx.closePath()};
+    const path=(k,pad)=>{cx.beginPath();const NN=I.main?900:64;for(let i=0;i<=NN;i++){const th=i/NN*6.2832,r=(islR(I,th)+pad)*k*PX;i?cx.lineTo(X+Math.cos(th)*r,Y+Math.sin(th)*r):cx.moveTo(X+Math.cos(th)*r,Y+Math.sin(th)*r)}cx.closePath()};
     path(1,26);cx.fillStyle=EV().d2s[0];cx.fill();path(1,10);cx.fillStyle=EV().d2s[1];cx.fill();
     path(1,2);cx.strokeStyle='rgba(255,255,255,.6)';cx.lineWidth=2;cx.stroke();
     path(1,0);cx.fillStyle=EV().d2[0];cx.fill();path(.78,0);cx.fillStyle=EV().d2[1];cx.fill();path(.45,0);cx.fillStyle=EV().d2[2];cx.fill();
@@ -4268,10 +4268,10 @@ function chartDraw(){if(!SEAC.open)return;const cv=$('scC'),r=cv.getBoundingClie
   if(fogOn()){const fc=document.createElement('canvas');fc.width=fc.height=EXN;const fx2=fc.getContext('2d'),im=fx2.createImageData(EXN,EXN);for(let i=0;i<EXN*EXN;i++){im.data[i*4]=24;im.data[i*4+1]=36;im.data[i*4+2]=44;im.data[i*4+3]=PI.exp[i]?0:205}fx2.putImageData(im,0,0);
     c.save();c.imageSmoothingEnabled=true;c.fillStyle='rgba(24,36,44,.8)';const ex0=X(EXO),ey0=Y(EXO),ew=EXN*EXC*sc;c.fillRect(0,0,W2,Math.max(0,ey0));c.fillRect(0,ey0+ew,W2,H2);c.fillRect(0,0,Math.max(0,ex0),H2);c.fillRect(ex0+ew,0,W2,H2);try{c.filter='blur('+Math.max(3,EXC*sc*.7).toFixed(1)+'px)'}catch(e){}c.drawImage(fc,ex0,ey0,ew,ew);c.filter='none';c.restore()}
   // islands: shoals, then the land in its true shape
-  const shape=(I,k)=>{c.beginPath();for(let i=0;i<=48;i++){const a=i/48*6.2832,rr=islR(I,a)*k+(k>1?14:0);const x=X(I.x+Math.cos(a)*rr),y=Y(I.y+Math.sin(a)*rr);i?c.lineTo(x,y):c.moveTo(x,y)}c.closePath()};
+  const shape=(I,k)=>{c.beginPath();const NN=I.main?720:48;for(let i=0;i<=NN;i++){const a=i/NN*6.2832,rr=I.main?islR(I,a)+(k>1?60:0):islR(I,a)*k+(k>1?14:0);const x=X(I.x+Math.cos(a)*rr),y=Y(I.y+Math.sin(a)*rr);i?c.lineTo(x,y):c.moveTo(x,y)}c.closePath()};
   for(const I of PI.isl){if(!islSeen(I))continue;shape(I,1.25);c.fillStyle='rgba(120,210,210,.28)';c.fill()}
   if(PI.reefs)for(const rf of PI.reefs){if(!seenAt(rf.x,rf.y))continue;c.save();c.translate(X(rf.x),Y(rf.y));c.rotate(rf.ang);c.fillStyle=rf.type==='reef'?'rgba(255,120,90,.85)':'rgba(240,226,170,.8)';c.beginPath();c.ellipse(0,0,Math.max(2,rf.a*sc),Math.max(1.2,rf.b*sc),0,0,7);c.fill();c.restore()}
-  for(const I of PI.isl){if(!islSeen(I)){c.beginPath();c.arc(X(I.x),Y(I.y),I.r*1.05*sc,0,7);c.fillStyle='rgba(216,192,138,.16)';c.fill();c.setLineDash([4,5]);c.strokeStyle='rgba(230,214,178,.55)';c.lineWidth=1.3;c.stroke();c.setLineDash([]);continue}shape(I,1);c.fillStyle='#d8c08a';c.fill();c.strokeStyle='#8a6a3a';c.lineWidth=1.2;c.stroke();shape(I,.62);c.fillStyle='rgba(90,130,60,.55)';c.fill()}
+  mainChart(c,X,Y,sc);for(const I of PI.isl){if(I.main)continue;if(!islSeen(I)){c.beginPath();c.arc(X(I.x),Y(I.y),I.r*1.05*sc,0,7);c.fillStyle='rgba(216,192,138,.16)';c.fill();c.setLineDash([4,5]);c.strokeStyle='rgba(230,214,178,.55)';c.lineWidth=1.3;c.stroke();c.setLineDash([]);continue}shape(I,1);c.fillStyle='#d8c08a';c.fill();c.strokeStyle='#8a6a3a';c.lineWidth=1.2;c.stroke();shape(I,.62);c.fillStyle='rgba(90,130,60,.55)';c.fill()}
   // harbour walls
   c.lineCap='round';for(const p of PI.ports||[]){if(!islSeen(p.isl))continue;c.strokeStyle='#efe6cf';c.lineWidth=Math.max(2,sc*7);for(const w of p.walls){c.beginPath();w.forEach((q,i)=>i?c.lineTo(X(q.x),Y(q.y)):c.moveTo(X(q.x),Y(q.y)));c.stroke()}}c.lineCap='butt';
   // treasure
@@ -4323,7 +4323,7 @@ function krakenLairs(){const L=[];if(PI.tut||ROPES||BATTLE)return L;let s=0;for(
 function seaInit(){SEA.ref=PI;SEA.wh=[];SEA.dp=[];SEA.kr=PI?krakenLairs():[];SEA.o3=null}
 function seaNewWhale(w,near){const p=seaSpot(near,220,460);if(!p)return false;Object.assign(w,{x:p.x,y:p.y,h:Math.random()*6.283,y3:-6,pitch:0,roll:0,st:'swim',t:0,next:6+Math.random()*14,u:1.6+Math.random()*.8,blow:4+Math.random()*6});return true}
 function seaNewPod(d,near){const p=seaSpot(near,130,320);if(!p)return false;const h=Math.random()*6.283;d.x=p.x;d.y=p.y;d.h=h;d.u=5;d.ride=false;d.m=[...Array(4+Math.floor(Math.random()*3))].map((_,i)=>({ox:(Math.random()-.5)*10,oy:(Math.random()-.5)*10,ph:Math.random(),per:1.1+Math.random()*.5,leap:0,y3:-1,x:p.x,y:p.y,h,pitch:0}));return true}
-function seaSteer(o,u,rd){let tx=Math.sin(o.h),ty=-Math.cos(o.h);for(const I of PI.isl){const dx=o.x-I.x,dy=o.y-I.y,d=Math.hypot(dx,dy),R0=I.r*1.3+45;if(d<R0){tx+=dx/d*(R0-d)/R0*3;ty+=dy/d*(R0-d)/R0*3}}
+function seaSteer(o,u,rd){let tx=Math.sin(o.h),ty=-Math.cos(o.h);for(const I of PI.isl){const dx=o.x-I.x,dy=o.y-I.y,d=Math.hypot(dx,dy),R0=I.main?0:I.r*1.3+45;if(d<R0){tx+=dx/d*(R0-d)/R0*3;ty+=dy/d*(R0-d)/R0*3}}
   for(const p of PI.ports||[]){const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy),R0=(p.R||60)+50;if(d<R0){tx+=dx/d*2;ty+=dy/d*2}}
   const th=Math.atan2(tx,-ty);let dh=((th-o.h+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;o.h+=clamp(dh,-.5*rd,.5*rd);o.x+=Math.sin(o.h)*u*rd;o.y-=Math.cos(o.h)*u*rd}
 function seaTick(rd){if(!PI||!S||!BS)return;if(SEA.ref!==PI)seaInit();
@@ -4567,7 +4567,7 @@ function merchAI(b,rd){const TT=TYPES[b.type],sk=b.skill||.6,wfP=b.wf,upA=(TT.up
 /* ===== Buried treasure: some islands hide a chest. Sail close and your lookout spots the X; land and dig, as you would dock ===== */
 const BURY_N=3;
 function buryPick(avoidSeen){const forts=new Set(PI.forts.filter(f=>!f.friend).map(f=>f.isl)),used=new Set((PI.bury||[]).map(b=>b.isl));
-  let L=PI.isl.filter(I=>!I.port&&!forts.has(I)&&I.r>=18&&!used.has(I)&&(!avoidSeen||!I.seen));if(!L.length)L=PI.isl.filter(I=>!I.port&&!used.has(I));if(!L.length)return null;
+  let L=PI.isl.filter(I=>!I.main&&!I.port&&!forts.has(I)&&I.r>=18&&!used.has(I)&&(!avoidSeen||!I.seen));if(!L.length)L=PI.isl.filter(I=>!I.main&&!I.port&&!used.has(I));if(!L.length)return null;
   for(let k=0;k<50;k++){const I=L[Math.floor(Math.random()*L.length)],a=Math.random()*6.283,R0=islR(I,a),ax=I.x+Math.cos(a)*(R0+28),ay=I.y+Math.sin(a)*(R0+28);
     if(inIsland(ax,ay,6)||seaDepth(ax,ay)<3||Math.hypot(ax,ay)>1050)continue;return{isl:I,a,x:I.x+Math.cos(a)*(R0-7),y:I.y+Math.sin(a)*(R0-7),ax,ay,found:false,dug:false}}return null}
 function buryTick(rd){if(!PI||!S||PI.tut||ROPES)return;exploreTick(rd);
@@ -4677,8 +4677,8 @@ const ENVS={
 let ENV='carib';try{const v=localStorage.getItem('bs_env');if(v&&ENVS[v])ENV=v}catch(e){}
 let ENV_ACT=ENV;const EV=()=>ENVS[BS?ENV_ACT:'carib']||ENVS.carib;
 /* --- harbour sizes: small towns, busy ports and great harbours --- */
-const PSIZE={small:{k:1,town:5,moor:2,gar:140,cut:2},medium:{k:1.18,town:9,moor:4,gar:180,cut:3},large:{k:1.38,town:15,moor:6,gar:230,cut:4}};
-function portSizeFor(I,i,naval,rnd){if(naval)return I.r>=55||rnd()<.5?'large':'medium';if(i===0)return I.r>=60?'large':'medium';return rnd()<.5?'small':'medium'}
+const PSIZE={small:{k:1,town:5,moor:2,gar:140,cut:2},medium:{k:1.18,town:9,moor:4,gar:180,cut:3},large:{k:1.38,town:15,moor:6,gar:230,cut:4},city:{k:1.5,town:26,moor:8,gar:300,cut:5}};
+function portSizeFor(I,i,naval,rnd){if(I.main)return 'city';if(naval)return I.r>=55||rnd()<.5?'large':'medium';if(i===0)return I.r>=60?'large':'medium';return rnd()<.5?'small':'medium'}
 /* --- trees of the north and of the Mediterranean: pines, cypresses and olives --- */
 let CONG=null;
 function conGeos(){if(CONG)return CONG;const pine=[[new THREE.CylinderGeometry(.22,.38,7,6),MX(0,3.5,0),'#5a4330']];
@@ -4692,7 +4692,7 @@ function conifers(g,trs,kind){const G=conGeos(),m=swayMat(new THREE.MeshStandard
 /* --- towns: whitewashed Mediterranean houses, falu-red Baltic cottages, Polynesian fale, Caribbean huts --- */
 function townCount(I){return I.port?PSIZE[I.port.size||'small'].town:(I.r>80?5:3)}
 function town(parts,I,K,R,a,ox,oz,px,pz,extra){const st=EV().vil,n=extra?Math.max(0,townCount(I)-6):townCount(I),big=n>=9,placed=[];if(!n)return;
-  const ok=(x,z,r)=>{const y=islH(I,x,z);if(y<.9||y>9)return false;for(const t of K.forts)if(Math.hypot(x-t.x,z-t.y)<16)return false;for(const q of placed)if(Math.hypot(x-q[0],z-q[1])<r)return false;if(I.port){const p=I.port,dx=x-I.x,dz=z-I.y,s2=dx*p.dx+dz*p.dy;if(s2>islR(I,Math.atan2(dz,dx))*.97)return false}return true};
+  const ok=(x,z,r)=>{const y=islH(I,x,z);if(y<.9||y>9)return false;for(const t of K.forts)if(Math.hypot(x-t.x,z-t.y)<16)return false;for(const q of placed)if(Math.hypot(x-q[0],z-q[1])<r)return false;if(I.port){const p=I.port,dx=x-I.x,dz=z-I.y,s2=dx*p.dx+dz*p.dy;{const rr=islR(I,Math.atan2(dz,dx));if(s2>(I.main?rr-22:rr*.97))return false}}return true};
   const roofG=()=>{const sh=new THREE.Shape();sh.moveTo(-.5,0);sh.lineTo(.5,0);sh.lineTo(0,.5);sh.lineTo(-.5,0);const g=new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false});g.translate(0,0,-.5);return g};
   let made=0;for(let row=extra?1:0;made<n&&row<7;row++)for(let c=0;made<n&&c<9;c++){const off=(c%2?1:-1)*Math.ceil(c/2)*(st==='red'?10:8.5)+(R()-.5)*2.5,back=-4-row*(st==='white'?8:10)-R()*3,x=K.vx+px*off+ox*back,z=K.vz+pz*off+oz*back;
     if(!ok(x,z,st==='white'?6.5:8))continue;placed.push([x,z]);made++;{const kk=(x|0)+','+(z|0);I._hk=I._hk||new Set();if(!I._hk.has(kk)){I._hk.add(kk);(I.houses=I.houses||[]).push([x,z,islH(I,x,z)])}}const y=islH(I,x,z)-.1,ry=-a+Math.PI/2+(R()-.5)*.25,cs=Math.cos(ry),sn=Math.sin(ry),at=(u,v)=>[x+cs*u+sn*v,z-sn*u+cs*v];
@@ -4816,7 +4816,7 @@ function harbDmg3(rt){const t3=T3;if(!t3.pirG||!PI||!PI.ports)return;
     for(const f of p.fires){f.material.opacity=.55+.35*Math.sin(rt*13+f.userData.ph)*Math.sin(rt*7.3+f.userData.ph);f.scale.setScalar(f.userData.s*(.85+.3*Math.random()))}}}
 /* ===== At anchor: docked, or riding to her anchor while the raiders are ashore, she stays put ===== */
 function anchorTick(rd){if(!S||S.sunk){if(S)S.moorLock=false;return}
-  if(PI.raid&&!S.docked){if(!S.moor)S.moor={x:S.x+S.vx*.5,y:S.y+S.vy*.5,h:S.h,t:0}}else if(S.moor)S.moor=null;
+  if((PI.raid||S.careen)&&!S.docked){if(!S.moor)S.moor={x:S.x+S.vx*.5,y:S.y+S.vy*.5,h:S.h,t:0}}else if(S.moor)S.moor=null;
   const M=S.docked&&S.berth?S.berth:S.moor;if(!M){S.moorLock=false;return}
   let st;if(S.moor===M){M.t+=rd;st=M.t}else st=S.dockT=(S.dockT||0)+rd;const k=st>1.6?1:Math.min(1,rd*2.5);
   S.x+=(M.x-S.x)*k;S.y+=(M.y-S.y)*k;S.h+=wrap(M.h-S.h)*k;S.u=0;S.v=0;S.vx=0;S.vy=0;S.sheet=0;S.heel+=(0-S.heel)*Math.min(1,rd*2);S.moorLock=true}
@@ -4830,7 +4830,7 @@ function repairTick(rd){if(!S||!S.repair)return;if(S.sunk||S.docked||PI.board){S
   if(S.hull<cap)S.hull=Math.min(cap,S.hull+.55*ts*rd);S.leak=Math.max(0,(S.leak||0)-.0004*ts*rd);if(S.rigK!==undefined&&S.rigK<.9)S.rigK=Math.min(.9,S.rigK+.004*ts*rd);
   if(Math.random()<rd*1.5)SND.thud&&SND.thud();
   if(S.hull>=cap-.01&&(S.rigK===undefined||S.rigK>=.9)){S.repair=false;toast('Repairs done: she is patched to '+Math.round(S.hull)+'%. A haven\u2019s shipwright can do the rest')}}
-function repairBlocked(){if(S&&S.repair){toast('The carpenters are at work: stop repairs (G) to fire');return true}return false}
+function repairBlocked(){if(S&&(S.repair||S.careen)){toast(S.careen?'She is hove down on the beach: the guns cannot bear':'The carpenters are at work: stop repairs (G) to fire');return true}return false}
 setInterval(()=>{if(!BS||!S)return;const pp=mode==='pirate'&&!!PI&&WAR[S.type]&&started&&!S.sunk,rb=$('repairBtn'),tr=$('tRepair');if(!rb||!tr)return;
   const need=pp&&!S.docked&&(S.repair||S.hull<repCap()-1||(S.rigK!==undefined&&S.rigK<.88));rb.style.display=pp&&!S.docked?'':'none';tr.style.display=need?'':'none';
   const t=S.repair?'Repairing… '+Math.round(S.hull)+'% (G to stop)':'Repair at sea (G)';if(rb.textContent!==t)rb.textContent=t;const h=S.repair?'Fix<br>'+Math.round(S.hull)+'%':'Repair';if(tr._h!==h){tr._h=h;tr.innerHTML=h}
@@ -4848,8 +4848,8 @@ function curAt(x,y){if(!PI||!PI.isl)return null;const fl=Math.cos(tidePh()),A=(C
   for(const I of PI.isl){const dx=x-I.x,dy=y-I.y,d=Math.hypot(dx,dy);if(d>I.r*1.6+120)continue;const th=Math.atan2(dy,dx),rr=islR(I,th);if(d<rr||d>rr+110)continue;const k=A*(1-(d-rr)/110);cx2+=-Math.sin(th)*k;cy2+=Math.cos(th)*k}
   return cx2||cy2?{x:cx2,y:cy2}:null}
 // --- local boats: fishermen, pilots, smugglers and harbour launches
-function lifeHome(I){for(let t=0;t<30;t++){const th=Math.random()*6.283,x=I.x+Math.cos(th)*(islR(I,th)+14),y=I.y+Math.sin(th)*(islR(I,th)+14);if(!inIsland(x,y,6)&&!wallNear(x,y,12)&&seaDepth0(x,y)>1.5)return{x,y}}return null}
-function lifeGround(I){for(let t=0;t<30;t++){const th=Math.random()*6.283,r=islR(I,th)+70+Math.random()*120,x=I.x+Math.cos(th)*r,y=I.y+Math.sin(th)*r;if(!inIsland(x,y,30)&&!wallNear(x,y,30)&&seaDepth0(x,y)>4)return{x,y}}return null}
+function lifeHome(I){for(let t=0;t<30;t++){const th=Math.random()*6.283,x=I.x+Math.cos(th)*(islR(I,th)+14),y=I.y+Math.sin(th)*(islR(I,th)+14);if(!inIsland(x,y,6)&&!wallNear(x,y,12)&&seaDepth0(x,y)>1.5&&Math.hypot(x,y)<1050)return{x,y}}return null}
+function lifeGround(I){for(let t=0;t<30;t++){const th=Math.random()*6.283,r=islR(I,th)+70+Math.random()*120,x=I.x+Math.cos(th)*r,y=I.y+Math.sin(th)*r;if(!inIsland(x,y,30)&&!wallNear(x,y,30)&&seaDepth0(x,y)>4&&Math.hypot(x,y)<1050)return{x,y}}return null}
 function lifeInit(){LIFE.ref=PI;LIFE.npc=[];LIFE.birds=[];LIFE.fish=[];LIFE.sharks=[];LIFE.surv=[];LIFE.wreck=[];LIFE.people=[];LIFE.tideT=Math.random()*720*(C.timeScale||1);LIFE.hour=7;LIFE.rep=0;LIFE.g3=null;
   if(!PI||!BS||PI.tut)return;const E=EV(),kind=E.craft;
   for(let i=0;i<(E.nCraft||6);i++){const I=PI.isl[Math.floor(Math.random()*PI.isl.length)],h=lifeHome(I),g=lifeGround(I);if(!h||!g)continue;LIFE.npc.push({role:'fish',kind,I,home:h,ground:g,x:h.x,y:h.y,h:0,u:0,st:Math.random()<.6?'out':'moored',t:Math.random()*40,ph:Math.random()*6,nm:['Saint Anne','Little Mary','Hope','Sea Swallow','Dolphin','Two Brothers','Fair Wind','Morning Star'][i%8]})}
@@ -5006,6 +5006,85 @@ function life2D(sx,sy){if(!BS||!PI||mode!=='pirate')return;if(LIFE.ref!==PI)life
   cx.fillStyle='#5d6670';for(const s of LIFE.sharks){const q=on(s.x,s.y);if(!q)continue;cx.beginPath();cx.moveTo(q[0]+Math.sin(s.h)*PX,q[1]-Math.cos(s.h)*PX);cx.lineTo(q[0]-Math.cos(s.h)*PX*.4,q[1]-Math.sin(s.h)*PX*.4);cx.lineTo(q[0]+Math.cos(s.h)*PX*.4,q[1]+Math.sin(s.h)*PX*.4);cx.fill()}
   for(const m of LIFE.surv){const q=on(m.x,m.y);if(!q)continue;cx.fillStyle='#6b4a2c';cx.fillRect(q[0]-PX*.8,q[1]-PX*.3,PX*1.6,PX*.6);cx.fillStyle='#d9a984';cx.beginPath();cx.arc(q[0],q[1]-PX*.4,Math.max(1.5,PX*.3),0,7);cx.fill()}
   cx.fillStyle='#5d4330';for(const w of LIFE.wreck){const q=on(w.x,w.y);if(q)cx.fillRect(q[0]-PX*.3,q[1]-PX*.3,PX*.6,PX*.6)}}
+/* ===== The mainland (Broadside): a long coast along one edge of the sea with a city port, a river estuary for careening,
+   jungle or forest that fades into mist inland, cliffs, mountains and a smoking volcano ===== */
+const MAIN_R=2600,MAIN_COAST=820;let MISTT=null;
+function mkMainland(rnd){const A=rnd()*6.2832,D=MAIN_R+MAIN_COAST,I={main:true,x:Math.cos(A)*D,y:Math.sin(A)*D,r:MAIN_R,h:[[9,.022,rnd()*6],[17,.008,rnd()*6],[31,.004,rnd()*6],[53,.002,rnd()*6]],palms:0,seed:rnd()*1000,vol:ENV_ACT!=='baltic'};
+  const th0=Math.atan2(-I.y,-I.x),w=mainArcW(I);I.th0=th0;I.aw=w;
+  // the river: its estuary opens towards one end of the coast
+  I.thR=th0+(rnd()<.5?1:-1)*w*(.35+rnd()*.25);
+  // a volcano inland, away from the river
+  const tv=th0-(Math.sign(I.thR-th0)||1)*w*(.2+rnd()*.3),rv=MAIN_R-560-rnd()*160;I.vx=I.x+Math.cos(tv)*rv;I.vy=I.y+Math.sin(tv)*rv;
+  // the river's course, winding inland from the estuary head
+  const pts=[];let th=I.thR,rr=mainR0(I,I.thR)-210;for(let k=0;k<26;k++){pts.push({x:I.x+Math.cos(th)*rr,y:I.y+Math.sin(th)*rr});rr-=28;th+=Math.sin(k*.7+I.seed)*.006}I.riv=pts;
+  const hr=mainR0(I,I.thR)-220;I.careen={x:I.x+Math.cos(I.thR)*(hr+30),y:I.y+Math.sin(I.thR)*(hr+30)};
+  return I}
+function mainArcW(I){const D=Math.hypot(I.x,I.y),R=I.r,c=(D*D+R*R-1000*1000)/(2*D*R);return Math.acos(clamp(c,-1,1))}
+function mainArcA(I,rnd){return I.th0+(rnd()*2-1)*I.aw*.8}
+function mainR0(I,th){let r=I.r;for(const[k,a,p] of I.h)r+=I.r*a*Math.sin(k*th+p);return r}
+function mainR(I,th){const d=wrapA(th-I.thR)*I.r;return mainR0(I,th)-220*Math.exp(-(d/80)*(d/80))}
+function mainRiverD(I,x,z){let best=1e9;const P=I.riv;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],ex=b.x-a.x,ey=b.y-a.y,L2=ex*ex+ey*ey,t=clamp(((x-a.x)*ex+(z-a.y)*ey)/L2,0,1),d=Math.hypot(x-a.x-ex*t,z-a.y-ey*t);if(d<best)best=d}return best}
+function mainCliff(I,th){const along=wrapA(th-I.th0)*I.r,nearP=I.port?Math.abs(wrapA(th-I.port.a))*I.r<220:false,nearR=Math.abs(wrapA(th-I.thR))*I.r<200;if(nearP||nearR)return 0;return sstep(.56,.68,vnoise(along/170+3.1,I.seed%13))}
+function mainH(I,x,z){const dx=x-I.x,dz=z-I.y,d=Math.hypot(dx,dz),th=Math.atan2(dz,dx),s=mainR(I,th)-d,n=vfbm(x*.012+I.seed,z*.012,4),n2=vfbm(x*.05,z*.05,3);
+  if(s<0)return Math.max(-40,-.3+s*.09);
+  let h=s<14?-.3+1.8*(s/14):1.5+(s-14)*.035+n*9*sstep(14,140,s)+n2*1.5*sstep(14,60,s);
+  const cf=mainCliff(I,th);if(cf>0){const ch=16+16*n,hc=s<7?-.3+(ch+.3)*sstep(0,7,s):ch+(s-7)*.04+n2*3;h=h*(1-cf)+hc*cf}
+  const m=sstep(300,700,s);if(m>0)h+=m*(55+110*vfbm(x*.004+I.seed,z*.004,4))*(.6+.4*(1-Math.abs(2*vfbm(x*.009,z*.009,3)-1)));
+  const dv=Math.hypot(x-I.vx,z-I.vy);if(I.vol&&dv<430){let cone=190*Math.pow(1-dv/430,1.3)+n2*3;if(dv<46)cone-=(46-dv)*1.1;h=Math.max(h,cone)}
+  if(I.riv){const dr=mainRiverD(I,x,z),w=9;if(dr<w+10&&s>-5){const k=clamp((dr-w)/10,0,1);h=Math.min(h,-.8+(h+.8)*k*k)}}
+  return h}
+// the mesh: a band of terrain along the visible coast, fine at the shore and coarser inland
+function mainMesh(I){const A0=I.th0-I.aw*1.25,A1=I.th0+I.aw*1.25,NA=Math.round((A1-A0)*I.r/9),SS=[-70,-40,-22,-12,-6,-2,0,1.5,3,5,7,9.5,12,15,19,24,30,38,48,60,75,95,120,150,185,230,280,340,410,490,580,680,800,950,1150],NS=SS.length,pos=[],cols=[],idx=[],uv=[];
+  for(let i=0;i<NS;i++)for(let j=0;j<=NA;j++){const th=A0+(A1-A0)*j/NA,r=mainR(I,th)-SS[i],x=I.x+Math.cos(th)*r,z=I.y+Math.sin(th)*r;pos.push(x,mainH(I,x,z),z);uv.push(x/7,z/7)}
+  for(let i=0;i<NS-1;i++)for(let j=0;j<NA;j++){const a=i*(NA+1)+j,b=a+1,c2=a+NA+1,d=c2+1;idx.push(a,c2,b,b,c2,d)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const Nn=g.attributes.normal.array,c=new THREE.Color(),cB=new THREE.Color(),E=EV();
+  for(let v=0;v<pos.length/3;v++){const x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2],st=1-Nn[v*3+1],n=vfbm(x*.09,z*.09,3),n3=vnoise(x*.35,z*.35),dv=Math.hypot(x-I.vx,z-I.vy);
+    if(y<.12)c.set(E.wet[0]).lerp(cB.set(E.wet[1]),clamp((y+.6)/.7,0,1));else{c.set(E.sand[0]).lerp(cB.set(E.sand[1]),n);const gr=sstep(1.25+n*1.4,2.3+n*1.4,y);
+      if(gr>0){cB.set(E.grass[0]).lerp(new THREE.Color(E.grass[1]),clamp(n*1.4,0,1)).lerp(new THREE.Color(E.grass[2]),clamp(.55+(n3-.5)*.4,0,1));c.lerp(cB,gr)}}
+    const rk=Math.max(clamp((st-.5)/.22,0,1)*sstep(.4,1.4,y),sstep(70,120,y)*.8);if(rk>0){cB.set(E.rock[0]).lerp(new THREE.Color(E.rock[1]),.5+.5*Math.sin(y*.9+n3*2.5));c.lerp(cB,clamp(rk,0,1))}
+    if(I.vol&&dv<300&&y>20){cB.set('#3a3330').lerp(new THREE.Color('#5a4e46'),n3);c.lerp(cB,sstep(300,140,dv))}
+    if(y>140&&ENV_ACT==='baltic')c.lerp(cB.set('#f2f4f6'),sstep(140,170,y));
+    cols.push(c.r,c.g,c.b)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));const m=new THREE.Mesh(g,ISLM.t||(ISLM.t=terrMat({vc:true})));m.frustumCulled=false;return m}
+// vegetation: jungle or forest thick from the beach to where the mist closes in
+function mainVeg(I,R,pal,bus,trs,rks,slopeAt,nearFort){const E=EV(),A0=I.th0-I.aw*1.1,A1=I.th0+I.aw*1.1,vq=IQ.veg||1,nearV=(x,z)=>I.vol&&Math.hypot(x-I.vx,z-I.vy)<330,nearRiv=(x,z)=>I.riv&&mainRiverD(I,x,z)<14;
+  const at=(th,s)=>{const r=mainR(I,th)-s;return[I.x+Math.cos(th)*r,I.y+Math.sin(th)*r]};
+  for(let k=0,t=0;k<Math.round(150*vq*E.palm)&&t<2000;t++){const th=A0+(A1-A0)*R(),s=5+R()*28,[x,z]=at(th,s),y=mainH(I,x,z);if(y<.6||slopeAt(I,x,z)>.5||nearFort(x,z,16)||nearRiv(x,z)||mainCliff(I,th)>.3)continue;pal.push(Object.assign([x,y-.2,z,-th+(R()-.5)*1.1,.8+R()*.45],{c:R()}));k++}
+  for(let k=0,t=0;k<Math.round(1700*vq)&&t<9000;t++){const th=A0+(A1-A0)*R(),s=12+Math.pow(R(),.8)*520,[x,z]=at(th,s),y=mainH(I,x,z);if(y<1.8||y>130||slopeAt(I,x,z)>.8||nearFort(x,z,14)||nearV(x,z)||nearRiv(x,z))continue;
+    const fo=vfbm(x*.03,z*.03,3),sc=(2.2+R()*3.6)*(.8+fo*.6);if(R()<.55&&slopeAt(I,x,z)<.6)trs.push([x,y-.3,z,R()*6.3,(.9+R()*.7)*(.9+fo*.5),R()]);else bus.push([x,y+sc*.12,z,R()*6.3,sc,sc*(.75+R()*.55),R()]);k++}
+  for(let k=0;k<Math.round(120*E.rocks);k++){const th=A0+(A1-A0)*R(),cl=mainCliff(I,th),s=cl>.3?-2+R()*10:-4+R()*6,[x,z]=at(th,s);if(nearFort(x,z,13))continue;const y=mainH(I,x,z),sz=cl>.3?2+R()*5:1+R()*2.6;rks.push([x,Math.max(y,-1.2)+sz*.1,z,R()*6.3,sz*(.9+R()*.6),sz*(.6+R()*.6),sz,R()])}}
+// mist over the interior, the volcano's smoke and glow, the river's surface
+function main3(rt){const t3=T3,I=PI&&PI.main;if(!I||!t3.pirG)return;
+  if(I.g3!==t3.pirG){I.g3=t3.pirG;const g=new THREE.Group();t3.pirG.add(g);I.G=g;I.mist=[];I.smk=[];
+    const A0=I.th0-I.aw*1.2,A1=I.th0+I.aw*1.2,mt=MISTT||(MISTT=canvTex(64,64,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.5,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)})),mm=new THREE.SpriteMaterial({map:mt,color:0xe9edf0,transparent:true,depthWrite:false,opacity:.5,fog:false});
+    for(let k=0;k<70;k++){const th=A0+(A1-A0)*(k+Math.random())/70,s=380+Math.random()*260,r=mainR(I,th)-s,x=I.x+Math.cos(th)*r,z=I.y+Math.sin(th)*r,y=mainH(I,x,z),sp=new THREE.Sprite(mm.clone());sp.position.set(x,y+18+Math.random()*25,z);const sc=160+Math.random()*120;sp.scale.set(sc,sc*.45,1);sp.userData={ph:Math.random()*6,y:sp.position.y};g.add(sp);I.mist.push(sp)}
+    const sm=new THREE.SpriteMaterial({map:MISTT,color:0x8a8580,transparent:true,depthWrite:false,opacity:.5});const top=mainH(I,I.vx,I.vy)+6;
+    for(let k=0;k<14;k++){const sp=new THREE.Sprite(sm.clone());sp.userData={k};g.add(sp);I.smk.push(sp)}I.vTop=top;
+    I.glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xff6a20,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));I.glow.position.set(I.vx,top+6,I.vy);I.glow.scale.setScalar(70);g.add(I.glow)}
+  const wx=-Math.sin(Wd.mwf),wy=Math.cos(Wd.mwf),dark=lightsOn();
+  for(const sp of I.mist){const u=sp.userData;sp.position.y=u.y+Math.sin(rt*.15+u.ph)*3;sp.material.opacity=.38+.12*Math.sin(rt*.1+u.ph)}
+  if(I.vol)for(const sp of I.smk){const k=sp.userData.k,f=((rt*.04+k/14)%1);sp.position.set(I.vx+wx*f*260+Math.sin(k*2.1)*8,I.vTop+f*160,I.vy+wy*f*260+Math.cos(k*1.7)*8);sp.scale.setScalar(30+f*120);sp.material.opacity=(.55-.5*f)*(dark?.6:1)}
+  I.glow.visible=!!I.vol;I.smk.forEach(q=>q.visible=!!I.vol);I.glow.material.opacity=(dark?.9:.25)*(.75+.25*Math.sin(rt*2.3)*Math.sin(rt*.9))}
+// careening up the river: heave the fleet down on the beach and scrape them clean
+function careenNear(){const I=PI&&PI.main;if(!I||!I.careen||!S||S.sunk||S.docked||S.careen)return null;return dist(I.careen,S)<90&&S.u<4?I.careen:null}
+function careenTry(){const c=careenNear();if(!c)return false;const ts=C.timeScale||1,fl=[S,...fleetOf().filter(b=>!b.sunk&&dist(b,S)<450)];S.careen={t:0,T:25*ts,fl};S.moor={x:S.x,y:S.y,h:S.h,t:0};AIM.sd=0;S.repair=false;
+  PI.seen={x:S.x,y:S.y,t:Wd.t};toast('Careening! The crew heave '+(fl.length>1?'the fleet':'her')+' down on the river beach to scrape and patch the hulls. The smoke of your fires can be seen far off');return true}
+function careenTick(rd){const K=S&&S.careen;if(!K)return;if(S.sunk){S.careen=null;return}K.t+=rd*(C.timeScale||1);S.heel+=(26-S.heel)*Math.min(1,rd*1.2);
+  if(Math.random()<rd*1.5)gunSmoke.push({x:S.x+(Math.random()-.5)*10,y:S.y+(Math.random()-.5)*10,z:2,vx:0,vy:0,r:1.5,a:0,l:8});
+  if(K.t>=K.T){for(const b of K.fl){if(b.sunk)continue;if(b===S){S.hull=100;S.leak=0;S.flood=0;S.rigK=1;S.holes=[];S.fire=0}else{b.hull=100;if(b.hpMax)b.hp=b.hpMax;b.leak=0;b.dmg=0}}
+    S.careen=null;S.moor=null;S.heel=0;S.refloat=6*(C.timeScale||1);if(agroundS())floatOff();toast('Careened! '+(K.fl.length>1?'Every hull':'Her hull')+' is scraped, caulked and sound again. Float off and make sail')}}
+// labels and the chart
+function mainChart(c,X,Y,sc){const I=PI&&PI.main;if(!I)return;const A0=I.th0-I.aw*1.4,A1=I.th0+I.aw*1.4,N=120;
+  c.save();c.beginPath();for(let j=0;j<=N;j++){const th=A0+(A1-A0)*j/N,r=mainR(I,th)-330;const x=X(I.x+Math.cos(th)*r),y=Y(I.y+Math.sin(th)*r);j?c.lineTo(x,y):c.moveTo(x,y)}
+  for(let j=N;j>=0;j--){const th=A0+(A1-A0)*j/N,r=mainR(I,th)-1400;c.lineTo(X(I.x+Math.cos(th)*r),Y(I.y+Math.sin(th)*r))}c.closePath();c.fillStyle='rgba(236,232,222,.72)';c.fill();
+  const lr=mainR(I,I.th0)-520,lx=X(I.x+Math.cos(I.th0)*lr),ly=Y(I.y+Math.sin(I.th0)*lr);c.fillStyle='rgba(80,64,44,.85)';c.font='italic 13px Georgia,serif';c.textAlign='center';c.fillText('The Mainland · unexplored interior',lx,ly);
+  if(I.vol){c.fillStyle='#6a5a50';c.beginPath();c.moveTo(X(I.vx),Y(I.vy)-7);c.lineTo(X(I.vx)-7,Y(I.vy)+5);c.lineTo(X(I.vx)+7,Y(I.vy)+5);c.fill();c.fillStyle='#d2551e';c.fillRect(X(I.vx)-1.5,Y(I.vy)-9,3,3)}
+  if(I.careen&&seenAt(I.careen.x,I.careen.y)){c.fillStyle='rgba(60,90,120,.9)';c.font='11px Georgia,serif';c.fillText('Careening beach',X(I.careen.x),Y(I.careen.y)+14);c.beginPath();c.arc(X(I.careen.x),Y(I.careen.y),3.5,0,7);c.fill()}c.restore()}
+function mainHint(){const I=PI&&PI.main;if(!I||!S||S.sunk)return;const ts=C.timeScale||1;
+  if(I.careen&&!I.hintC&&dist(I.careen,S)<420){I.hintC=1;toast('A river opens into the mainland. Sail up the estuary and press Careen (B) on the beach to heave down and make your fleet sound, for free')}
+  if(!I.hintV&&Math.hypot(S.x-I.vx,S.y-I.vy)<1100){I.hintV=1;toast(I.vol?'A volcano smokes above the mainland. Its interior is lost in mist':'Dark forest climbs to the mountains of the mainland. Its interior is lost in mist')}
+  if(I.vol&&Math.hypot(S.x-I.vx,S.y-I.vy)<1300&&Math.random()<.0015){shake=Math.max(shake,.15);SND.thud&&SND.thud()}}
 /* ===== Safe havens: pirate ports where you dock, repair, bank your gold and manage your fleet (Broadside) ===== */
 // Each map has one or two havens: village islands flying the black flag, with a long quay, a battery that fires on the navy,
 // and stone harbour walls in the manner of Lyme Regis's Cobb: a long curved arm that wraps round from one side with a
@@ -5014,7 +5093,7 @@ function life2D(sx,sy){if(!BS||!PI||mode!=='pirate')return;if(LIFE.ref!==PI)life
 // navy stands off outside. Havens come from the map seed, so every player in an online battle has the same ones.
 const PORT_NAMES=['Port Mercy','Blackwater Cove','Lantern Key','Corsair\u2019s Rest','Rumrunner Bay','Smuggler\u2019s Reach'],PORT_R=140,PORT_JL=44;
 const PORTUI={tab:'yard',job:null,hint:null};
-function mkPort(I,a,name,k){k=k||1;const R0=islR(I,a),dx=Math.cos(a),dy=Math.sin(a),px=-dy,py=dx,j0=R0*.94,at=(s,l)=>({x:I.x+dx*s+px*l,y:I.y+dy*s+py*l});
+function mkPort(I,a,name,k){k=k||1;const R0=islR(I,a),dx=Math.cos(a),dy=Math.sin(a),px=-dy,py=dx,j0=I.main?R0-6:R0*.94,at=(s,l)=>({x:I.x+dx*s+px*l,y:I.y+dy*s+py*l});
   const c=at(R0+75*k,10*k),q0=at(j0,0),q1=at(j0+PORT_JL,0),fl=at(j0-3,9);
   // the walls, in harbour co-ordinates (s out from the island, l across): the Cobb's long curved arm, and a short pier
   const arm=[[R0+30,-112],[R0+90,-110],[R0+138,-94],[R0+172,-62],[R0+190,-24],[R0+192,6]].map(([s,l])=>at(R0+(s-R0)*k,l*k)),
@@ -5032,7 +5111,7 @@ function genPorts(isl,forts,rnd){const fi=new Set(forts.map(f=>f.isl)),ports=[];
   let cand=isl.filter(I=>!fi.has(I)&&I.r>=36).sort((a,b)=>b.r-a.r);if(!cand.length)cand=isl.filter(I=>!fi.has(I)).sort((a,b)=>b.r-a.r);
   for(const I of cand){if(ports.length>=2)break;if(ports.some(p=>Math.hypot(p.isl.x-I.x,p.isl.y-I.y)<450))continue;
     let best=null,bs=-1;
-    for(let k=0;k<24;k++){const a=k/24*6.283,R0=islR(I,a);let ok=true,cl=1e9;
+    for(let k=0;k<24;k++){const a=I.main?I.th0+(k/23-.5)*I.aw*1.5:k/24*6.283,R0=islR(I,a);if(I.main&&Math.abs(wrapA(a-I.thR))*I.r<280)continue;let ok=true,cl=1e9;
       for(let s=R0+20;s<=R0+300&&ok;s+=20)for(const l of[-90,0,90]){const x=I.x+Math.cos(a)*s-Math.sin(a)*l,y=I.y+Math.sin(a)*s+Math.cos(a)*l;
         if(Math.hypot(x,y)>1080||hit(I,x,y,60)){ok=false;break}for(const J of isl)if(J!==I)cl=Math.min(cl,Math.hypot(x-J.x,y-J.y)-J.r)}
       if(ok&&cl>bs){bs=cl;best=a}}
@@ -5046,7 +5125,7 @@ function genPorts(isl,forts,rnd){const fi=new Set(forts.map(f=>f.isl)),ports=[];
 const NAVAL_NAMES=['Fort Royal','Admiralty Harbour','King\u2019s Anchorage','Port Victory'];
 function navalPort(isl,forts,ports,rnd,hit,fi){const cand=isl.filter(I=>!fi.has(I)&&!I.port&&I.r>=30&&!ports.some(p=>Math.hypot(p.isl.x-I.x,p.isl.y-I.y)<450)).sort((a,b)=>b.r-a.r);
   for(const I of cand){let best=null,bs=-1;
-    for(let k=0;k<24;k++){const a=k/24*6.283;let ok=true,cl=1e9;const R0=islR(I,a);
+    for(let k=0;k<24;k++){const a=I.main?I.th0+(k/23-.5)*I.aw*1.5:k/24*6.283;if(I.main&&Math.abs(wrapA(a-I.thR))*I.r<280)continue;let ok=true,cl=1e9;const R0=islR(I,a);
       for(let s2=R0+20;s2<=R0+300&&ok;s2+=20)for(const l of[-90,0,90]){const x=I.x+Math.cos(a)*s2-Math.sin(a)*l,y=I.y+Math.sin(a)*s2+Math.cos(a)*l;if(Math.hypot(x,y)>1080||hit(I,x,y,60)){ok=false;break}for(const J of isl)if(J!==I)cl=Math.min(cl,Math.hypot(x-J.x,y-J.y)-J.r)}
       if(ok&&cl>bs){bs=cl;best=a}}
     if(best===null)continue;const nm=NAVAL_NAMES[Math.floor(rnd()*NAVAL_NAMES.length)],sz=portSizeFor(I,0,true,rnd);let p=mkPort(I,best,nm,PSIZE[sz].k);if(p.k>1&&p.walls.some(w=>w.some(q=>hit(I,q.x,q.y,25)||Math.hypot(q.x,q.y)>1100)))p=mkPort(I,best,nm,1);p.size=p.k>1?sz:'small';p.state='naval';p.naval=1;p.garrison=PSIZE[p.size].gar;p.cutters=PSIZE[p.size].cut;I.port=p;p.i=ports.length;ports.push(p);
