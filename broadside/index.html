@@ -2125,7 +2125,7 @@ function splash(x,y,n){for(let i=0;i<n*2;i++)sprayAdd(x+(Math.random()-.5)*2,y+(
  *   one-shot keys: Space or Esc pause menu, E spinnaker or starboard guns, Q port guns, V view (views.js)
  */
 const INPUT=Engine.input.create({map:{ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'},
-  pad:{buttons:{0:()=>kite(),2:()=>{if(S)firePlayer(-1)},9:()=>{if(menuOpen()){if(MENU.pause)closeMenu()}else if(started)openMenu(true)}}}});
+  pad:{buttons:{9:()=>{if(menuOpen()){if(MENU.pause)closeMenu()}else if(started)openMenu(true)}}}});
 const K=INPUT.held;
 INPUT.bindHold('#touch button[data-k]');
 INPUT.onKey(e=>{if((e.code==='Space'||e.code==='Escape')&&(started||menuOpen())){e.preventDefault();if(menuOpen()){if(MENU.pause)closeMenu()}else openMenu(true);return true}
@@ -4446,7 +4446,7 @@ function setStun(){if((!S)||mode!=='pirate'||!started||S.sunk)return;if(!(S.stun
 function stunTick(rd){if(!S)return;if(S.stun>0){S.stun-=rd;if(S.stun<=0){S.stun=0;S.stunCd=80;toast("Stun'sls taken in. They can be set again in "+Math.round(80/C.timeScale)+' s')}}else if(S.stunCd>0)S.stunCd=Math.max(0,S.stunCd-rd)}
 // Studding sails are rigged on booms run out from the yardarms of the square sails, so each one hangs from its own yard and swings with it.
 // The booms slide out first, then the sails drop. A cutter has no square sails, so she sets a running square sail on her mast as well.
-function stunRig(b,o){const TT=TYPES[b.type],haunt=!!TT.haunted,src=((SQ[b.type]?o.yards:o.tops)||[]).find(y=>y.sm&&y.sm.visible!==false),cm=src?src.sm.material:haunt?tatterMat():clothMat();   // the same canvas as her own sailsconst sp=haunt?M('#3b3a33',{roughness:.85}):M('#b99a68',{roughness:.7});
+function stunRig(b,o){const TT=TYPES[b.type],haunt=!!TT.haunted,src=((SQ[b.type]?o.yards:o.tops)||[]).find(y=>y.sm&&y.sm.visible!==false),cm=src?src.sm.material:haunt?tatterMat():clothMat();;const sp=haunt?M('#3b3a33',{roughness:.85}):M('#b99a68',{roughness:.7});
   let yards=(SQ[b.type]?o.yards:o.tops||[]).filter(y=>y.sm).map(y=>({yg:y.yg,sm:y.sm,w:y.sm.geometry.parameters.width,hh:y.sm.geometry.parameters.height,y0:y.sm.position.y}));
   if(SQ[b.type])yards=yards.filter(y=>y.w>=9);
   if(!yards.length){// cutter: a running square sail on her own yard, which only shows while the stun'sls are set
@@ -9590,6 +9590,54 @@ garLivery=function(obj,b){const c=b.cfg,R0=RG(),bandH=R0.band?new THREE.Color(R0
     else if(!m.map&&m.color&&c.tc){const h=m.color.getHexString();if(h==='7a1f18'||h==='a8823f'||h==='d1a043'||(bandH&&h===bandH)){x.material=m.clone();x.material.color.set(c.tc)}}});
   garHull(obj,c);garGuns(obj,c);if(c.deck==='mortar')garMortar(obj,b);
   if(c.flag&&c.flag!=='jolly'&&obj.pennant&&obj.pennant.material&&obj.pennant.material.map===skullTex){obj.pennant.material=obj.pennant.material.clone();obj.pennant.material.map=garFlagTex(c.flag)}};
+/* ---- games/broadside/gamepad.js ---- */
+/* broadside/gamepad: play with a Bluetooth controller (Xbox, PlayStation, Switch Pro, MFi), on iPad, iPhone or a computer.
+ *   Sailing   left stick / d-pad: steer and trim     RT or RB: starboard guns (hold to aim, let go to fire)   LT or LB: port guns
+ *             A: board   B: bow chasers (hold, let go)   X: sail plan   Y: change view   Select/View: sea chart   Start/Menu: pause
+ *             L3 (press the left stick): repair   R3: fleet orders   right stick: look round and zoom
+ *   Menus     d-pad or stick moves a gold highlight between the buttons, A presses it, B goes back, Start closes the pause menu
+ * Buttons send the same keys the keyboard does, so every action stays in one place. Standard gamepad mapping (Safari, Chrome). */
+const PAD={on:false,prev:{},f:null,rep:0,dir:'',name:'',told:false};
+const PADKEYS={0:'KeyB',1:'KeyR',2:'KeyX',3:'KeyY_view',4:'KeyQ',5:'KeyE',6:'KeyQ',7:'KeyE',10:'KeyG',11:'KeyF'};
+const padKey=(code,type)=>dispatchEvent(new KeyboardEvent(type,{code,key:code.replace('Key',''),bubbles:true}));
+// which screen is up: the captain's log, the chart, a port, the end of voyage or the menus
+function padRoot(){for(const id of['clBook','seachart','portCall','port','finish']){const e=$(id);if(e&&!e.hidden&&e.offsetParent!==null&&getComputedStyle(e).display!=='none')return e}
+  if(typeof menuOpen==='function'&&menuOpen())return $('intro')||document.body;return null}
+function padCands(root){const out=[];for(const e of root.querySelectorAll('button,[role=button],a[href],summary')){if(e.disabled||e.offsetParent===null)continue;const r=e.getBoundingClientRect();
+  if(r.width<4||r.height<4||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)continue;const st=getComputedStyle(e);if(st.visibility==='hidden'||+st.opacity===0)continue;out.push(e)}return out}
+function padFocus(e){if(PAD.f)PAD.f.classList.remove('padF');PAD.f=e;if(e){e.classList.add('padF');try{e.scrollIntoView({block:'nearest',inline:'nearest'})}catch(x){}}}
+function padMove(dx,dy,root){const C=padCands(root);if(!C.length){padFocus(null);return}
+  if(!PAD.f||!C.includes(PAD.f)){padFocus(C.find(e=>/^(mmGo|msNext)$/.test(e.id)&&e.offsetParent)||C.find(e=>e.classList.contains('on'))||C[0]);return}
+  const a=PAD.f.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
+  for(const e of C){if(e===PAD.f)continue;const r=e.getBoundingClientRect(),vx=r.left+r.width/2-ax,vy=r.top+r.height/2-ay,al=vx*dx+vy*dy,pp=Math.abs(vx*dy-vy*dx);if(al<=2)continue;const s=al+pp*2.2;if(s<bs){bs=s;best=e}}
+  if(best)padFocus(best)}
+function padBack(root){if(root.id==='seachart'&&typeof chartClose==='function'){chartClose();return}if(root.id==='clBook'){padKey('Escape','keydown');return}
+  const b=padCands(root).find(e=>e.classList.contains('clX')||/^(close|back|done|leave|later|not now|×|✕)$/i.test(e.textContent.trim())||/close|back/i.test(e.getAttribute('aria-label')||''));
+  if(b){b.click();return}if(typeof menuOpen==='function'&&menuOpen()&&MENU.pause)closeMenu()}
+function padTick(p){if(!p){if(PAD.f)padFocus(null);return}
+  if(!PAD.on){PAD.on=true;PAD.name=p.id||'';if(!PAD.told){PAD.told=true;toast('Controller connected: sticks steer and trim, triggers fire, A board, B bow guns, X sails, Y view, Select chart, Start menu')}}
+  const bt=i=>!!(p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.5)),root=padRoot(),now=performance.now();
+  if(root){   // menus and panels: move the highlight, A presses, B goes back
+    for(const k of['left','right','up','down'])INPUT.held[k]=false;
+    const ax=p.axes[0]||0,ay=p.axes[1]||0,d=bt(14)||ax<-.5?'l':bt(15)||ax>.5?'r':bt(12)||ay<-.5?'u':bt(13)||ay>.5?'d':'';
+    if(d&&(d!==PAD.dir||now>PAD.rep)){PAD.rep=now+(d!==PAD.dir?380:150);padMove(d==='l'?-1:d==='r'?1:0,d==='u'?-1:d==='d'?1:0,root)}PAD.dir=d;
+    if(!PAD.f||!root.contains(PAD.f))padMove(0,0,root);
+    if(bt(0)&&!PAD.prev[0]&&PAD.f){const f=PAD.f;f.click();setTimeout(()=>{if(PAD.f&&!PAD.f.offsetParent)padFocus(null)},60)}
+    if(bt(1)&&!PAD.prev[1])padBack(root);
+    if(bt(8)&&!PAD.prev[8]&&root.id==='seachart'&&typeof chartClose==='function')chartClose();
+    for(let i=0;i<17;i++)PAD.prev[i]=bt(i);return}
+  if(PAD.f)padFocus(null);
+  // at sea: buttons send the keyboard's keys; the guns and bow chasers aim while held and fire on release
+  for(const i in PADKEYS){const on=bt(i),was=!!PAD.prev[i];if(on===was)continue;let code=PADKEYS[i];
+    if(code==='KeyY_view'){if(on&&typeof cycleView==='function')cycleView();continue}
+    const hold=code==='KeyQ'||code==='KeyE'||code==='KeyR';if(on)padKey(code,'keydown');if(hold&&!on)padKey(code,'keyup')}
+  if(bt(8)&&!PAD.prev[8]&&typeof chartOpen==='function')chartOpen();
+  // right stick: look round and zoom
+  const rx=p.axes[2]||0,ry=p.axes[3]||0;if(Math.abs(rx)>.2)RIG.dYaw=clamp((RIG.dYaw||0)+rx*.045,-Math.PI,Math.PI);if(Math.abs(ry)>.25)CAMZ=clamp(CAMZ*(1+ry*.025),.35,3);
+  for(let i=0;i<17;i++)PAD.prev[i]=bt(i)}
+{const pg=INPUT.pollGamepad;INPUT.pollGamepad=function(){const p=pg();try{padTick(p)}catch(e){}return p}}
+addEventListener('gamepadconnected',e=>{PAD.told=false;PAD.on=false});addEventListener('gamepaddisconnected',()=>{PAD.on=false;padFocus(null);toast('Controller disconnected')});
+{const st=document.createElement('style');st.textContent='.padF{outline:3px solid #ffd060!important;outline-offset:2px;box-shadow:0 0 14px rgba(255,208,96,.85)!important}';document.head.appendChild(st)}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
