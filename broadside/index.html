@@ -7763,6 +7763,65 @@ function ice2D(sx,sy){if(ICE.ref!==PI)return;cx.fillStyle='rgba(236,244,248,.92)
 {const o=life3;life3=function(rt){o(rt);ice3()}}
 {const o=life2D;life2D=function(sx,sy){o(sx,sy);ice2D(sx,sy)}}
 {const o=chartDraw;chartDraw=function(){o();if(ICE.ref!==PI||!SEAC.open||!SEAC.sc)return;const c=$('scC').getContext('2d'),X=x=>SEAC.ox+x*SEAC.sc,Y=y=>SEAC.oy+y*SEAC.sc;c.save();c.fillStyle='rgba(236,244,248,.85)';c.beginPath();c.moveTo(X(-2000),Y(-3000));for(let x=-2000;x<=2000;x+=25)c.lineTo(X(x),Y(iceY(x)));c.lineTo(X(2000),Y(-3000));c.closePath();c.fill();c.fillStyle='#3a5a70';c.font='italic 13px "IM Fell English",Georgia,serif';c.textAlign='center';c.fillText('pack ice',X(S?S.x:0),Y(iceY(S?S.x:0))-8);c.restore()}}
+/* ---- games/broadside/balticice.js ---- */
+/* broadside/balticice: a Baltic winter sea, not just a few drifting bergs.
+ *   Drift ice   fields of broken floes (flat plates of white ice, some piled into ridges) lying across the sea. A ship pushes
+ *               through them slowly, shouldering the floes aside, and a fast one grinds her planking.
+ *   Fast ice    shore ice fringing the small islands, widest on their northern sides; it stops a ship like the pack does.
+ *   Pack ice    the edge creeping down from the north (iceedge.js) now starts in sight of the islands.
+ * Shown on the water, in the top view and on the sea chart. */
+const BI={ref:null,f:[],fl:[],fast:[],m:null,mf:null,k:0,hitT:0,tellT:0};
+function biGen(){BI.ref=PI;BI.f=[];BI.fl=[];BI.fast=[];BI.k=0;if(BI.m){BI.m.parent&&BI.m.parent.remove(BI.m);BI.m=null}if(BI.mf){BI.mf.parent&&BI.mf.parent.remove(BI.mf);BI.mf=null}
+  if(!PI||PI.tut||ENV_ACT!=='baltic')return;let r=(PI.isl.length*7919+13)>>>0;const R=()=>(r=(r*16807)%2147483647)/2147483647;
+  const nearPort=(x,y,m)=>PI.ports.some(p=>Math.hypot(x-p.x,y-p.y)<(p.R||120)+m);
+  for(let t=0;t<400&&BI.f.length<7;t++){const a=R()*6.283,d=260+R()*760,x=Math.cos(a)*d,y=Math.sin(a)*d,rad=70+R()*90;
+    if(nearPort(x,y,rad+60)||(S&&Math.hypot(x-S.x,y-S.y)<rad+120)||BI.f.some(f=>Math.hypot(f.x-x,f.y-y)<f.r+rad+60))continue;
+    const F={x,y,r:rad,i0:BI.fl.length};BI.f.push(F);
+    for(let k=0;k<Math.round(rad*1.35);k++){const aa=R()*6.283,dd=Math.sqrt(R())*rad,fx=x+Math.cos(aa)*dd,fy=y+Math.sin(aa)*dd;if(inIsland(fx,fy,6)||seaDepth0(fx,fy)<1.5)continue;
+      BI.fl.push({x:fx,y:fy,r:2+R()*R()*8+(dd<rad*.5?1.5:0),rot:R()*6.283,ridge:R()<.12,f:BI.f.length-1,wh:0})}
+    F.i1=BI.fl.length}
+  for(const I of PI.isl){if(I.main||I.port||PI.ports.some(p=>p.isl===I)||nearPort(I.x,I.y,(I.r||30)+40))continue;BI.fast.push(I)}}
+const fastW=a=>8+24*Math.max(0,-Math.sin(a))+4*Math.sin(a*3);   // widest to the north (heading 0 is -y)
+function inFast(x,y){for(const I of BI.fast){const dx=x-I.x,dy=y-I.y,d=Math.hypot(dx,dy);if(d>(I.r||30)+40)continue;const a=Math.atan2(dy,dx),R0=islR(I,a);if(d>R0-1&&d<R0+fastW(a))return I}return null}
+function inDrift(x,y){for(const F of BI.f)if(Math.hypot(x-F.x,y-F.y)<F.r)return F;return null}
+function biTick(rd){if(!PI||mode!=='pirate'||ENV_ACT!=='baltic'||PI.tut){BI.ref=null;return}if(BI.ref!==PI)biGen();const ts=C.timeScale||1;
+  for(const b of boats){if(b.sunk||b.docked||b.net)continue;
+    const I=inFast(b.x,b.y);if(I){const a=Math.atan2(b.y-I.y,b.x-I.x),R0=islR(I,a)+fastW(a)+2;
+      if(b===S){S.u=Math.min(S.u,.9);S.vx*=.9;S.vy*=.9;if(Wd.t>BI.hitT){BI.hitT=Wd.t+6*ts;S.hull=Math.max(0,S.hull-1.2*armorK());SND.crunch&&SND.crunch();toast('Shore ice! It grips her hull: back her out into open water');hullCheck()}}
+      else{b.x=I.x+Math.cos(a)*R0;b.y=I.y+Math.sin(a)*R0}continue}
+    const F=inDrift(b.x,b.y);if(!F)continue;const k=(1-Math.hypot(b.x-F.x,b.y-F.y)/F.r)*.6+.4,cap=b===S?2.6+2.4*(1-k):4;   // thicker toward the middle of the field
+    if(b.u>cap)b.u-=Math.min(b.u-cap,rd*1.6*ts*k);
+    if(b===S){if(Wd.t>BI.tellT){BI.tellT=Wd.t+50*ts;toast('Drift ice: she shoulders through the floes, slowly')}
+      if(S.u>3.6&&Wd.t>BI.hitT){BI.hitT=Wd.t+5*ts;S.hull=Math.max(0,S.hull-.8*armorK());SND.crunch&&SND.crunch();hullCheck()}
+      // floes are pushed aside by her hull
+      const L=TYPES[S.type].len*.5;for(let i=F.i0;i<F.i1;i++){const q=BI.fl[i],dx=q.x-S.x,dy=q.y-S.y,d=Math.hypot(dx,dy),m=L+q.r;if(d<m&&d>.01){const p=(m-d)*.25;q.x+=dx/d*p;q.y+=dy/d*p;q.mv=1}}}}}
+function biGeo(){const g=new THREE.CylinderGeometry(1,1,1,7,1);const P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),a=Math.atan2(z,x),k=.78+.22*Math.sin(a*3+1.1)+.12*Math.sin(a*5);P.setX(i,x*k);P.setZ(i,z*k)}g.computeVertexNormals();return g}
+function bi3(rt){const t3=T3;if(!t3)return;if(BI.ref!==PI||!BI.fl.length){if(BI.m)BI.m.visible=false;if(BI.mf)BI.mf.visible=false;return}
+  if(!BI.m){const n=BI.fl.length,m=new THREE.InstancedMesh(biGeo(),new THREE.MeshStandardMaterial({color:'#eef4f7',roughness:.55,metalness:0}),n),cl=new THREE.Color();
+    for(let i=0;i<n;i++){const q=BI.fl[i];cl.setHSL(.56,.18+((i*37)%10)/80,.86+((i*53)%10)/120);m.setColorAt(i,cl)}m.frustumCulled=false;BI.m=m;t3.sc.add(m);BI.k=0;BI.full=1}
+  if(!BI.mf&&BI.fast.length){   // the shore ice: a white apron round each small island
+    const pos=[],idx=[],NA=48;for(const I of BI.fast){const b0=pos.length/3;for(let j=0;j<=NA;j++){const a=j/NA*6.2832,R0=islR(I,a)-1.5,R1=islR(I,a)+fastW(a);pos.push(I.x+Math.cos(a)*R0,.32,I.y+Math.sin(a)*R0,I.x+Math.cos(a)*R1,.22,I.y+Math.sin(a)*R1)}
+      for(let j=0;j<NA;j++){const a=b0+j*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+    BI.mf=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#e9f1f5',roughness:.6,side:THREE.DoubleSide}));BI.mf.frustumCulled=false;t3.sc.add(BI.mf)}
+  if(BI.m.parent!==t3.sc)t3.sc.add(BI.m);if(BI.mf&&BI.mf.parent!==t3.sc)t3.sc.add(BI.mf);BI.m.visible=true;if(BI.mf)BI.mf.visible=true;
+  // each floe rides the swell: a slice of them re-read the sea every frame (all of them the first time, and any the ship has pushed)
+  const dm=t3.dm||new THREE.Object3D(),n=BI.fl.length,step=BI.full?n:Math.min(n,SMALL.matches?60:120);BI.full=0;
+  for(let c=0;c<step;c++){const i=(BI.k+c)%n,q=BI.fl[i];q.wh=waveAt(t3.WV,q.x,q.y,rt)*.8;biSet(dm,i,q)}BI.k=(BI.k+step)%n;
+  for(let i=0;i<n;i++){const q=BI.fl[i];if(q.mv){q.mv=0;biSet(dm,i,q)}}BI.m.instanceMatrix.needsUpdate=true}
+function biSet(dm,i,q){dm.position.set(q.x,q.wh+.12,q.y);dm.rotation.set(q.ridge?.12:0,q.rot,q.ridge?.08:0);dm.scale.set(q.r,q.ridge?.9:.32,q.r*(.7+.3*Math.sin(q.rot*3)));dm.updateMatrix();BI.m.setMatrixAt(i,dm.matrix)}
+function bi2D(sx,sy){if(BI.ref!==PI)return;cx.save();cx.fillStyle='rgba(238,245,249,.93)';
+  for(const q of BI.fl){const X=sx(q.x),Y=sy(q.y),r=q.r*PX;if(X<-r||Y<-r||X>W+r||Y>H+r)continue;cx.beginPath();for(let k=0;k<7;k++){const a=q.rot+k*.8976,rr=r*(.78+.22*Math.sin(k*2.6+q.rot));cx.lineTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr)}cx.fill()}
+  cx.fillStyle='rgba(233,241,245,.95)';for(const I of BI.fast){cx.beginPath();for(let j=0;j<=36;j++){const a=j/36*6.2832;cx.lineTo(sx(I.x+Math.cos(a)*(islR(I,a)+fastW(a))),sy(I.y+Math.sin(a)*(islR(I,a)+fastW(a))))}cx.closePath();cx.moveTo(sx(I.x+islR(I,0)),sy(I.y));for(let j=36;j>=0;j--){const a=j/36*6.2832;cx.lineTo(sx(I.x+Math.cos(a)*islR(I,a)),sy(I.y+Math.sin(a)*islR(I,a)))}cx.closePath();cx.fill('evenodd')}cx.restore()}
+{const o=pirateTick;pirateTick=function(rd,dt){o(rd,dt);biTick(rd)}}
+{const o=life3;life3=function(rt){o(rt);bi3(rt)}}
+{const o=life2D;life2D=function(sx,sy){o(sx,sy);bi2D(sx,sy)}}
+{const o=chartDraw;chartDraw=function(){o();if(BI.ref!==PI||!SEAC.open||!SEAC.sc)return;const c=$('scC').getContext('2d'),X=x=>SEAC.ox+x*SEAC.sc,Y=y=>SEAC.oy+y*SEAC.sc;c.save();
+  for(const F of BI.f){c.fillStyle='rgba(240,246,249,.55)';c.beginPath();c.arc(X(F.x),Y(F.y),F.r*SEAC.sc,0,7);c.fill();c.fillStyle='rgba(255,255,255,.9)';for(let i=F.i0;i<F.i1;i+=3){const q=BI.fl[i];c.fillRect(X(q.x)-1,Y(q.y)-1,Math.max(1.5,q.r*SEAC.sc),Math.max(1.5,q.r*SEAC.sc*.7))}
+    c.fillStyle='#3a5a70';c.font='italic 11px Georgia,serif';c.textAlign='center';c.fillText('drift ice',X(F.x),Y(F.y)+3)}
+  c.fillStyle='rgba(236,244,248,.9)';for(const I of BI.fast){c.beginPath();for(let j=0;j<=36;j++){const a=j/36*6.2832;c.lineTo(X(I.x+Math.cos(a)*(islR(I,a)+fastW(a))),Y(I.y+Math.sin(a)*(islR(I,a)+fastW(a))))}c.closePath();c.moveTo(X(I.x+islR(I,0)),Y(I.y));for(let j=36;j>=0;j--){const a=j/36*6.2832;c.lineTo(X(I.x+Math.cos(a)*islR(I,a)),Y(I.y+Math.sin(a)*islR(I,a)))}c.closePath();c.fill('evenodd')}c.restore()}}
+// the pack edge starts in sight of the islands, and creeps south a little faster
+{const o=iceTick;iceTick=function(rd){const fresh=ICE.ref!==PI;o(rd);if(fresh&&ICE.ref===PI)ICE.E=-1060;if(ICE.ref===PI)ICE.E=Math.min(-260,ICE.E+rd*.25)}}
 /* ---- games/broadside/magic-music.js ---- */
 /* broadside/magic-music: "a shanty for every moment". Reads the situation every tick and tells SND what to play, with no switch:
  *   calm  = becalmed or drifting slowly (a slow, low hum)
