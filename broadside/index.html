@@ -2733,8 +2733,26 @@ float kelvin(vec2 p,out float fm){fm=0.;float h=0.;
     float tw=(1.-smoothstep(bwt*.7+sp*.035*(1.+tk),bwt*1.4+sp*.08*(1.+tk),ax))*smoothstep(-Lh*.45,-Lh*.1,s)*exp(-sp/(Lh*2.5+U*7.+tk*Lh*2.));
     float arm=exp(-dl*dl/(.5+sp*.04))*smoothstep(0.,3.,sp)*exp(-sp/(Lh*2.+U*5.))*.55;
     float bow=smoothstep(-Lh*.2,Lh*.25,al)*(1.-smoothstep(Lh*.44,Lh*.53,al))*exp(-pow(max(ax-bw*1.,0.)/(.25+.06*U),2.))*smoothstep(bw*.5,bw*1.05,ax);
-    float sk=clamp(U/7.,0.,1.);fm+=(tw*(.75*sk*sk+tk*(.45+.45*sk))+arm*sk*(1.+tk*.6)+bow*.9*sqrt(sk))*b.z;}
+    float sk=clamp(U/7.,0.,1.);fm+=(tw*(.3*sk*sk+tk*(.12+.12*sk))+arm*sk*(.8+tk*.3)+bow*.9*sqrt(sk))*b.z;}
   return h;}
+// the wake a hull leaves along the path she actually sailed: a smoothed lane (small ripples damped), aerated pale water close astern,
+// and thin foam streaks drawn out along the track. uTr: 16 points per trail, newest first (x, z, metres astern, age in s; age<0 unused);
+// uTrB: per trail (centre x, centre z, radius, beam), beam 0 = no trail. Windward leaves these empty.
+#ifdef LOWQ
+#define NTR 2
+#else
+#define NTR 3
+#endif
+uniform vec4 uTr[48];uniform vec4 uTrB[3];
+float wakeTrail(vec2 p,out float wash,out float foamS){wash=0.;foamS=0.;float sl=0.;
+  for(int t=0;t<NTR;t++){vec4 B=uTrB[t];if(B.w<.1)continue;vec2 dB=p-B.xy;if(dot(dB,dB)>B.z*B.z)continue;
+    for(int i=0;i<15;i++){vec4 A=uTr[t*16+i],C=uTr[t*16+i+1];if(C.w<0.)break;vec2 ab=C.xy-A.xy;float L2=dot(ab,ab);if(L2<.01)continue;
+      float h=clamp(dot(p-A.xy,ab)/L2,0.,1.);vec2 q=A.xy+ab*h,dd=p-q;float d=length(dd),s=mix(A.z,C.z,h),w=B.w*.5+s*.05+.6;if(d>w*1.5)continue;
+      float age=mix(A.w,C.w,h),lane=1.-smoothstep(w*.55,w*1.3,d);sl=max(sl,lane*exp(-age/160.)*smoothstep(0.,B.w*.6,s));
+      float wv=lane*exp(-age/35.)*exp(-s/(B.w*7.+12.));wash=max(wash,wv);
+      float n=fbm(p*.42+vec2(float(t)*5.,0.))*.65+noise(p*1.9)*.35,core=1.-smoothstep(0.,w*.45,d);
+      foamS=max(foamS,smoothstep(.38,.7,n+core*.22)*min(1.,wv*1.5)*(.55+.45*core));}}
+  return sl;}
 uniform vec4 uRfA[16],uRfB[16];uniform float uRfN;uniform vec4 uWr[6];uniform float uWrD[6];uniform float uWrN;
 // reefs and sand bars: (x,z,half-length,half-width) and (cos,sin,depth,type)
 float extDepth(vec2 p){float d=-1.;for(int i=0;i<16;i++){if(float(i)>=uRfN)break;vec4 A=uRfA[i],B=uRfB[i];vec2 q0=p-A.xy;if(abs(q0.x)>A.z*1.35&&abs(q0.y)>A.z*1.35)continue;float u=(q0.x*B.x+q0.y*B.y)/A.z,v=(-q0.x*B.y+q0.y*B.x)/A.w,q=length(vec2(u,v));if(q>=1.3)continue;float z=mix(B.z,16.,smoothstep(.55,1.3,q));d=d<0.?z:min(d,z);}return d;}
@@ -2779,6 +2797,7 @@ void main(){
   {vec2 q=p*.85+uT*vec2(.11,-.07);float n0=noise(q),nx=noise(q+vec2(.08,0.)),nz=noise(q+vec2(0.,.08));gs+=vec2(nx-n0,nz-n0)/.08*.03*rough*nd;}
   #endif
   // boat wakes: shaded as extra slope from the Kelvin pattern (finite differences)
+  float wsh=0.,wfo=0.,wsl=wakeTrail(p,wsh,wfo);gs*=1.-.6*wsl;   // the wake lane lies smooth and glassy long after she has passed
   gPx=px;float wf=0.,wf1,wf2,kh=kelvin(p,wf);if(wf>0.||kh!=0.){float e=.3,k1=kelvin(p+vec2(e,0.),wf1),k2=kelvin(p+vec2(0.,e),wf2);gs+=vec2(k1-kh,k2-kh)/e;}
   vec3 N=normalize(vec3(-gs.x,max(ny,.25),-gs.y));
   float fres=.02+.98*pow(1.-max(dot(N,V),0.),5.);
@@ -2792,7 +2811,8 @@ void main(){
   float sss=pk*(.18+1.5*thru+.35*side)*clamp(Ls.y*1.6+.2,0.,1.);
   vec3 col=mix(deep,scat,clamp(.12*max(dot(N,Ls),0.)+pk*.16,0.,1.))+mix(vec3(.04,.56,.46),uSunC*vec3(.25,.6,.5),.2)*uLight*(1.-uCloud*.55)*sss*1.25;
   col*=mix(.78,1.1,smoothstep(.15,.9,crest));   // troughs lie in shadow, the backs of the swell catch light
-  col+=uSkyHor*.09*uLight*(1.-uCloud*.4);   // the water carries a little of the sky's colour everywhere, warm at dusk, blue by day
+  col+=uSkyHor*.09*uLight*(1.-uCloud*.4);
+  col=mix(col,vec3(.09,.42,.42)*uLight*uSeaT,wsh*.6);   // aerated water close astern glows pale green   // the water carries a little of the sky's colour everywhere, warm at dusk, blue by day
   col=mix(col,sky,clamp(fres,0.,1.));
   col*=1.-.25*clamp(pf/.35,0.,1.);
   col=mix(col,col*1.08+vec3(.02,.03,.03),clamp(-pf/.25,0.,1.));
@@ -2818,7 +2838,7 @@ void main(){
   fo=max(fo,wc*smoothstep(1.-uQt*(.36-.14*wc),1.-uQt*(.66-.14*wc),J2)*(.35+.65*ptc)*.55*smoothstep(.35,.7,tex));
   #endif
   // churned water from the hulls
-  fo=max(fo,clamp(wf,0.,1.)*smoothstep(.25,.7,tex*.7+fbm(p*2.3+uT*.6)*.5));
+  fo=max(fo,clamp(wf*.6,0.,1.)*smoothstep(.3,.75,tex*.7+fbm(p*2.3+uT*.6)*.5));fo=max(fo,wfo);
   // foam is made of bubbles: cellular breakup, denser in the middle of a patch
   if(fo>.01&&nd>.02){float bub=smoothstep(.12,.42,worley(p*5.5+uT*.15))*.6+smoothstep(.1,.5,worley(p*13.))*.4;fo*=mix(1.,.55+.75*bub,nd)*(1.+.3*smoothstep(.5,1.,fo));}
   float sk=smoothstep(.6,.82,fbm(vec2(dot(p,wd)*.045,dot(p,pa)*.5)))*wc*(.15+.45*ptc)*(.3+.7*nd+.3);
@@ -2877,7 +2897,7 @@ function init3D(){
       if(vP.y<0.)c=mix(uHor*.55,vec3(.015,.05,.09)*uL,smoothstep(0.,-.25,vP.y));gl_FragColor=vec4(c,1.);}`})));
   r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;const sm2=SMALL.matches?1024:2048;sun.shadow.mapSize.set(sm2,sm2);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.camera.near=1;sun.shadow.camera.far=900;sc.add(sun.target);
   const coT=new THREE.DataTexture(new Uint8Array([255,0,0,0]),1,1);coT.needsUpdate=true;
-  const seaU={uCoA:{value:coT},uCoB:{value:coT},uCoR:{value:new THREE.Vector4(0,0,0,0)},uWr:{value:[...Array(6)].map(()=>new THREE.Vector4())},uWrD:{value:[0,0,0,0,0,0]},uWrN:{value:0},uSeaT:{value:new THREE.Color(1,1,1)},uShT:{value:new THREE.Color(1,1,1)},uRfA:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfB:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfN:{value:0},uT:{value:0},uWa:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uWb:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uDw:{value:[...Array(NDW)].map(()=>new THREE.Vector4())},uFd:{value:new THREE.Vector2(4.2,6.5)},uQt:{value:.5},uWk:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uWk2:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uOff:{value:new THREE.Vector2()},uTws:{value:13},uCloud:{value:0},uFogDen:{value:.001},uAmp:{value:.4},
+  const seaU={uTr:{value:[...Array(48)].map(()=>new THREE.Vector4(0,0,0,-1))},uTrB:{value:[...Array(3)].map(()=>new THREE.Vector4())},uCoA:{value:coT},uCoB:{value:coT},uCoR:{value:new THREE.Vector4(0,0,0,0)},uWr:{value:[...Array(6)].map(()=>new THREE.Vector4())},uWrD:{value:[0,0,0,0,0,0]},uWrN:{value:0},uSeaT:{value:new THREE.Color(1,1,1)},uShT:{value:new THREE.Color(1,1,1)},uRfA:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfB:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfN:{value:0},uT:{value:0},uWa:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uWb:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uDw:{value:[...Array(NDW)].map(()=>new THREE.Vector4())},uFd:{value:new THREE.Vector2(4.2,6.5)},uQt:{value:.5},uWk:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uWk2:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uOff:{value:new THREE.Vector2()},uTws:{value:13},uCloud:{value:0},uFogDen:{value:.001},uAmp:{value:.4},
     uFogCol:{value:sRGB(.75,.82,.86)},uSun:{value:SUN},uSkyTop:{value:sRGB(.3,.52,.8)},uSkyHor:{value:sRGB(.72,.83,.9)},uPuff:{value:[...Array(12)].map(()=>new THREE.Vector4())},uGust:{value:0},uIsl:{value:[...Array(12)].map(()=>new THREE.Vector4())},uWd2:{value:new THREE.Vector2()},uRg:{value:new THREE.Vector4()},uRg2:{value:new THREE.Vector3(0,0,60)},uLight:{value:1},uSpec:{value:1},uSunC:{value:new THREE.Color(1,.94,.86)},uHA:{value:[...Array(8)].map(()=>new THREE.Vector4())},uHB:{value:[...Array(8)].map(()=>new THREE.Vector4())},uHC:{value:[...Array(8)].map(()=>new THREE.Vector4())}};
   const wvF=SMALL.matches?{f0:2.6,f1:4}:{f0:4.2,f1:6.5};seaU.uFd.value.set(wvF.f0,wvF.f1);
   const sea=new THREE.Mesh(SMALL.matches?radialGrid(205,180,.3,1.047):radialGrid(320,300,.25,1.03),new THREE.ShaderMaterial({uniforms:seaU,vertexShader:SEA_VS,fragmentShader:SEA_FS,side:THREE.DoubleSide,defines:SMALL.matches?{LOWQ:1}:{}}));
@@ -2887,7 +2907,7 @@ function init3D(){
   const foamM=new THREE.InstancedMesh(fq,new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
     vertexShader:`attribute float aA;varying float vA;varying vec2 vU,vP;void main(){vA=aA;vU=uv;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader:`varying float vA;varying vec2 vU,vP;${NOISE}
-    void main(){float d=length(vU-.5)*2.;if(d>1.)discard;float n=fbm(vP*1.1)*.7+noise(vP*4.)*.3,lace=smoothstep(.4,.6,n)+.35*smoothstep(.28,.48,n);gl_FragColor=vec4(.95,.98,1.,clamp(vA*2.,0.,1.)*(1.-d*d)*lace);}`}),FN);
+    void main(){float d=length(vU-.5)*2.;if(d>1.)discard;float n=noise(vP*3.1)*.55+noise(vP*9.)*.45,lace=.45+.55*smoothstep(.3,.7,n);gl_FragColor=vec4(.95,.98,1.,clamp(vA*2.,0.,1.)*(1.-d*d)*(1.-d*d)*lace*.8);}`}),FN);
   foamM.frustumCulled=false;foamM.count=0;sc.add(foamM);
   // next-mark beacon (ignores fog: it's your chartplotter)
   const bm=new THREE.MeshBasicMaterial({color:0xff5b45,transparent:true,opacity:.5,depthWrite:false,fog:false});
@@ -3995,7 +4015,7 @@ function render3D(rt){
   // foam lying on the water
   const dm=t3.dm,fa=t3.fA.array;let n=0;
   const fpar=(t3.fpar=(t3.fpar||0)^1);   // each foam patch re-reads the sea every other frame (a frame's drift is under a centimetre)
-  for(const f of foam){if(n>=900)break;const k=1-f.a/f.l;if(f.wh===undefined||(n&1)===fpar)f.wh=waveAt(t3.WV,f.x,f.y,rt,1);dm.position.set(f.x,f.wh+.03,f.y);const s=f.r*1.7;dm.scale.set(s,1,s);dm.rotation.set(0,f.x*7.3,0);dm.updateMatrix();t3.foamM.setMatrixAt(n,dm.matrix);fa[n]=k*k*.32;n++}
+  for(const f of foam){if(n>=900)break;const k=1-f.a/f.l;if(f.wh===undefined||(n&1)===fpar)f.wh=waveAt(t3.WV,f.x,f.y,rt,1);dm.position.set(f.x,f.wh+.03,f.y);const s=f.r*1.7;dm.scale.set(s,1,s);dm.rotation.set(0,f.x*7.3,0);dm.updateMatrix();t3.foamM.setMatrixAt(n,dm.matrix);fa[n]=k*k*.2;n++}
   t3.foamM.count=n;t3.foamM.instanceMatrix.needsUpdate=true;t3.fA.needsUpdate=true;
   // wind streaks
   if(typeof SAILSUN!=='undefined'){SAILSUN.v.value.copy(t3.SUN).transformDirection(t3.cam.matrixWorldInverse);SAILSUN.c.value.copy(t3.sun.color).multiplyScalar(Math.min(1,t3.sun.intensity/2.4))}
@@ -8547,9 +8567,9 @@ function fdWater(rd,dt){if(!S||!(rd>0))return;const sm=SMALL.matches,ts=C.timeSc
     if(L>12){b.fdHf=(b.fdHf||0)+rd*cut*sk*(big?16:7);while(b.fdHf>1){b.fdHf--;const a=L*(.46-R()*.62),q=a/(L*.5),hb=B*.5*(1-.6*q*q)+.25;
       for(const sd of[-1,1]){const ov=(.3+R()*.6)*(.5+sk);foam.push({x:b.x+fx*a+rx*sd*hb,y:b.y+fy*a+ry*sd*hb,vx:rx*sd*ov,vy:ry*sd*ov,a:0,l:3+R()*2.5,r:.45+R()*.5})}}}
     // a hard turn: the stern skids out and churns a broad white slick on the outside of the turn
-    if(b.fdTk>.05){b.fdTf=(b.fdTf||0)+rd*cut*b.fdTk*(big?22:9)*Math.min(1.5,u/6);const so=-(b.fdTd||1);
+    if(b.fdTk>.05){b.fdTf=(b.fdTf||0)+rd*cut*b.fdTk*(big?9:4)*Math.min(1.5,u/6);const so=-(b.fdTd||1);
       while(b.fdTf>1){b.fdTf--;const a=-L*(.34+R()*.18),w=B*(.35+R()*.45),v=.8+R()*1.6;
-        foam.push({x:b.x+fx*a+rx*so*w,y:b.y+fy*a+ry*so*w,vx:rx*so*v,vy:ry*so*v,a:0,l:6+R()*4,r:.9+R()*1.3})}}}}
+        foam.push({x:b.x+fx*a+rx*so*w,y:b.y+fy*a+ry*so*w,vx:rx*so*v,vy:ry*so*v,a:0,l:4+R()*3,r:.55+R()*.7})}}}}
 {const o0=tickHook;tickHook=function(rd,dt){o0(rd,dt);try{fdWater(rd,dt)}catch(e){fdErr(e)}}}
 // per 3D frame: sails, hole rims, soot, the wake's turn whitening and the splash columns
 function fd3D(rt,dt){const t3=T3,sm=SMALL.matches;
@@ -9706,6 +9726,24 @@ function padTick(p){if(!p){if(PAD.f)padFocus(null);return}
 {const pg=INPUT.pollGamepad;INPUT.pollGamepad=function(){const p=pg();try{padTick(p)}catch(e){}return p}}
 addEventListener('gamepadconnected',e=>{PAD.told=false;PAD.on=false});addEventListener('gamepaddisconnected',()=>{PAD.on=false;padFocus(null);toast('Controller disconnected')});
 {const st=document.createElement('style');st.textContent='.padF{outline:3px solid #ffd060!important;outline-offset:2px;box-shadow:0 0 14px rgba(255,208,96,.85)!important}';document.head.appendChild(st)}
+/* ---- games/broadside/wake3d.js ---- */
+/* broadside/wake3d: the wake follows the path a ship actually sailed. Each frame the player's ship and the two nearest ships under way
+ * drop stern points along their track (every half a hull length or so); the sea shader (wakeTrail in view3d.js) draws a lane along them:
+ * smoothed glassy water that lasts a couple of minutes, pale aerated water close astern and thin foam streaks drawn out along the track.
+ * Through a turn the wake curves with her, instead of trailing straight out from her current heading. */
+const WK={sel:[]};
+function wakeRec(b,now){const TT=TYPES[b.type]||TYPES.ship,L=TT.len,fx=Math.sin(b.h),fy=-Math.cos(b.h),x=b.x-fx*L*.44,y=b.y-fy*L*.44,w=b.wk||(b.wk={pts:[],cum:0,lx:x,ly:y,t:now});
+  const dd=Math.hypot(x-w.lx,y-w.ly);if(dd>60){w.pts.length=0;w.cum=0}else w.cum+=dd;w.lx=x;w.ly=y;
+  const sp=clamp(L*.45,4,12);if(!w.pts.length||w.cum-w.pts[0].c>=sp){w.pts.unshift({x,y,c:w.cum,t:now});if(w.pts.length>15)w.pts.length=15}
+  while(w.pts.length&&now-w.pts[w.pts.length-1].t>150)w.pts.pop();return w}
+function wakeUpd(){const t3=T3,U=t3&&t3.seaU;if(!U||!U.uTr||!S)return;const now=Wd.t/(C.timeScale||1),T=U.uTr.value,BB=U.uTrB.value,n=SMALL.matches?2:3;
+  const cand=boats.filter(b=>b!==S&&!b.sunk&&b.wk&&b.wk.pts.length>1&&dist(b,S)<320).sort((a,c)=>dist(a,S)-dist(c,S)),sel=[S,...cand].slice(0,n);
+  for(let k=0;k<3;k++){const b=sel[k],w=b&&b.wk;if(!w||w.pts.length<1){BB[k].set(0,0,0,0);for(let i=0;i<16;i++)T[k*16+i].set(0,0,0,-1);continue}
+    const TT=TYPES[b.type]||TYPES.ship,ps=[{x:w.lx,y:w.ly,c:w.cum,t:now},...w.pts].slice(0,16);let cx=0,cy=0;for(const q of ps){cx+=q.x;cy+=q.y}cx/=ps.length;cy/=ps.length;let r=0;
+    for(let i=0;i<16;i++){const q=ps[i];if(q){T[k*16+i].set(q.x,q.y,w.cum-q.c,now-q.t);r=Math.max(r,Math.hypot(q.x-cx,q.y-cy)+TT.beam*.5+(w.cum-q.c)*.05+4)}else T[k*16+i].set(0,0,0,-1)}
+    BB[k].set(cx,cy,r,TT.beam)}}
+{const o0=tickHook;tickHook=function(rd,dt){o0(rd,dt);if(!S||view==='top'&&!T3)return;const now=Wd.t/(C.timeScale||1);for(const b of boats)if(!b.sunk&&(b===S||dist(b,S)<420))wakeRec(b,now)}}
+{const r0=render3D;render3D=function(){try{wakeUpd()}catch(e){}return r0.apply(this,arguments)}}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
