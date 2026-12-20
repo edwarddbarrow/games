@@ -174,6 +174,7 @@ header .btns{display:flex;gap:8px;align-items:center}
     <button id="stbdBtn" style="display:none">Starboard guns (E)</button>
     <button id="ammoBtn" style="display:none">Ammo: round shot (C)</button>
     <button id="pumpBtn" style="display:none">Man the pumps (P)</button>
+    <button id="repairBtn" style="display:none">Repair at sea (G)</button>
     <button id="stunBtn" style="display:none">Set the stun'sls (T)</button>
     <button id="chaseBtn" style="display:none">Bow chasers (R)</button>
     <button id="boardBtn" style="display:none">Board a ship (B)</button>
@@ -211,7 +212,7 @@ header .btns{display:flex;gap:8px;align-items:center}
   <div id="touch">
     <div class="tc" id="tl"><button data-k="left" aria-label="Steer to port"><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 6 12l10 8z"/></svg></button><button data-k="right" aria-label="Steer to starboard"><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l10 8-10 8z"/></svg></button></div>
     <div class="tc" id="tr"><button id="tKite">Kite</button><button id="tStbd" style="display:none">Stbd</button><button data-k="up">Sheet<br>in</button><button data-k="down">Sheet<br>out</button></div>
-    <button id="tRw" aria-label="Hold to rewind">⟲</button><button id="tAmmo" style="display:none" aria-label="Change ammunition">Round</button><button id="tPump" style="display:none" aria-label="Man the pumps">Pumps</button><button id="tStun" style="display:none" aria-label="Set studding sails for a burst of speed">Stun'sls</button><button id="tChase" style="display:none" aria-label="Fire the bow chasers">Bow<br>guns</button><button id="tBoard" style="display:none" aria-label="Board the ship alongside">Board</button><button id="tFleet" style="display:none" aria-label="Fleet orders">Fleet</button><button id="tCmd" style="display:none" aria-label="Take command of another ship">Swap<br>ship</button>
+    <button id="tRw" aria-label="Hold to rewind">⟲</button><button id="tAmmo" style="display:none" aria-label="Change ammunition">Round</button><button id="tPump" style="display:none" aria-label="Man the pumps">Pumps</button><button id="tRepair" style="display:none" aria-label="Repair at sea">Repair</button><button id="tStun" style="display:none" aria-label="Set studding sails for a burst of speed">Stun'sls</button><button id="tChase" style="display:none" aria-label="Fire the bow chasers">Bow<br>guns</button><button id="tBoard" style="display:none" aria-label="Board the ship alongside">Board</button><button id="tFleet" style="display:none" aria-label="Fleet orders">Fleet</button><button id="tCmd" style="display:none" aria-label="Take command of another ship">Swap<br>ship</button>
   </div>
 </main>
 
@@ -581,6 +582,13 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
 :root[data-game=broadside] #mmGo.pulse{animation:mmPulse .8s ease-in-out 3}
 #mpC .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}#mpC .row button{flex:1 1 0;min-height:48px;margin:0}#mpC .row button.solid{flex-grow:1.6}
 @keyframes mmPulse{50%{transform:scale(1.06);box-shadow:0 0 0 4px #f2d27a}}
+
+#repairBtn{width:100%}#repairBtn.on,#touch #tRepair.on{background:#2f6b3a;border-color:#2f6b3a;color:#fff}
+:root[data-game=broadside] #touch #tRepair.on,:root[data-game=broadside] #repairBtn.on{background:linear-gradient(#4f8a3a,#2c5a22);color:#fff}
+#touch #tRepair{position:absolute;right:calc(10px + var(--sr));bottom:calc(362px + var(--sb));width:56px;height:56px;pointer-events:auto;font-size:12px;line-height:1.1;border-radius:50%}
+:root[data-tab][data-game=broadside] #touch #tRepair{right:calc(10px + var(--sr));bottom:calc(306px + var(--sb));width:56px;height:56px;font-size:12px}
+:root[data-phone][data-game=broadside] #touch #tRepair{right:calc(6px + var(--sr));bottom:calc(258px + var(--sb));width:48px;height:48px;font-size:11px}
+:root[data-repair] #touch #tKite,:root[data-repair] #touch #tStbd,:root[data-repair] #touch #tChase{opacity:.45}
 </style>
 
 <div class="ov" id="intro">
@@ -734,7 +742,7 @@ function envAt(W,x,y){let rain=C.rain,fog=0;
   rain=clamp(rain,0,1);fog=clamp(fog,0,1);
   return{rain,fog,vis:Math.min(fog>.02?120+(1-fog)**2*400:1e4,rain>.05?100+(1-rain)*700:1e4)}}
 // Coordinates: x right, y down (metres). Heading 0 = up, clockwise positive. u forward / v starboard speed in knots.
-function step(S,I,dt,W,boats){
+function step(S,I,dt,W,boats){if(S.moorLock){S.u=0;S.v=0;S.vx=0;S.vy=0;S.dh=0;return S}
   const T=TYPES[S.type]||TYPES.yacht,h0=S.h,w=windAt(W,S.x,S.y,boats,S);S.wf=w.wf;S.tws=w.tws;
   if(S.sunk){S.u*=1-Math.min(1,dt*.5);S.v=0;S.heel=0;S.dh=0;S.vx=S.vy=0;return S}
   const ws=w.tws*KT,Wx=-Math.sin(w.wf)*ws,Wy=Math.cos(w.wf)*ws;
@@ -1191,6 +1199,7 @@ function tick(rd){rwSnap();
   for(const sh of shots){sh.x+=sh.vx*rd;sh.y+=sh.vy*rd;sh.vz-=9.81*rd*1.6;sh.z+=sh.vz*rd;
     if(sh.own&&!sh.dead){for(const o of boats){if(!o.navy||o.sunk||Math.abs(o.x-sh.x)>45||Math.abs(o.y-sh.y)>45)continue;if(inHull(o,sh.x,sh.y,sh.z)){sh.dead=true;sh.own.hit.set(o,(sh.own.hit.get(o)||0)+1);for(let i=0;i<6;i++)sprayAdd(sh.x,sh.y,sh.z,(Math.random()-.5)*9,(Math.random()-.5)*9,2+Math.random()*5,1.6,1);break}}
       if(!sh.dead&&PI)for(const f of PI.forts){if(!f.dead&&!f.friend&&Math.hypot(f.x-sh.x,f.y-sh.y)<15&&sh.z<18){sh.dead=true;sh.own.fort.set(f,(sh.own.fort.get(f)||0)+1);break}}
+      if(!sh.dead&&PI&&PI.ports&&mode==='pirate')harbShot(sh);
       if(!sh.dead&&SEA.ref===PI)for(const k of SEA.kr){if((k.st==='hold'||k.st==='rise')&&Math.hypot(k.x-sh.x,k.y-sh.y)<9&&sh.z<14){sh.dead=true;(sh.own.kr=sh.own.kr||new Map()).set(k,(sh.own.kr.get(k)||0)+1);for(let i=0;i<5;i++)sprayAdd(sh.x,sh.y,sh.z,(Math.random()-.5)*9,(Math.random()-.5)*9,2+Math.random()*5,1.6,1);break}}}
     if(sh.z<=0&&!sh.dead){sh.dead=true;splash(sh.x,sh.y,3);if(sh.own)sh.own.land.push({x:sh.x,y:sh.y})}
     if(sh.dead&&sh.own&&!sh.done){sh.done=1;if(--sh.own.left<=0)volleyDone(sh.own)}}
@@ -2871,7 +2880,7 @@ function updPirate3(rt){const t3=T3;if(t3.pirRef!==PI)buildPirate3();ISLU.uTime.
   for(const t of PI.tre){let o=t3.lootObj.get(t);if(t.got){if(o){t3.pirG.remove(o);t3.lootObj.delete(t)}continue}
     if(!o){o=lootMesh(t);t3.lootObj.set(t,o);t3.pirG.add(o)}const h=waveAt(t3.WV,t.x,t.y,rt);o.position.set(t.x,h+.1,t.y);o.rotation.set(Math.sin(rt*1.3+t.ph)*.15,rt*.3+t.ph,Math.cos(rt*1.1+t.ph)*.15);
     if(o.userData.spin)o.userData.spin.rotation.y=rt*2;o.userData.glow.scale.setScalar(1+.15*Math.sin(rt*4+t.ph))}
-  portAnim3(rt);updSea3(rt);treasure3(rt);local3(rt);
+  portAnim3(rt);harbDmg3(rt);updSea3(rt);treasure3(rt);local3(rt);
   for(const f of PI.forts){const u=f.o3&&f.o3.userData;if(!u)continue;
     if(f.dead&&!u.ruined){u.ruined=true;u.upper.visible=false;u.fl.visible=false;u.base.scale.y=.62;u.base.material=u.base.material.clone();u.base.material.color.setHex(0x6e665c)}
     if(!u.ruined){const P=u.fl.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,Math.sin(rt*5-x*2+f.a)*.16*x/3.2)}P.needsUpdate=true}}}
@@ -3057,10 +3066,10 @@ function shipHit0(o,by,am){if(o.safe&&mode==='pirate'&&am!=='reef'&&am!=='fire')
   o.hp-=rake&&am!=='chain'?2:1;if(rake&&by===S)toast('Raking fire! Double damage down her length');o.dmg=clamp(1-o.hp/(o.hpMax||2),0,1);if(o.hp<=0&&!o.sunk){o.sunk=true;o.sinkT=0;if(PI.board&&PI.board.t===o)PI.board=null;if(o.fleet){PI.lost++;toast('Your '+o.name+' is going down! Her cargo is adrift')}else{if(o.merchant)PI.merch=(PI.merch||0)+1;else PI.sunk++;toast(o.name+' is sinking! Her cargo is adrift')}
     for(let i=0;i<(o.galleon?9:o.merchant?5:3);i++)PI.tre.push({x:o.x+(Math.random()-.5)*30,y:o.y+(Math.random()-.5)*30,t:LK[Math.floor(Math.random()*LK.length)],ph:Math.random()*6})}
   else if(o.hp>0)toast(o.name+' hit!')}
-function fortHit(f){if(f.dead)return;f.hp--;SND.hit(dist(f,S));gunSmoke.push({x:f.x,y:f.y,z:8,vx:0,vy:0,r:4,a:0,l:7});
+function fortHit(f){if(f.dead)return;f.hp--;if(f.port&&f.port.naval&&f.port.state!=='haven')harbHit(f.port,'bat',f.x,f.y,6);SND.hit(dist(f,S));gunSmoke.push({x:f.x,y:f.y,z:8,vx:0,vy:0,r:4,a:0,l:7});
   if(f.hp<=0){f.dead=true;PI.fortsDown++;toast('Fort destroyed! Treasure is floating off the dock');for(let i=0;i<4;i++)PI.tre.push({x:f.dx+(Math.random()-.5)*26,y:f.dy+(Math.random()-.5)*26,t:i?LK[Math.floor(Math.random()*LK.length)]:'jewels',ph:Math.random()*6})}
   else toast('Fort hit! '+f.hp+' more to silence it')}
-function firePlayer(side){if(!S||!started||!WAR[S.type]||S.sunk)return;const k=side<0?'cdP':'cdS';if((S[k]||0)>Wd.t){toast((side<0?'Port':'Starboard')+' guns reloading… '+Math.ceil((S[k]-Wd.t)/C.timeScale)+' s');return}
+function firePlayer(side){if(!S||!started||!WAR[S.type]||S.sunk)return;if(mode==='pirate'&&repairBlocked())return;const k=side<0?'cdP':'cdS';if((S[k]||0)>Wd.t){toast((side<0?'Port':'Starboard')+' guns reloading… '+Math.ceil((S[k]-Wd.t)/C.timeScale)+' s');return}
   S[k]=Wd.t+18*(.55+.45*(TYPES[S.type].guns||15)/15)*(mode==='pirate'&&PI?(1/(.45+.55*clamp(crewOf(S)/crewMax(S),0,1)))*(S.pump?1.8:1)*(PI.up?1-.2*(PI.up.reload||0):1):1);const hits=fireSide(S,side);if(mode==='pirate'&&PI)fleetVolley();
   if(mode==='pirate')return;toast((side<0?'Port':'Starboard')+' broadside!'+(hits.length?' Aim true: '+[...new Set(hits)].join(', '):mode==='pirate'||mode==='fleet'?' No target abeam on that side':''))}
 // enemy navy ships: patrol, then close in to get you abeam and fire
@@ -3100,7 +3109,7 @@ function pirAI(b,rd){if(b.fleet)return fleetAI(b,rd);if(b.merchant)return merchA
     if(lat>10&&Math.abs(al)<lat*.45+12){b[k]=Wd.t+42+(1-sk)*20;fireSide(b,sd)}}
   if(dP<270&&(b.cdC||0)<Wd.t&&!b.tutT){const fx=Math.sin(b.h),fy=-Math.cos(b.h),dx=T0.x-b.x,dy=T0.y-b.y,al=dx*fx+dy*fy,lat=Math.abs(dx*Math.cos(b.h)+dy*Math.sin(b.h));if(al>25&&lat<al*.3+8){b.cdC=Wd.t+15+(1-sk)*10;npcChase(b,T0)}}
   return{rudder:clamp(err/(14*D),-1,1)*(.45+.3*sk)}}
-function pirateTick(rd,dt){if(!PI||PI.over)return;diffScale();cdGuard();dmgSail();fleetChip();portTick(rd,dt);kedgeTick(rd);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);seaTick(rd);raidTick(rd);raidPanel();merchTick(rd);buryTick(rd);craftTick(rd);if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
+function pirateTick(rd,dt){if(!PI||PI.over)return;diffScale();cdGuard();dmgSail();fleetChip();portTick(rd,dt);kedgeTick(rd);harbTick(rd);repairTick(rd);anchorTick(rd);groundTick(rd);leadTick(rd);if(PI.tut)tutTick(rd);boardTick(rd);boardPanel();stunTick(rd);aimTick(rd);damageTick(rd);navyMorale(rd);voyTick(rd);seaTick(rd);raidTick(rd);raidPanel();merchTick(rd);buryTick(rd);craftTick(rd);if(TYPES[S.type].haunted&&!S.sunk&&S.hull<100)S.hull=Math.min(100,S.hull+dt*.12);
   {const bt=PI.board?null:boardTarget();if(bt&&bt!==PI.hintT){PI.hintT=bt;toast('Alongside '+bt.name+': press B (or Board) to send your boarders over')}if(!bt&&PI.hintT&&dist(PI.hintT,S)>BOARD_R+20)PI.hintT=null}
   for(const q of fxq)q.t-=rd;const due=fxq.filter(q=>q.t<=0);fxq=fxq.filter(q=>q.t>0);due.forEach(q=>q.f());
   // running aground
@@ -3137,7 +3146,7 @@ function aimTraj(sd,i,NG,pts,level){const g=gunAt(S,sd,i,NG),am=S.ammo||'round',
   if(pts)pts.push(x,Math.max(0,z),y);return{x,y,hit}}
 function autoElev(sd){if(sd===2){const fx=Math.sin(S.h),fy=-Math.cos(S.h),rx=Math.cos(S.h),ry=Math.sin(S.h);let bd=1e9;for(const o of boats){if(!o.navy||o.sunk)continue;const dx=o.x-S.x,dy=o.y-S.y,al=dx*fx+dy*fy,lat=Math.abs(dx*rx+dy*ry);if(al>10&&al<320&&lat<al*.45+12)bd=Math.min(bd,al)}if(PI)for(const f of PI.forts){if(f.dead||f.friend)continue;const dx=f.x-S.x,dy=f.y-S.y,al=dx*fx+dy*fy,lat=Math.abs(dx*rx+dy*ry);if(al>10&&al<320&&lat<al*.45+12)bd=Math.min(bd,al)}if(bd>1e8)return;let be=.5,err=1e9;for(let e=0;e<=1.001;e+=.04){S.elev=e;const r=aimTraj(2,0,2,null,true),d=Math.abs((r.x-S.x)*fx+(r.y-S.y)*fy-bd);if(d<err){err=d;be=e}}S.elev=be;return}let bd=1e9;for(const o of boats){if(!o.navy||o.sunk)continue;const dx=o.x-S.x,dy=o.y-S.y,lat=(dx*Math.cos(S.h)+dy*Math.sin(S.h))*sd,al=dx*Math.sin(S.h)-dy*Math.cos(S.h);if(lat<8||lat>260||Math.abs(al)>lat*.6+20)continue;bd=Math.min(bd,lat)}if(PI&&mode==='pirate')for(const f of PI.forts){if(f.dead||f.friend)continue;const dx=f.x-S.x,dy=f.y-S.y,lat=(dx*Math.cos(S.h)+dy*Math.sin(S.h))*sd,al=dx*Math.sin(S.h)-dy*Math.cos(S.h);if(lat<8||lat>260||Math.abs(al)>lat*.6+20)continue;bd=Math.min(bd,lat)}
   if(bd>1e8)return;let be=.5,err=1e9;for(let e=0;e<=1.001;e+=.04){S.elev=e;const r=aimTraj(sd,1,3,null,true),d=Math.abs(((r.x-S.x)*Math.cos(S.h)+(r.y-S.y)*Math.sin(S.h))*sd-bd);if(d<err){err=d;be=e}}S.elev=be}
-function aimStart(sd){if(!S||!started||!WAR[S.type]||S.sunk)return;if(sd===2&&(mode!=='pirate'||!PI))return;if(mode!=='pirate'){firePlayer(sd);return}const k=sd<0?'cdP':sd===2?'cdC':'cdS';if((S[k]||0)>Wd.t||(sd===2&&(S.inPort||S.docked))){sd===2?chaseFire():firePlayer(sd);return}
+function aimStart(sd){if(!S||!started||!WAR[S.type]||S.sunk)return;if(mode==='pirate'&&repairBlocked())return;if(sd===2&&(mode!=='pirate'||!PI))return;if(mode!=='pirate'){firePlayer(sd);return}const k=sd<0?'cdP':sd===2?'cdC':'cdS';if((S[k]||0)>Wd.t||(sd===2&&(S.inPort||S.docked))){sd===2?chaseFire():firePlayer(sd);return}
   AIM.sd=sd;AIM.man=false;AIM.t=0;autoElev(sd)}
 function aimEnd(sd){if(AIM.sd!==sd)return;AIM.sd=0;sd===2?chaseFire(true):firePlayer(sd)}
 function aimTick(rd){if(!AIM.sd)return;if(!S||S.sunk||!started){AIM.sd=0;return}AIM.t+=rd;if(K.up||K.down){S.elev=clamp((S.elev??.5)+((K.up?1:0)-(K.down?1:0))*.45*rd,0,1);AIM.man=true}else if(!AIM.man&&(AIM.t%1.2)<rd)autoElev(AIM.sd)}
@@ -3323,7 +3332,7 @@ function stun3D(){for(const[b,o] of T3.boatObj){if(!WAR[b.type])continue;const o
     if(o.runSq){o.runSq.visible=R0.k>0;o.runSq.rotation.y=-b.bs*(90-b.boom)*.55*D;o.runSq.children[1].scale.y=Math.max(.001,e(ks));o.runSq.children[1].position.y=-(o.runSq.children[1].geometry.parameters.height*e(ks))/2-.1;o.runSq.children[1].scale.z=(.25+.75*b.eff)}
     for(const sd of R0.sides){sd.G.visible=R0.k>0;sd.G.scale.x=Math.max(.001,e(kb));sd.pv.scale.y=Math.max(.001,e(ks));sd.pv.scale.z=sd.sm.scale.z}}}
 /* ===== Bow chasers: two long guns in the bow (R) for firing on a ship you are chasing ===== */
-function chaseFire(aimed){if(!S||!started||!WAR[S.type]||S.sunk||mode!=='pirate'||!PI)return;if(S.inPort||S.docked){toast('Harbour rules: no firing in port');return}S.safeT=0;if((S.cdC||0)>Wd.t){toast('Bow chasers reloading… '+Math.ceil((S.cdC-Wd.t)/C.timeScale)+' s');return}
+function chaseFire(aimed){if(!S||!started||!WAR[S.type]||S.sunk||mode!=='pirate'||!PI)return;if(repairBlocked())return;if(S.inPort||S.docked){toast('Harbour rules: no firing in port');return}S.safeT=0;if((S.cdC||0)>Wd.t){toast('Bow chasers reloading… '+Math.ceil((S.cdC-Wd.t)/C.timeScale)+' s');return}
   S.cdC=Wd.t+9*(PI.up?1-.2*(PI.up.reload||0):1);const fx=Math.sin(S.h),fy=-Math.cos(S.h),rx=Math.cos(S.h),ry=Math.sin(S.h),L=TYPES[S.type].len,am=S.ammo==='chain'?'chain':'round',v=AMV[am];
   let bd=160;for(const o of boats){if(!o.navy||o.sunk)continue;const dx=o.x-S.x,dy=o.y-S.y,al=dx*fx+dy*fy,lat=Math.abs(dx*rx+dy*ry);if(al>10&&al<320&&lat<al*.45+12)bd=Math.min(bd,al)}if(PI)for(const f of PI.forts){if(f.dead||f.friend)continue;const dx=f.x-S.x,dy=f.y-S.y,al=dx*fx+dy*fy,lat=Math.abs(dx*rx+dy*ry);if(al>10&&al<320&&lat<al*.45+12)bd=Math.min(bd,al)}
   const z0=L>30?3.6:L>18?2.6:2,tF=bd/v,vz=aimed?vz0(am,S.elev??.5):(9.81*1.6*tF*tF/2-z0)/tF,G={am,n:2,left:2,hit:new Map(),fort:new Map(),land:[],x:S.x,y:S.y,chase:true};
@@ -3847,6 +3856,7 @@ addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;
   else if(e.code==='KeyF'&&!e.repeat)fleetOrder();
   else if(e.code==='KeyN'&&!e.repeat)takeCommand();
   else if(e.code==='KeyP'&&!e.repeat)togglePump();
+  else if(e.code==='KeyG'&&!e.repeat)toggleRepair();
   else if(e.code==='KeyT'&&!e.repeat)setStun();
   else if(e.code==='KeyJ'&&!e.repeat&&mode==='pirate'){toast('The crew strike up: '+SND.nextSong());if(!SND.music){SND.setMusic(true);syncSnd()}}
   else if(PI&&PI.board&&!PI.prize&&/^(Digit|Numpad)[1-4]$/.test(e.code)&&!e.repeat)boardTac(['pist','gren','rush','capt'][+e.code.slice(-1)-1]);
@@ -3906,7 +3916,7 @@ function postSetup(){ghostSetup();if(course&&R.state==='pre')SND.horn(.8);
 /* ===== Broadsides: deck roll, ammunition, damage ===== */
 function deckRoll(b,side){const WV=T3?T3.WV:waveSet(),t=performance.now()/1000,rx=Math.cos(b.h)*side,ry=Math.sin(b.h)*side,B=TYPES[b.type].beam*.4;return(waveAt(WV,b.x+rx*B,b.y+ry*B,t)-waveAt(WV,b.x-rx*B,b.y-ry*B,t))/(2*B)}
 function toggleAmmo(){if(!S||!WAR[S.type]||!started)return;const nx={round:'chain',chain:mode==='pirate'?'grape':'round',grape:'round'};S.ammo=nx[S.ammo||'round'];toast(S.ammo==='chain'?'Chain shot loaded: shreds rigging and brings masts down. Shorter range':S.ammo==='grape'?'Grapeshot loaded: cuts down her crew before you board. Short range':'Round shot loaded: holes the hull')}
-$('rfGo').onclick=closeRefit;$('ptGo').onclick=castOff;$('pcGo').onclick=()=>{$('portCall').hidden=true;closeRefit()};for(const b of document.querySelectorAll('#ptTabs button'))b.onclick=()=>{PORTUI.tab=b.dataset.t;portDraw()};$('rpSkip').onclick=()=>{if(PI&&PI.tut&&!PI.tut.wait){PI.tut.wait=0;tutNext()}};$('mlPist').onclick=()=>boardTac('pist');$('mlGren').onclick=()=>boardTac('gren');$('mlRush').onclick=()=>boardTac('rush');$('mlCapt').onclick=()=>boardTac('capt');$('ammoBtn').onclick=$('tAmmo').onclick=toggleAmmo;$('pumpBtn').onclick=$('tPump').onclick=togglePump;$('stunBtn').onclick=$('tStun').onclick=setStun;$('duHi').onclick=()=>duelIn('hi');$('duLo').onclick=()=>duelIn('lo');$('duLu').onclick=()=>duelIn('lu');$('przJoin').onclick=()=>capture(PI.prize,'join');$('przRep').onclick=()=>capture(PI.prize,'rep');$('przLoot').onclick=()=>capture(PI.prize,'loot');$('boardBtn').onclick=$('tBoard').onclick=boardPlayer;$('fleetBtn').onclick=$('tFleet').onclick=fleetOrder;$('cmdBtn').onclick=$('tCmd').onclick=()=>takeCommand();
+$('rfGo').onclick=closeRefit;$('ptGo').onclick=castOff;$('pcGo').onclick=()=>{$('portCall').hidden=true;closeRefit()};for(const b of document.querySelectorAll('#ptTabs button'))b.onclick=()=>{PORTUI.tab=b.dataset.t;portDraw()};$('rpSkip').onclick=()=>{if(PI&&PI.tut&&!PI.tut.wait){PI.tut.wait=0;tutNext()}};$('mlPist').onclick=()=>boardTac('pist');$('mlGren').onclick=()=>boardTac('gren');$('mlRush').onclick=()=>boardTac('rush');$('mlCapt').onclick=()=>boardTac('capt');$('ammoBtn').onclick=$('tAmmo').onclick=toggleAmmo;$('pumpBtn').onclick=$('tPump').onclick=togglePump;$('repairBtn').onclick=$('tRepair').onclick=toggleRepair;$('stunBtn').onclick=$('tStun').onclick=setStun;$('duHi').onclick=()=>duelIn('hi');$('duLo').onclick=()=>duelIn('lo');$('duLu').onclick=()=>duelIn('lu');$('przJoin').onclick=()=>capture(PI.prize,'join');$('przRep').onclick=()=>capture(PI.prize,'rep');$('przLoot').onclick=()=>capture(PI.prize,'loot');$('boardBtn').onclick=$('tBoard').onclick=boardPlayer;$('fleetBtn').onclick=$('tFleet').onclick=fleetOrder;$('cmdBtn').onclick=$('tCmd').onclick=()=>takeCommand();
 function hullCheck(){if(mode!=='pirate'||!S||S.hull===undefined)return;diffScale();if(S.hull<=0&&!S.sunk){S.sunk=true;S.sinkT=0;PI.board=null;lootLoss(S);const fl=fleetOf();if(fl.length){let n=fl[0];for(const f of fl)if(dist(f,S)<dist(n,S))n=f;toast('She is going down! You take to the longboat and row for '+n.name);fxq.push({t:2.5,f:()=>{if(!n.sunk&&!PI.over)takeCommand(n);else if(!fleetOf().length)pirateOver(false)}})}else fxq.push({t:4,f:()=>pirateOver(false)})}}
 
 /* ===== Weather drama: lightning, waterspouts, rogue waves, spray ===== */
@@ -4269,7 +4279,7 @@ function chartDraw(){if(!SEAC.open)return;const cv=$('scC'),r=cv.getBoundingClie
   // forts and harbours
   for(const f of PI.forts){if(f.dead||f.port||(f.isl&&!islSeen(f.isl)))continue;const x=X(f.x),y=Y(f.y);c.fillStyle=f.friend?'#111':'#c0262c';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.rect(x-5,y-5,10,10);c.fill();c.stroke()}
   for(const p of PI.ports||[]){if(p.state!=='haven'&&!islSeen(p.isl))continue;const hv=p.state==='haven',x=X(p.x),y=Y(p.y);c.fillStyle=hv?'#111':'#b8202a';c.strokeStyle=hv?'#ffd770':'#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.stroke();
-    c.fillStyle=hv?'#ffd770':'#fff';c.font='700 12px sans-serif';c.textAlign='center';c.fillText(hv?'\u2693':'\u2694',x,y+4.5);tag(x,y+12,p.name+(hv?' \u00b7 haven':p.naval?' \u00b7 navy harbour':' \u00b7 navy'),hv?'rgba(14,12,10,.85)':'rgba(150,28,24,.9)',hv?'#ffd770':'#fff');
+    c.fillStyle=hv?'#ffd770':'#fff';c.font='700 12px sans-serif';c.textAlign='center';c.fillText(hv?'\u2693':'\u2694',x,y+4.5);tag(x,y+12,p.name+(hv?' \u00b7 haven':p.naval?' \u00b7 navy harbour \u00b7 '+p.garrison+' men':' \u00b7 navy'),hv?'rgba(14,12,10,.85)':'rgba(150,28,24,.9)',hv?'#ffd770':'#fff');
     if(p.naval)for(const f of p.forts)if(!f.dead){c.fillStyle='#c0262c';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.rect(X(f.x)-5,Y(f.y)-5,10,10);c.fill();c.stroke()}}
   // ships: navy red, your fleet gold, you white; heading triangles
   for(const b of boats){if(b.sunk||!sighted(b))continue;const x=X(b.x),y=Y(b.y),me=b===S,col=me?'#ffffff':b.fleet?'#ffcf3a':b.ally?'#5fe0d0':b.struck?'#b9b2a4':b.galleon?'#ffd24a':b.merchant?'#c8a070':b.rival?'#ff9a3a':'#ff5a4a',s2=me?9:b.type==='ship'||b.type==='ghost'?8:b.type==='sloop'?7:5.5;
@@ -4457,7 +4467,7 @@ function updSea3(rt){const t3=T3;if(!BS||!PI||SEA.ref!==PI||!t3.pirG)return;
 /* ===== Raiding a navy harbour: a running fight ashore, fought with four orders like boarding ===== */
 const RSTANCE={wall:{t:'Musketeers line the harbour wall',c:'gren'},sally:{t:'The garrison sallies out along the quay',c:'pist'},gate:{t:'They are holding the fort gate',c:'rush'}};
 const RTACT={pist:{n:'Musket volley',k:.09,m:.12},gren:{n:'Grenadoes',k:.11,m:.17},rush:{n:'Storm the gate',k:.14,m:.19,cost:.05}};
-function raidStart(p,gar,dead){const men=crewOf(S),own=Math.max(6,Math.round(men*.85)),hp=typeof raidHelpers==='function'?raidHelpers(p):[];let hm=0;for(const b of hp){b.raidHelp=Math.round(crewOf(b)*.6);hm+=b.raidHelp}const m0=own+hm;PI.raid={p,gar,dead,m:m0,m0,own,e:Math.max(6,gar),e0:Math.max(6,gar),mm:1,em:clamp(1-.12*dead,.5,1),cd:1.2,gren:3,st:'wall',stT:3.5,T:0,fx:0,hard:p.naval?.7:1,D:Math.max(1.1,(p.naval?1.8:1.4)-.3*dead)};
+function raidStart(p,gar,dead){const men=crewOf(S),own=Math.max(6,Math.round(men*.85)),hp=typeof raidHelpers==='function'?raidHelpers(p):[];let hm=0;for(const b of hp){b.raidHelp=Math.round(crewOf(b)*.6);hm+=b.raidHelp}const m0=own+hm;PI.raid={p,gar,dead,m:m0,m0,own,e:Math.max(6,gar),e0:Math.max(6,gar),mm:1,em:clamp(1-.12*dead-.5*(p.dmgD||0),.35,1),cd:1.2,gren:3,st:'wall',stT:3.5,T:0,fx:0,hard:p.naval?.7:1,D:Math.max(1.05,(p.naval?1.8:1.4)-.3*dead-(p.dmgD||0))};
   SND.crunch();shake=.4;toast('Your raiders storm ashore at '+p.name+(hp.length?', with '+hm+' men from '+hp.map(b=>b.name).join(' and '):'')+'! Answer the garrison with the right order (1-4)')}
 function raidTac(a){const B=PI&&PI.raid;if(!B||B.cd>0)return;
   if(a==='capt'){if(B.em>.5){toast('The commandant is behind his redoubt: break the garrison\'s nerve first');return}B.cd=3;const ch=.25+.6*(1-B.em);
@@ -4724,7 +4734,7 @@ function local3(rt){const t3=T3;if(!BS||!PI||!t3.pirG)return;if(LOC.ref!==PI)cra
 function cdGuard(){for(const b of boats){if(!(b===S||b.fleet))continue;for(const k of ['cdP','cdS','cdC'])if((b[k]||0)-Wd.t>120)b[k]=0}}
 // shot damage and lost hands slow a ship and make her slow to answer the helm (player, fleet and navy alike)
 function dmgSail(){for(const b of boats){if(!WAR[b.type]||b.sunk)continue;let h=1;if(b.hull!==undefined)h=Math.min(h,b.hull/100);if(b.hpMax&&b.hp!==undefined)h=Math.min(h,b.hp/b.hpMax);h=clamp(h,0,1);
-    const cm=crewMax(b),cf=cm?clamp(crewOf(b)/cm,0,1):1;b.dmgK=(.55+.45*Math.pow(h,.8))*(.8+.2*cf);b.turnK=(.6+.4*h)*(.55+.45*cf)*(1-.3*(b.flood||0))}
+    const cm=crewMax(b),cf=cm?clamp(crewOf(b)/cm,0,1):1;b.dmgK=(.55+.45*Math.pow(h,.8))*(.8+.2*cf)*(b===S&&S.repair?.68:1);b.turnK=(.6+.4*h)*(.55+.45*cf)*(1-.3*(b.flood||0))}
   if(S&&!S.sunk&&S.dmgK<.78&&!S.dmgWarn){S.dmgWarn=1;toast('Her wounds are telling: she is slower and sluggish on the helm. Repair at a haven')}else if(S&&S.dmgK>.9)S.dmgWarn=0}
 // floating labels: nearest and most important first, and a label that would overlap one already drawn is left off
 let LQ=null;
@@ -4750,6 +4760,61 @@ function kedgeTick(rd){const K=S&&S.kedge;if(!K)return;if(S.sunk){S.kedge=null;r
 function krBody(k){if(k.st!=='hold')return 0;const ph=k.mv0?clamp(1-k.mvT/k.mv0,0,1):0;return (k.mv==='eye'?5.5*ph:k.mv==='drag'?-1.2*ph:0)+1.5*clamp(k.slam||0,0,1)-1.5*clamp(k.rec||0,0,1)}
 // a new voyage goes to the full set-up: voyage, ship, waters and difficulty
 function newVoyFocus(){const h=document.querySelector('#intro h3');if(h)h.scrollIntoView({behavior:'smooth',block:'start'});const g=$('mmGo');if(g){g.classList.add('pulse');setTimeout(()=>g.classList.remove('pulse'),2600)}}
+/* ===== Bombarding a navy harbour: walls breach, the lighthouse falls, batteries burn, and every hit thins the garrison ===== */
+function harbShot(sh){for(const p of PI.ports){if(!p.naval||p.state==='haven'||Math.hypot(sh.x-p.x,sh.y-p.y)>(p.R||150)+80)continue;
+    if(p.head&&!p.lhDead&&Math.hypot(sh.x-p.head.x,sh.y-p.head.y)<3.4&&sh.z<21){sh.dead=true;harbHit(p,'lh',sh.x,sh.y,Math.max(5,sh.z));return true}
+    for(const g of portSegs(p)){if(g[5])continue;const ex=g[2]-g[0],ey=g[3]-g[1],L2=ex*ex+ey*ey||1,t=clamp(((sh.x-g[0])*ex+(sh.y-g[1])*ey)/L2,0,1),cx2=g[0]+ex*t,cy2=g[1]+ey*t;
+      if(Math.hypot(sh.x-cx2,sh.y-cy2)<g[4]+.8&&sh.z<6.5){sh.dead=true;harbHit(p,'wall',cx2,cy2,Math.max(2.5,sh.z),Math.atan2(ey,ex));return true}}}return false}
+function harbHit(p,kind,x,y,z,ang){if(!p.gar0)p.gar0=p.garrison;p.dmg=p.dmg||[];let men=0;
+  for(let i=0;i<9;i++)sprayAdd(x,y,z,(Math.random()-.5)*10,(Math.random()-.5)*10,3+Math.random()*6,1.6,1);gunSmoke.push({x,y,z:z+1,vx:0,vy:0,r:2.5,a:0,l:6});SND.hit(Math.hypot(x-S.x,y-S.y));
+  if(kind==='wall'){const near=p.dmg.filter(d=>(d.k==='wall'||d.k==='breach')&&Math.hypot(d.x-x,d.y-y)<10).length,br=near>=2&&!p.dmg.some(d=>d.k==='breach'&&Math.hypot(d.x-x,d.y-y)<14);
+    p.dmg.push({k:br?'breach':'wall',x,y,z,a:ang||0});men=2+Math.floor(Math.random()*3);p.dmgD=(p.dmgD||0)+(br?.12:.02);
+    if(br){men+=8;p.breaches=(p.breaches||0)+1;harbNote(p,0,'A breach in the harbour wall! The men on it are thrown down')}}
+  else if(kind==='lh'){p.lhHp=(p.lhHp===undefined?4:p.lhHp)-1;men=3;p.dmg.push({k:'lh',x,y,z});
+    if(p.lhHp<=0){p.lhDead=Math.max(Wd.t,.001);men+=12;p.dmgD=(p.dmgD||0)+.2;p.dmg.push({k:'lhfall',x:p.head.x,y:p.head.y,z:4.5});harbNote(p,0,'The lighthouse comes crashing down! '+p.name+' has lost its lookout')}}
+  else if(kind==='bat'){men=5;p.dmg.push({k:'bat',x,y,z:6})}
+  p.dmgD=Math.min(p.dmgD||0,.7);const g0=p.garrison;p.garrison=Math.max(Math.round(p.gar0*.25),p.garrison-men);harbNote(p,g0-p.garrison)}
+function harbNote(p,n,big){p.noteN=(p.noteN||0)+n;const now=performance.now();if(big){toast(big+' · '+p.garrison+' men left in the garrison');p.noteT=now;p.noteN=0;return}
+  if(now-(p.noteT||0)>1400&&p.noteN>0){toast('Hits on '+p.name+'! '+p.noteN+' of the garrison down · '+p.garrison+' left');p.noteT=now;p.noteN=0}}
+function harbTick(rd){if(!PI||!PI.ports)return;for(const p of PI.ports){if(!p.dmg)continue;for(const d of p.dmg){if(d.k==='wall'||d.k==='lh')continue;if(Math.random()<rd*(d.k==='lhfall'?2:1.2))gunSmoke.push({x:d.x+(Math.random()-.5)*3,y:d.y+(Math.random()-.5)*3,z:d.k==='lhfall'?4:6,vx:0,vy:0,r:1.4,a:0,l:7})}
+    if(p.noteN>0&&performance.now()-(p.noteT||0)>1400)harbNote(p,0)}}
+function harbFire(p,x,y,z,s){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xff8a30,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));f.position.set(x,z,y);f.userData={ph:Math.random()*6,s};f.scale.setScalar(s);p.dG.add(f);p.fires.push(f)}
+function harbDecal(p,d){const M2=c=>new THREE.MeshStandardMaterial({color:c,roughness:.95}),R=Math.random;
+  if(d.k==='wall'||d.k==='breach'){const br=d.k==='breach',cr=new THREE.Mesh(new THREE.SphereGeometry(br?3.6:1.6,10,6),M2(br?'#26201b':'#3a332d'));cr.scale.set(1,br?.3:.45,1);cr.position.set(d.x,br?4.9:4.7,d.y);p.dG.add(cr);
+    if(br){const hole=new THREE.Mesh(new THREE.BoxGeometry(7,3.2,9.5),M2('#2c2520'));hole.position.set(d.x,3.2,d.y);hole.rotation.y=-(d.a||0);p.dG.add(hole);const heap=new THREE.Mesh(new THREE.ConeGeometry(5,2.6,8),M2('#a89a7c'));heap.position.set(d.x,.6,d.y);p.dG.add(heap);harbFire(p,d.x,d.y,5.4,5)}
+    const n=br?10:4;for(let i=0;i<n;i++){const s=.5+R()*(br?1.6:.8),r=new THREE.Mesh(new THREE.BoxGeometry(s,s*.7,s*1.1),M2(i%2?'#bcae90':'#a89a7c'));r.position.set(d.x+(R()-.5)*(br?10:5),.3+R()*(br?2.4:1.2),d.y+(R()-.5)*(br?10:5));r.rotation.set(R()*3,R()*3,R()*3);p.dG.add(r)}}
+  else if(d.k==='lh'){const ring=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.3,1.6,10,1,true),new THREE.MeshStandardMaterial({color:'#2b2724',roughness:1,side:THREE.DoubleSide}));
+    if(p.lh3){ring.position.set(0,2.5+R()*8,0);p.lh3.add(ring)}else{ring.position.set(d.x,7+R()*8,d.y);p.dG.add(ring)}}
+  else if(d.k==='lhfall'){const heap=new THREE.Mesh(new THREE.ConeGeometry(4,2.4,8),M2('#d9d0bd'));heap.position.set(d.x,4.6,d.y);p.dG.add(heap);harbFire(p,d.x,d.y,6,7)}
+  else if(d.k==='bat'){const cr=new THREE.Mesh(new THREE.SphereGeometry(2.2,10,6),M2('#2e2924'));cr.scale.set(1,.4,1);cr.position.set(d.x+(R()-.5)*8,6.2,d.y+(R()-.5)*8);p.dG.add(cr);if(p.dmg.filter(e=>e.k==='bat').length%2)harbFire(p,cr.position.x,cr.position.z,7,4)}}
+function harbDmg3(rt){const t3=T3;if(!t3.pirG||!PI||!PI.ports)return;
+  for(const p of PI.ports){if(p.lh3&&p.lhDead){const k=clamp((Wd.t-p.lhDead)/(2.2*(C.timeScale||1)),0,1),e=k*k,dx=p.head.x-p.x,dz=p.head.y-p.y,l=Math.hypot(dx,dz)||1;
+      p.lh3.quaternion.setFromAxisAngle(new THREE.Vector3(dz/l,0,-dx/l),e*1.45);p.lh3.position.y=4.5-e*2.2;if(p.lamp)p.lamp.visible=false}
+    if(!p.dmg||!p.dmg.length)continue;
+    if(!p.dG||p.dG.parent!==t3.pirG){p.dG=new THREE.Group();t3.pirG.add(p.dG);p.dN=0;p.fires=[]}
+    while(p.dN<p.dmg.length)harbDecal(p,p.dmg[p.dN++]);
+    for(const f of p.fires){f.material.opacity=.55+.35*Math.sin(rt*13+f.userData.ph)*Math.sin(rt*7.3+f.userData.ph);f.scale.setScalar(f.userData.s*(.85+.3*Math.random()))}}}
+/* ===== At anchor: docked, or riding to her anchor while the raiders are ashore, she stays put ===== */
+function anchorTick(rd){if(!S||S.sunk){if(S)S.moorLock=false;return}
+  if(PI.raid&&!S.docked){if(!S.moor)S.moor={x:S.x+S.vx*.5,y:S.y+S.vy*.5,h:S.h,t:0}}else if(S.moor)S.moor=null;
+  const M=S.docked&&S.berth?S.berth:S.moor;if(!M){S.moorLock=false;return}
+  let st;if(S.moor===M){M.t+=rd;st=M.t}else st=S.dockT=(S.dockT||0)+rd;const k=st>1.6?1:Math.min(1,rd*2.5);
+  S.x+=(M.x-S.x)*k;S.y+=(M.y-S.y)*k;S.h+=wrap(M.h-S.h)*k;S.u=0;S.v=0;S.vx=0;S.vy=0;S.sheet=0;S.heel+=(0-S.heel)*Math.min(1,rd*2);S.moorLock=true}
+/* ===== Repairs at sea (G): the carpenters patch her up, but only so far, and the guns are silent while they work ===== */
+const REP_CAP=70;
+function repCap(){return Math.max(REP_CAP,Math.round(S.repFloor||0))}
+function toggleRepair(){if(!S||!WAR[S.type]||mode!=='pirate'||!started||S.sunk)return;if(S.docked){toast('In harbour: the shipwright does the repairs');return}
+  if(!S.repair&&S.hull>=repCap()-.5&&(S.rigK===undefined||S.rigK>=.9)){toast('She is as sound as can be made at sea: a haven\u2019s shipwright can do the rest');return}
+  S.repair=!S.repair;if(S.repair){AIM.sd=0;S.stun=0}toast(S.repair?'Carpenters to work! Patching shot holes and splicing rigging: she sails slowly and the guns are silent until you stop (G)':'Repairs stopped: the gun crews are back at their guns')}
+function repairTick(rd){if(!S||!S.repair)return;if(S.sunk||S.docked||PI.board){S.repair=false;return}const ts=C.timeScale||1,cap=repCap();
+  if(S.hull<cap)S.hull=Math.min(cap,S.hull+.55*ts*rd);S.leak=Math.max(0,(S.leak||0)-.0004*ts*rd);if(S.rigK!==undefined&&S.rigK<.9)S.rigK=Math.min(.9,S.rigK+.004*ts*rd);
+  if(Math.random()<rd*1.5)SND.thud&&SND.thud();
+  if(S.hull>=cap-.01&&(S.rigK===undefined||S.rigK>=.9)){S.repair=false;toast('Repairs done: she is patched to '+Math.round(S.hull)+'%. A haven\u2019s shipwright can do the rest')}}
+function repairBlocked(){if(S&&S.repair){toast('The carpenters are at work: stop repairs (G) to fire');return true}return false}
+setInterval(()=>{if(!BS||!S)return;const pp=mode==='pirate'&&!!PI&&WAR[S.type]&&started&&!S.sunk,rb=$('repairBtn'),tr=$('tRepair');if(!rb||!tr)return;
+  const need=pp&&!S.docked&&(S.repair||S.hull<repCap()-1||(S.rigK!==undefined&&S.rigK<.88));rb.style.display=pp&&!S.docked?'':'none';tr.style.display=need?'':'none';
+  const t=S.repair?'Repairing… '+Math.round(S.hull)+'% (G to stop)':'Repair at sea (G)';if(rb.textContent!==t)rb.textContent=t;const h=S.repair?'Fix<br>'+Math.round(S.hull)+'%':'Repair';if(tr._h!==h){tr._h=h;tr.innerHTML=h}
+  rb.classList.toggle('on',!!S.repair);tr.classList.toggle('on',!!S.repair);document.documentElement.toggleAttribute('data-repair',!!S.repair)},150);
 /* ===== Safe havens: pirate ports where you dock, repair, bank your gold and manage your fleet (Broadside) ===== */
 // Each map has one or two havens: village islands flying the black flag, with a long quay, a battery that fires on the navy,
 // and stone harbour walls in the manner of Lyme Regis's Cobb: a long curved arm that wraps round from one side with a
@@ -4854,7 +4919,7 @@ function portTick(rd,dt){if(!PI||!PI.ports)return;
   if(p&&!S.docked){const B=portBerth(p,S),d=Math.hypot(S.x-B.x,S.y-B.y),inn=d<140||portBasin(S.x,S.y);if(inn)PORTUI.near=p;   // inside the walls: the harbourmaster's boats warp her in
     if(inn&&PORTUI.hint!==p){PORTUI.hint=p;toast(p.name+': inside the harbour. Slow down and press Dock (B): the harbourmaster\u2019s boats will warp you alongside')}}
   if(!p)PORTUI.hint=null;
-  PORTUI.raid=null;for(const q of PI.ports)if(q.naval&&!S.docked&&inBasin(q,S.x,S.y)){PORTUI.raid=q;if(PORTUI.rHint!==q){PORTUI.rHint=q;toast(q.name+': a navy harbour, '+q.garrison+' men in garrison. Slow down and press Raid (B) to storm the quay. Silence her batteries first to thin them out')}}
+  PORTUI.raid=null;for(const q of PI.ports)if(q.naval&&!S.docked&&inBasin(q,S.x,S.y)){PORTUI.raid=q;if(PORTUI.rHint!==q){PORTUI.rHint=q;toast(q.name+': a navy harbour, '+q.garrison+' men in garrison. Slow down and press Raid (B) to storm the quay. Bombard her walls, lighthouse and batteries first: every hit thins the garrison')}}
   PORTUI.lblT=(PORTUI.lblT||0)-rd;if(PORTUI.lblT<=0){PORTUI.lblT=.25;
     // a voyage's port call: point the way
     if(PI.voy&&PI.voy.state==='port'){const h=nearestHaven(S),el=$('portCall');if(h&&el){el.hidden=false;const d=Math.round(Math.hypot(h.x-S.x,h.y-S.y)/10)*10;
@@ -4882,7 +4947,7 @@ function portTryDock(){if(!PI||!S||S.sunk||S.docked)return false;const p=PORTUI.
   if(S.u>6.5){toast('Too fast to take a tow: slow to under 6 knots (ease the sheets)');return true}
   if(MP.on){const en=boats.find(b=>b.navy&&!b.struck&&!b.sunk&&!b.safe&&dist(b,S)<200);if(en){toast('Enemies too close: you can\u2019t tie up with '+en.name+' within 200 m');return true}}
   portDock(p);return true}
-function portDock(p){S.berth=portBerth(p,S);S.docked=p;S.pump=false;S.stun=0;S.fire=0;AIM.sd=0;let k=0;
+function portDock(p){S.dockT=0;S.berth=portBerth(p,S);S.docked=p;S.pump=false;S.stun=0;S.fire=0;AIM.sd=0;let k=0;
   for(const f of fleetOf())if(!f.sunk&&dist(f,S)<650){const a=p.anc[k++%p.anc.length];f.anch={x:a.x,y:a.y,h:p.h}}
   SND.clang();setTimeout(()=>SND.clang(),380);SND.cheer();SND.setSong(1);PORTUI.tab='yard';PORTUI.job=null;
   toast('Welcome to '+p.name+'! The harbourmaster\u2019s men take your lines');if(PI.tut)PI.tut.docked=1;portOpen()}
@@ -4966,8 +5031,8 @@ function portScenery(g){if(!PI.ports)return;
       for(let t=12;t<L;t+=24){const x=A.x+(B.x-A.x)*t/L,z=A.y+(B.y-A.y)*t/L;parts.push([new THREE.CylinderGeometry(.35,.42,.9,8),MX(x,4.9,z),'#2e2a26'])}}
     // the lighthouse on the head of the Cobb
     {const hd=p.head,x=hd.x,z=hd.y,y=4.5;
-      parts.push([new THREE.CylinderGeometry(1.6,2.4,13,10),MX(x,y+6.5,z),'#f1ece0'],[new THREE.CylinderGeometry(1.75,1.85,2.2,10),MX(x,y+9.2,z),'#b8302a'],[new THREE.CylinderGeometry(2.3,2.3,.5,10),MX(x,y+13.2,z),'#3a3028'],
-        [new THREE.CylinderGeometry(1.2,1.2,2,8),MX(x,y+14.4,z),'#ffe3a0'],[new THREE.ConeGeometry(1.6,1.6,10),MX(x,y+16.2,z),'#3a3028']);
+      const LP=[];LP.push([new THREE.CylinderGeometry(1.6,2.4,13,10),MX(x,y+6.5,z),'#f1ece0'],[new THREE.CylinderGeometry(1.75,1.85,2.2,10),MX(x,y+9.2,z),'#b8302a'],[new THREE.CylinderGeometry(2.3,2.3,.5,10),MX(x,y+13.2,z),'#3a3028'],
+        [new THREE.CylinderGeometry(1.2,1.2,2,8),MX(x,y+14.4,z),'#ffe3a0'],[new THREE.ConeGeometry(1.6,1.6,10),MX(x,y+16.2,z),'#3a3028']);{const lh=new THREE.Group(),me=new THREE.Mesh(mergeParts(LP),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}));me.position.set(-x,-y,-z);lh.add(me);lh.position.set(x,y,z);g.add(lh);p.lh3=lh}
       const lm=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffe6a8,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));lm.position.set(x,y+14.4,z);lm.scale.set(14,14,1);g.add(lm);p.lamp=lm}
     // lanterns along the quay
     p.glows=[];for(let s=6;s<p.jl;s+=12){const[x,z]=at(p.j0+s,-1.3),gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffcf80,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.position.set(x,3.2,z);gl.scale.set(4,4,1);g.add(gl);p.glows.push(gl)}
@@ -4982,7 +5047,7 @@ function portAnim3(rt){if(!PI||!PI.ports)return;const td=todNow(),nk=clamp((.16-
     if(p.glows)for(const gl of p.glows)gl.material.opacity=.08+.9*nk}}
 function portLabels(cx,P){if(!PI||!PI.ports||!S)return;cx.font='700 12px "Barlow Semi Condensed",sans-serif';cx.textAlign='center';
   for(const p of PI.ports){const d=Math.hypot(p.fx-S.x,p.fy-S.y);if(d>900||(S.docked===p))continue;const q=P(p.fx,p.fy,19);if(!q||!q.on)continue;
-    const hv=p.state==='haven',tx=(hv?'\u2693 ':'\u2694 ')+p.name+(hv?' \u00b7 safe haven':p.naval?' \u00b7 navy harbour':' \u00b7 navy'),w=cx.measureText(tx).width+26;
+    const hv=p.state==='haven',tx=(hv?'\u2693 ':'\u2694 ')+p.name+(hv?' \u00b7 safe haven':p.naval?' \u00b7 navy harbour \u00b7 '+p.garrison+' men':' \u00b7 navy'),w=cx.measureText(tx).width+26;
     const _f=()=>{cx.fillStyle=hv?'rgba(14,12,10,.88)':'rgba(150,28,24,.92)';cx.beginPath();cx.roundRect(q.x-w/2,q.y-9,w,17,8);cx.fill();
     cx.fillStyle=hv?'#111':'#b8202a';cx.fillRect(q.x-w/2+5,q.y-5,10,7);if(hv){cx.fillStyle='#f2efe6';cx.beginPath();cx.arc(q.x-w/2+10,q.y-2,1.6,0,7);cx.fill()}else{cx.fillStyle='#f1c232';cx.fillRect(q.x-w/2+5,q.y-3,10,3)}
     cx.fillStyle=hv?'#ffd770':'#fff';cx.fillText(tx,q.x+7,q.y+4)};if(LQ)LQ.push({d:d-40,x:q.x-w/2,y:q.y-9,w,h:17,f:_f});else _f()}
