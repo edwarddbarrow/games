@@ -6127,7 +6127,7 @@ function dmgSail(){for(const b of boats){if(b.sunk)continue;let h=1;if(b.hull!==
 function lblPri(b){return dist(b,S)-(PI&&PI.board&&PI.board.t===b?1e4:0)-(b.navy&&!b.struck?60:0)+(b.merchant?80:0)}
 // messages at the top stack in one lane under the status bar instead of piling on top of each other
 function laneSync(){if((!S))return;const r=document.documentElement,touch=r.hasAttribute('data-phone')||r.hasAttribute('data-tab'),pb=$('pbar'),ld=$('lead'),fc=$('fleetChip'),ts=$('toast'),it=[];
-  let y=10;if(touch){if(pb&&pb.offsetParent)y=pb.offsetTop+pb.offsetHeight+6;if(ld&&!ld.hidden)it.push(ld)}else if(fc&&!fc.hidden)it.push(fc);
+  let y=10;if(touch){if(pb&&pb.offsetParent)y=pb.offsetTop+pb.offsetHeight+6;if(r.hasAttribute('data-hudx')){const sc=$('stats'),sb=sc&&sc.getBoundingClientRect(),op=ts&&ts.offsetParent?ts.offsetParent.getBoundingClientRect().top:0;if(sb&&sb.height)y=Math.max(y,sb.bottom-op+6)}if(ld&&!ld.hidden)it.push(ld)}else if(fc&&!fc.hidden)it.push(fc);
   if(ts&&ts.classList.contains('show'))it.push(ts);
   for(const e of it){const t=Math.round(y)+'px';if(e.style.top!==t){e.style.top=t;e.style.bottom='auto'}y+=e.offsetHeight+6}}
 // aground: the Board button becomes Float off, and the crew kedge her out to the deepest water nearby
@@ -6496,7 +6496,7 @@ const WRKN={carib:['San Felipe','Golden Hind','Nuestra Señora','Dutch Pinnace',
   japan:['Ming junk','Portuguese black ship','Kitamaebune','Red-seal ship','Korean panokseon','Mongol transport','Sengokubune','Dutch fluyt','Wakō raider','Ise rice ship']};
 let WRK_NAMES=WRKN.carib;
 function genWrecks(){const W=[];if((!PI)||PI.tut)return W;const used=new Set();WRK_NAMES=WRKN[ENV_ACT]||WRKN.carib;
-  const add=(x,y,h,len,gold,nm,old)=>{const d=seaDepth0(x,y);if(d<2.2||d>9||inIsland(x,y,10)||Math.hypot(x,y)>1050||(typeof wallNear==='function'&&wallNear(x,y,30)))return false;W.push({x,y,h,len,d,gold,nm,old,dived:false,seen:false,mast:Math.random()<.7,lean:(Math.random()-.5)*.5});return true};
+  const add=(x,y,h,len,gold,nm,old)=>{const d=seaDepth0(x,y);if(d<3.4||d>10||inIsland(x,y,38)||Math.hypot(x,y)>1050||(typeof wallNear==='function'&&wallNear(x,y,30)))return false;W.push({x,y,h,len,d,gold,nm,old,dived:false,seen:false,mast:Math.random()<.7,lean:(Math.random()-.5)*.5});return true};
   for(const r of PI.reefs||[]){if(r.type!=='reef'||W.length>=4||Math.random()<.35)continue;for(let k=0;k<8;k++){const side=Math.random()<.5?1:-1,x=r.x-r.s*side*(r.b+6+Math.random()*6)+r.c*(Math.random()-.5)*r.a,y=r.y+r.c*side*(r.b+6+Math.random()*6)+r.s*(Math.random()-.5)*r.a;
       let nm;do nm=WRK_NAMES[(Math.random()*WRK_NAMES.length)|0];while(used.has(nm)&&used.size<WRK_NAMES.length);if(add(x,y,r.ang+(Math.random()-.5)*.8,20+Math.random()*16,250+Math.round(Math.random()*450),nm,true)){used.add(nm);break}}}
   for(let t=0;t<200&&W.length<6;t++){const I=PI.isl[(Math.random()*PI.isl.length)|0];if(I.main)continue;const th=Math.random()*6.283,r=islR(I,th)+20+Math.random()*40,x=I.x+Math.cos(th)*r,y=I.y+Math.sin(th)*r;let nm;do nm=WRK_NAMES[(Math.random()*WRK_NAMES.length)|0];while(used.has(nm)&&used.size<WRK_NAMES.length);if(add(x,y,Math.random()*6.283,16+Math.random()*14,150+Math.round(Math.random()*350),nm,true))used.add(nm)}
@@ -10149,6 +10149,93 @@ function twSync(){const b=$('twBtn'),nb=$('navBtn');if(b){const show=!!(nb&&!nb.
     c.onclick=e=>{e.stopPropagation();if(!NAV.on){if(typeof navToggle==='function')navToggle()}twCycle()};const go=bar.querySelector('[data-n=go]');if(go&&go.nextSibling)bar.insertBefore(c,go.nextSibling);else bar.appendChild(c)}
   addEventListener('keydown',e=>{if(e.repeat||/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;if(e.key===']')twCycle(1);else if(e.key==='[')twCycle(-1)});
   const ul=document.querySelector('#mmHow ul');if(ul){const li=document.createElement('li');li.innerHTML='<b>Fast time</b>: while the helmsman steers a course, tap \u23e9 beside the Steer button (or press ] and [) for 2\u00d7, 4\u00d7 or 8\u00d7 time. It drops back to normal when enemies come near.';ul.appendChild(li)}})();
+/* ---- games/broadside/hudtidy.js ---- */
+/* broadside/hudtidy: a tidy ship's-details card on phones and tablets, and Pumps beside Repair.
+ * Tapping the top bar opens the details (speed, heading, point of sail, hull). It used to spread the computer HUD over the
+ * screen (a second Repair button, the pumps, the voyage scoreboard, crew talk on top) across the compass and zoom. Now it
+ * opens one card under the top bar that keeps clear of the compass, zoom and chart, with a ✕ to close it; tapping the top
+ * bar again, tapping the sea, or leaving it for 12 seconds also closes it.
+ * Pumps and Repair are damage control, so on touch screens the Pumps button sits directly above Repair, the same size, and
+ * shows whenever she is damaged, leaking or pumping. */
+const HTD={openT:0};
+const htTouch=()=>{const r=document.documentElement;return r.hasAttribute('data-phone')||r.hasAttribute('data-tab')};
+function htClose(){document.documentElement.removeAttribute('data-hudx')}
+(function(){const st=document.createElement('style');const P=':root:root[data-game=broadside][data-hudx]:is([data-phone],[data-tab])';st.textContent=
+  P+' #stats #repairBtn,'+P+' #stats #pumpBtn,'+P+' #stats #ammoBtn,'+P+' #stats #stunBtn,'+P+' #stats #chaseBtn,'+P+' #crewSay{display:none!important}'+
+  ':root:root[data-game=broadside][data-hudx][data-phone] #stats{top:calc(52px + var(--st))!important;left:calc(6px + var(--sl))!important;right:calc(58px + var(--sr))!important;width:auto!important;max-height:40vh;overflow:auto;padding:8px 36px 8px 10px!important}'+
+  ':root:root[data-game=broadside][data-hudx][data-phone] #board{display:none!important}'+
+  ':root[data-game=broadside][data-hudx]:is([data-phone],[data-tab]) #compass,:root[data-game=broadside][data-hudx]:is([data-phone],[data-tab]) #fabZ{z-index:30}'+
+  '#htX{display:none}'+P+' #htX{display:grid;place-items:center;position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:1.5px solid #d9a441;background:#2e1b0c;color:#f3e6c8;font:700 16px/1 Georgia,serif;padding:0;cursor:pointer;z-index:2}';
+  document.head.appendChild(st);
+  const s=$('stats');if(s){const x=document.createElement('button');x.id='htX';x.setAttribute('aria-label','Close ship details');x.textContent='\u2715';
+    x.addEventListener('pointerdown',e=>e.stopPropagation());x.addEventListener('click',e=>{e.stopPropagation();htClose()});s.appendChild(x)}
+  // a tap on the sea closes it
+  addEventListener('pointerdown',e=>{if(!document.documentElement.hasAttribute('data-hudx')||!htTouch())return;if(e.target&&e.target.tagName==='CANVAS')htClose()},true)})();
+// close by itself after a while; Pumps beside Repair
+setInterval(()=>{const r=document.documentElement,open=r.hasAttribute('data-hudx');
+  if(open&&htTouch()){if(!HTD.openT)HTD.openT=performance.now();else if(performance.now()-HTD.openT>12000){HTD.openT=0;htClose()}}else HTD.openT=0;
+  const tr=$('tRepair'),tp=$('tPump');if(!tr||!tp||!htTouch())return;
+  const cs=getComputedStyle(tr),gap=10,b=parseFloat(cs.bottom)||0,h=tr.offsetHeight||parseFloat(cs.height)||48;
+  const set=(k,v)=>{if(tp.style.getPropertyValue(k)!==v)tp.style.setProperty(k,v,'important')};
+  set('right',cs.right);set('bottom',(b+h+gap)+'px');set('width',cs.width);set('height',cs.height);set('font-size',cs.fontSize);set('border-radius','50%');set('left','auto');set('top','auto')},400);
+{const o=hud;hud=function(){o();const tr=$('tRepair'),tp=$('tPump');if(!tr||!tp||!S||mode!=='pirate'||!htTouch())return;
+  const show=tr.style.display!=='none'&&(S.pump||(S.leak||0)>0||(S.flood||0)>.01||S.hull<99||S.fire>0);if(show&&tp.style.display==='none')tp.style.display=''}}
+// ---- the Captain's Log, beside the map: a book badge on the compass, opposite the chart badge ----
+{const BOOK='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 5.5c2.6-1.3 5.2-1.3 8 .4 2.8-1.7 5.4-1.7 8-.4v13c-2.6-1.3-5.2-1.3-8 .4-2.8-1.7-5.4-1.7-8-.4z" fill="#f3e6c8" stroke="#5a3519" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 5.9v13.4" stroke="#5a3519" stroke-width="1.2"/><path d="M6.3 8.6c1.4-.4 2.6-.3 3.9.3M6.3 11.2c1.4-.4 2.6-.3 3.9.3M13.8 8.9c1.3-.6 2.5-.7 3.9-.3" stroke="#8a6a44" stroke-width=".9" fill="none"/></svg>';
+  const st=document.createElement('style');st.textContent='#logBtn{position:absolute;z-index:31;width:24px;height:24px;border-radius:50%;border:1.5px solid #d9a441;background:radial-gradient(#5a3a1c,#2e1b0c);display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.5);cursor:pointer;pointer-events:auto;touch-action:manipulation}#logBtn[hidden]{display:none}#logBtn::before{content:"";position:absolute;inset:-9px;border-radius:50%}#logBtn.new{box-shadow:0 0 0 3px rgba(255,207,58,.55),0 2px 6px rgba(0,0,0,.5)}';document.head.appendChild(st);
+  const b=document.createElement('button');b.id='logBtn';b.hidden=true;b.title="Captain's log (L)";b.setAttribute('aria-label',"Open the captain's log");b.innerHTML=BOOK;
+  let pausedByLog=false,seen=0;
+  const htLogOn=()=>mode==='pirate'&&!!PI&&!PI.tut&&!(typeof BATTLE!=='undefined'&&BATTLE)&&!(typeof ROPES!=='undefined'&&ROPES)&&!!S;
+  const openLog=()=>{if(!htLogOn()||!CLOG.open||!CLOG.log||!CLOG.log.e.length){toast('Nothing in the log yet: it fills as the voyage goes on');return}
+    if(started&&!paused&&!MP.on){togglePause();pausedByLog=true}seen=CLOG.log.e.length;b.classList.remove('new');CLOG.open(CLOG.log.e.length)};   // opens at the latest entry
+  b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();openLog();b.blur()});
+  const c=$('compass');if(c&&c.parentNode)c.parentNode.appendChild(b);
+  addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!e.repeat&&mode==='pirate'&&started&&!/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||'')&&$('clBook')?.hidden!==false){e.preventDefault();openLog()}});
+  // resume when the book closes (only if opening it paused the game)
+  const watch=()=>{const bk=$('clBook');if(!bk){setTimeout(watch,500);return}new MutationObserver(()=>{if(bk.hidden&&pausedByLog){pausedByLog=false;if(paused)togglePause()}}).observe(bk,{attributes:true,attributeFilter:['hidden']})};watch();
+  setInterval(()=>{const show=started&&htLogOn()&&!SEAC.open;b.hidden=!show;if(!show)return;
+    const n=CLOG.log?CLOG.log.e.length:0;b.classList.toggle('new',n>seen&&n>1);
+    const r=c.getBoundingClientRect(),P=b.offsetParent&&b.offsetParent.getBoundingClientRect();if(!P||!r.width)return;
+    const l=Math.round(r.left-P.left-3)+'px',t=Math.round(r.bottom-P.top-22)+'px';if(b.style.left!==l)b.style.left=l;if(b.style.top!==t)b.style.top=t},300)}
+/* ---- games/broadside/raidplus.js ---- */
+/* broadside/raidplus: softening up a harbour before a raid, and getting away from one.
+ * Bombardment counts for much more: each ball on the harbour wall now cuts down 4-8 of the men on it (a breach throws down
+ * another ten), each in the town or on the quays 5-10, and the lighthouse and batteries more besides, so two or three
+ * good broadsides from inside the harbour visibly thin the garrison before you land. The garrison can be beaten down to
+ * a sixth of its strength (it was a quarter). Your fleet's broadsides into the town count too, not just yours.
+ * Once your raiders are ashore the Raid button becomes Flee: sound the recall and they fight their way back to the boats,
+ * losing a rearguard, while the garrison keeps the losses you gave it. Then make sail. */
+const RP_FLOOR=1/6;
+const rpR=n=>Math.floor(Math.random()*n);
+{const o=harbHit;harbHit=function(p,kind,x,y,z,ang){if(!p.gar0)p.gar0=p.garrison;const n0=(p.dmg||[]).length;o(p,kind,x,y,z,ang);
+  const D=p.dmg||[],br=D.length>n0&&D.slice(n0).some(d=>d.k==='breach');
+  const extra=({wall:2+rpR(3),town:3+rpR(4),lh:2,bat:3}[kind]||0)+(br?10:0);if(!extra)return;
+  const g1=p.garrison;p.garrison=Math.max(Math.round(p.gar0*RP_FLOOR),p.garrison-extra);if(g1>p.garrison)harbNote(p,g1-p.garrison)}}
+// broadsides from your fleet count in the town as well (yours already did; walls and lighthouse already counted for everyone)
+{const o=fireSide;fireSide=function(sh,side){const n0=shots.length,r=o(sh,side);if(sh&&sh.fleet&&mode==='pirate')for(let i=n0;i<shots.length;i++)if(!shots[i].own)shots[i].fleetShot=1;return r}}
+{const o=harbShot;harbShot=function(sh){const r=o(sh);if(r||sh.dead||!sh.fleetShot||!PI||!PI.ports)return r;
+  for(const p of PI.ports){if(!p.naval||p.state==='haven')continue;const k=p.k||1,dp=Math.hypot(sh.x-p.x,sh.y-p.y);if(dp>(p.R||150)+260*k)continue;const I=p.isl;if(!I)continue;const h=islH(I,sh.x,sh.y);if(!(h>.35)||sh.z>h+1.6)continue;
+    const K=islK(I),dt=K.vil?Math.hypot(sh.x-K.vx,sh.y-K.vz):1e9;if(dt>170*k&&dp>(p.R||150)+60)continue;sh.dead=true;harbHit(p,'town',sh.x,sh.y,h+1);return true}return r}}
+// ---- Flee ----
+function raidFlee(){const B=PI&&PI.raid;if(!B)return false;const p=B.p,left=Math.max(0,B.m),rear=Math.round(left*.08),dead=Math.max(0,B.m0-left)+rear;
+  const ownLost=Math.round(dead*B.own/Math.max(1,B.m0));S.crew=Math.max(8,crewOf(S)-ownLost);
+  for(const b of fleetOf())if(b.raidHelp){b.crew=Math.max(4,crewOf(b)-Math.round(dead*b.raidHelp/Math.max(1,B.m0)));b.raidHelp=0}
+  if(!p.gar0)p.gar0=p.garrison;p.garrison=Math.max(Math.round(p.gar0*RP_FLOOR),Math.min(p.garrison,Math.round(p.garrison*Math.max(0,B.e)/Math.max(1,B.e0))));
+  PI.raid=null;const rf=$('rfight');if(rf)rf.hidden=true;p.raidCd=Wd.t+45;SND.horn&&SND.horn(.9,150);shake=Math.max(shake||0,.25);
+  toast('You sound the recall! Your raiders fight their way back to the boats ('+ownLost+' men lost). '+p.name+' still holds '+p.garrison+' men: make sail and get clear!');return true}
+{const o=portTryRaid;portTryRaid=function(){if(PI&&PI.raid)return raidFlee();return o()}}
+// the Board/Raid button reads Flee while your men are ashore, and the raid panel gets a Flee button too
+{const o=hud;hud=function(){o();if(!PI||!PI.raid||mode!=='pirate')return;const tb=$('tBoard'),bb=$('boardBtn');
+  if(tb){if(tb.innerHTML!=='Flee')tb.innerHTML='Flee';tb.classList.add('on','flee')}if(bb){const t='Flee: recall the raiders (B)';if(bb.textContent!==t)bb.textContent=t;bb.classList.add('on','flee')}}}
+setInterval(()=>{if(PI&&PI.raid)return;for(const id of['tBoard','boardBtn']){const e=$(id);if(e&&e.classList.contains('flee'))e.classList.remove('flee')}},250);
+(function(){const st=document.createElement('style');st.textContent='#touch #tBoard.flee,#boardBtn.flee{background:linear-gradient(#5a6e86,#2b3a4e)!important;color:#fff!important}#rfFlee{grid-column:1/-1;background:linear-gradient(#5a6e86,#2b3a4e);color:#fff}';document.head.appendChild(st);
+  const box=document.querySelector('#rfight .mlbtn');if(box){const b=document.createElement('button');b.id='rfFlee';b.innerHTML='Flee<small>recall the raiders (B)</small>';b.onclick=e=>{e.stopPropagation();raidFlee()};box.appendChild(b)}})();
+/* ---- games/broadside/wreckfloat.js ---- */
+/* broadside/wreckfloat: diving on a wreck never strands you. Wrecks now lie in deeper water further off the shore
+ * (ports.js genWrecks), and while she is close to a wreck (diving on it or just come to look) the leadsman finds water
+ * enough under her keel: no grounding, no grinding on the shoal around it, so you can always sail away afterwards. */
+const wfNear=b=>{if(!PI||!PI.wrecks)return null;for(const w of PI.wrecks){if(Math.hypot(w.x-b.x,w.y-b.y)<(w.len||20)*.6+60)return w}return null};
+{const o=keelDepth;keelDepth=function(b){const d=o(b);if(b===S&&mode==='pirate'&&PI&&!PI.tut&&wfNear(S)){const need=draftOf(S)+.6;if(d<need){if(S.stuck>0)S.stuck=0;return need}}return d}}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
