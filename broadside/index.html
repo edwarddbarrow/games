@@ -2743,7 +2743,7 @@ float kelvin(vec2 p,out float fm){fm=0.;float h=0.;
 #else
 #define NTR 3
 #endif
-uniform vec4 uTr[48];uniform vec4 uTrB[3];
+uniform vec4 uTr[48];uniform vec4 uTrB[3];uniform float uHzN,uHzF;   // horizon mist: begins at uHzN metres, hides everything by uHzF (0,0 = off)
 float wakeTrail(vec2 p,out float wash,out float foamS){wash=0.;foamS=0.;float sl=0.;
   for(int t=0;t<NTR;t++){vec4 B=uTrB[t];if(B.w<.1)continue;vec2 dB=p-B.xy;if(dot(dB,dB)>B.z*B.z)continue;
     for(int i=0;i<15;i++){vec4 A=uTr[t*16+i],C=uTr[t*16+i+1];if(C.w<0.)break;vec2 ab=C.xy-A.xy;float L2=dot(ab,ab);if(L2<.01)continue;
@@ -2769,11 +2769,17 @@ bool inHull(vec3 w){for(int i=0;i<8;i++){vec4 A=uHA[i];if(A.w<.5)continue;vec4 B
   float x=(B.w>.5&&B.w<1.5)?abs(abs(ac0)-1.85):abs(ac0);if(x<B.y*wd)return true;}return false;}
 void main(){
   if(inHull(vW))discard;
+  #ifdef DEPTHONLY
+  gl_FragColor=vec4(0.);return;   // the full-resolution depth of the sea, so ships drawn sharp on top still sink into it
+  #endif
   vec2 p=vP0,wd=uWd2,pa=vec2(-wd.y,wd.x);float pf=0.;
   for(int i=0;i<12;i++){vec4 q=uPuff[i];vec2 d=p-q.xy;float r=max(q.z,1.);pf+=q.w*exp(-dot(d,d)/(r*r));}
   pf*=.8+.4*fbm(p*.05+uT*.03);
   float wl=uTws*(1.+pf);
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist;
+  // beyond the horizon mist the sea is all mist: skip the shading there (a big slice of the screen near the horizon)
+  float hzm=uHzF>0.?smoothstep(uHzN,uHzF,dist):0.;vec3 Ls=normalize(uSun);vec3 col=uFogCol;
+  if(hzm<.985){
   vec2 fw=fwidth(p);float px=max(max(fw.x,fw.y),1e-4);
   // the swell and wind waves, shaded per pixel (Gerstner normal and surface compression)
   vec4 ca,cb;coastAt(p,ca,cb);float cg=ca.r*(1.+.55*ca.b)*(1.+.4*ca.g);
@@ -2805,11 +2811,10 @@ void main(){
   vec3 sky=mix(uSkyHor,uSkyTop,pow(clamp(R.y,0.,1.),.45));sky=mix(sky,cloudCol(R,uSkyHor,normalize(uSun),uSpec,uCloud),cloudAt(R,uCloud,uWd2,uT)*.85);
   vec3 deep=mix(vec3(.012,.07,.19),vec3(.035,.085,.11),uCloud)*uLight*uSeaT,scat=mix(vec3(.02,.4,.44),vec3(.09,.24,.27),uCloud)*uLight*uSeaT;
   float crest=clamp(hh/max(uAmp,.05)*.6+.5,0.,1.);   // per-pixel height: the vertex height steps where waves fade out of the grid and drew rings
-  vec3 Ls=normalize(uSun);
   // light scattering through thin wave peaks toward the viewer (deep vs sub-surface colour by view, sun and a peak mask)
   float pk=clamp(pow(max(crest,0.),1.7)+(1.-J)*.7,0.,1.),thru=pow(clamp(dot(V,-normalize(Ls+N*.55)),0.,1.),2.),side=pow(1.-max(dot(N,V),0.),2.);
   float sss=pk*(.18+1.5*thru+.35*side)*clamp(Ls.y*1.6+.2,0.,1.);
-  vec3 col=mix(deep,scat,clamp(.12*max(dot(N,Ls),0.)+pk*.16,0.,1.))+mix(vec3(.04,.56,.46),uSunC*vec3(.25,.6,.5),.2)*uLight*(1.-uCloud*.55)*sss*1.25;
+  col=mix(deep,scat,clamp(.12*max(dot(N,Ls),0.)+pk*.16,0.,1.))+mix(vec3(.04,.56,.46),uSunC*vec3(.25,.6,.5),.2)*uLight*(1.-uCloud*.55)*sss*1.25;
   col*=mix(.78,1.1,smoothstep(.15,.9,crest));   // troughs lie in shadow, the backs of the swell catch light
   col+=uSkyHor*.09*uLight*(1.-uCloud*.4);
   col=mix(col,vec3(.09,.42,.42)*uLight*uSeaT,wsh*.6);   // aerated water close astern glows pale green   // the water carries a little of the sky's colour everywhere, warm at dusk, blue by day
@@ -2860,8 +2865,9 @@ void main(){
     col=mix(col,vec3(.96,.98,1.)*(.3+.7*uLight),clamp(max(lines*(.45+.55*fz),wash)+rb*.5,0.,.95));}}
   col=mix(col,vec3(.2,.68,.66)*(.8+.3*crest),shl*.6);col=mix(col,vec3(.95,.98,1.)*(.25+.75*uLight),srf*.45*(.45+.55*noise(p*.6+uT*.7)));
   col*=1.-uGust*clamp(pf,0.,1.)*(.75+.5*noise(p*.9+uT*1.3));   // cat's paws: a gust darkens the water as it comes (uGust 0 = off)
+  }
   col=mix(col,uSkyHor*.94+uSunC*pow(max(dot(-V,Ls),0.),5.)*.22*uSpec,smoothstep(220.,2600.,dist)*.52);   // aerial perspective: the far sea fades into the horizon haze
-  col=mix(col,uFogCol,1.-exp(-pow(dist*uFogDen,2.)));
+  col=mix(col,uFogCol,1.-exp(-pow(dist*uFogDen,2.)));col=mix(col,uFogCol,hzm);
   gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2)),1.);   // never a negative channel: pow() of one is undefined and iPad GPUs draw it as coloured speckle
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -2897,7 +2903,7 @@ function init3D(){
       if(vP.y<0.)c=mix(uHor*.55,vec3(.015,.05,.09)*uL,smoothstep(0.,-.25,vP.y));gl_FragColor=vec4(c,1.);}`})));
   r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;const sm2=SMALL.matches?1024:2048;sun.shadow.mapSize.set(sm2,sm2);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.camera.near=1;sun.shadow.camera.far=900;sc.add(sun.target);
   const coT=new THREE.DataTexture(new Uint8Array([255,0,0,0]),1,1);coT.needsUpdate=true;
-  const seaU={uTr:{value:[...Array(48)].map(()=>new THREE.Vector4(0,0,0,-1))},uTrB:{value:[...Array(3)].map(()=>new THREE.Vector4())},uCoA:{value:coT},uCoB:{value:coT},uCoR:{value:new THREE.Vector4(0,0,0,0)},uWr:{value:[...Array(6)].map(()=>new THREE.Vector4())},uWrD:{value:[0,0,0,0,0,0]},uWrN:{value:0},uSeaT:{value:new THREE.Color(1,1,1)},uShT:{value:new THREE.Color(1,1,1)},uRfA:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfB:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfN:{value:0},uT:{value:0},uWa:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uWb:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uDw:{value:[...Array(NDW)].map(()=>new THREE.Vector4())},uFd:{value:new THREE.Vector2(4.2,6.5)},uQt:{value:.5},uWk:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uWk2:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uOff:{value:new THREE.Vector2()},uTws:{value:13},uCloud:{value:0},uFogDen:{value:.001},uAmp:{value:.4},
+  const seaU={uHzN:{value:0},uHzF:{value:0},uTr:{value:[...Array(48)].map(()=>new THREE.Vector4(0,0,0,-1))},uTrB:{value:[...Array(3)].map(()=>new THREE.Vector4())},uCoA:{value:coT},uCoB:{value:coT},uCoR:{value:new THREE.Vector4(0,0,0,0)},uWr:{value:[...Array(6)].map(()=>new THREE.Vector4())},uWrD:{value:[0,0,0,0,0,0]},uWrN:{value:0},uSeaT:{value:new THREE.Color(1,1,1)},uShT:{value:new THREE.Color(1,1,1)},uRfA:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfB:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfN:{value:0},uT:{value:0},uWa:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uWb:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uDw:{value:[...Array(NDW)].map(()=>new THREE.Vector4())},uFd:{value:new THREE.Vector2(4.2,6.5)},uQt:{value:.5},uWk:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uWk2:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uOff:{value:new THREE.Vector2()},uTws:{value:13},uCloud:{value:0},uFogDen:{value:.001},uAmp:{value:.4},
     uFogCol:{value:sRGB(.75,.82,.86)},uSun:{value:SUN},uSkyTop:{value:sRGB(.3,.52,.8)},uSkyHor:{value:sRGB(.72,.83,.9)},uPuff:{value:[...Array(12)].map(()=>new THREE.Vector4())},uGust:{value:0},uIsl:{value:[...Array(12)].map(()=>new THREE.Vector4())},uWd2:{value:new THREE.Vector2()},uRg:{value:new THREE.Vector4()},uRg2:{value:new THREE.Vector3(0,0,60)},uLight:{value:1},uSpec:{value:1},uSunC:{value:new THREE.Color(1,.94,.86)},uHA:{value:[...Array(8)].map(()=>new THREE.Vector4())},uHB:{value:[...Array(8)].map(()=>new THREE.Vector4())},uHC:{value:[...Array(8)].map(()=>new THREE.Vector4())}};
   const wvF=SMALL.matches?{f0:2.6,f1:4}:{f0:4.2,f1:6.5};seaU.uFd.value.set(wvF.f0,wvF.f1);
   const sea=new THREE.Mesh(SMALL.matches?radialGrid(205,180,.3,1.047):matchMedia('(pointer:coarse)').matches?radialGrid(260,240,.27,1.037):radialGrid(320,300,.25,1.03),new THREE.ShaderMaterial({uniforms:seaU,vertexShader:SEA_VS,fragmentShader:SEA_FS,side:THREE.DoubleSide,defines:SMALL.matches?{LOWQ:1}:{}}));
@@ -9803,29 +9809,67 @@ function wakeUpd(){const t3=T3,U=t3&&t3.seaU;if(!U||!U.uTr||!S)return;const now=
 {const o0=tickHook;tickHook=function(rd,dt){o0(rd,dt);if(!S||view==='top'&&!T3)return;const now=Wd.t/(C.timeScale||1);for(const b of boats)if(!b.sunk&&(b===S||dist(b,S)<420))wakeRec(b,now)}}
 {const r0=render3D;render3D=function(){try{wakeUpd()}catch(e){}return r0.apply(this,arguments)}}
 /* ---- games/broadside/perf.js ---- */
-/* broadside/perf: keep it smooth on iPad and iPhone without giving up the look.
- *   60 fps cap    ProMotion screens ask for 120 frames a second; drawing every other one halves the GPU's work, and the
- *                 simulation is fixed-step anyway, so nothing moves differently
- *   resolution    the 3D view starts at a sensible pixel ratio for the device (1.25 on touch screens) and adjusts itself:
- *                 down an eighth when frames run slow, back up when there is headroom, never ping-ponging. The last good
- *                 value is remembered for next time
- *   shadows       touch devices use sharp shadow filtering and a 1024 map (the soft filter costs several texture reads a pixel)
- *   sea mesh      tablets get a lighter sea grid; if the view is already at the lowest resolution and still slow, the sea
- *                 switches to its lighter shader (fewer detail waves) and stays that way on this device */
+/* broadside/perf: keep it smooth on iPhone, iPad and computer without blurring the ships.
+ *   Split resolution  the ships, islands and everything on the water are drawn at the screen's full sharpness (up to 2x);
+ *                     the sea and sky, which cost most and are soft anyway, are drawn at a lower resolution and scaled up
+ *                     underneath. Passes: sea+sky into a smaller HDR target; that target onto the screen (tone mapped as
+ *                     usual); the sea's depth at full resolution (no colour) so hulls still sink into the water; then
+ *                     everything else on top, sharp and antialiased.
+ *   Auto              the sea's resolution adjusts itself (50-100%) to hold the frame rate, remembered per device; only if the
+ *                     sea is already at 50% and still slow does the rest step down (never below 1.5x), then the lighter sea shader
+ *   Settings          Graphics: Automatic / Highest / Balanced / Fastest (stored in bs_gfx)
+ *   60 fps cap        120 Hz screens draw every other frame (the simulation is fixed-step, so nothing moves differently)
+ *   shadows           touch devices use sharp shadow filtering and a 1024 map; tablets get a lighter sea grid (view3d.js) */
 const COARSE=matchMedia('(pointer:coarse)').matches;
-const ADQ={pr:0,ema:1/60,t:0,good:0,low:false,init:false,raisedT:-1e9,ban:0};
-const adqMax=()=>Math.min(window.devicePixelRatio||1,SMALL.matches?1.5:COARSE?1.5:1.75);
-function adqApply(){if(!T3)return;Engine.render3d.resize(T3,W,H,ADQ.pr);try{localStorage.setItem('bs_pr',ADQ.pr)}catch(e){}}
-function adqLow(){if(ADQ.low||!T3||!T3.sea)return;ADQ.low=true;const m=T3.sea.material;m.defines=Object.assign({},m.defines,{LOWQ:1});m.needsUpdate=true;try{localStorage.setItem('bs_lowq','1')}catch(e){}}
-function adqInit(){ADQ.init=true;let p=0;try{p=+localStorage.getItem('bs_pr')||0}catch(e){}ADQ.pr=clamp(p||(COARSE?1.25:1.5),.75,adqMax());
-  if(COARSE&&T3){T3.r.shadowMap.type=THREE.PCFShadowMap;T3.sun.shadow.mapSize.set(1024,1024);if(T3.sun.shadow.map){T3.sun.shadow.map.dispose();T3.sun.shadow.map=null}}
-  try{if(localStorage.getItem('bs_lowq')==='1')adqLow()}catch(e){}}
+const GFX_MODES={auto:{n:'Automatic: sharp ships, the sea adjusts'},high:{n:'Highest: everything sharp',k:1},balanced:{n:'Balanced',k:.7},fast:{n:'Fastest',k:.5,pr:1.5,lowq:1}};
+const ADQ={mode:'auto',pr:2,k:1,ema:1/60,t:0,good:0,low:false,init:false,raisedT:-1e9,ban:0,rt:null,blit:null,dsc:null,dsea:null,sky:null,raw:null};
+try{const m=localStorage.getItem('bs_gfx');if(GFX_MODES[m])ADQ.mode=m}catch(e){}
+const prMax=()=>Math.min(window.devicePixelRatio||1,2);
+function adqApply(){if(!T3)return;Engine.render3d.resize(T3,W,H,ADQ.pr);try{localStorage.setItem('bs_pr2',ADQ.pr+','+ADQ.k)}catch(e){}}
+function adqLow(on){if(!T3||!T3.sea)return;on=on!==false;if(ADQ.low===on)return;ADQ.low=on;const m=T3.sea.material,d=Object.assign({},m.defines);if(on)d.LOWQ=1;else if(!SMALL.matches)delete d.LOWQ;m.defines=d;m.needsUpdate=true;
+  try{localStorage.setItem('bs_lowq',on?'1':'0')}catch(e){}}
+function gfxMode(m){ADQ.mode=GFX_MODES[m]?m:'auto';try{localStorage.setItem('bs_gfx',ADQ.mode)}catch(e){}const G=GFX_MODES[ADQ.mode];
+  if(ADQ.mode==='auto'){let s='';try{s=localStorage.getItem('bs_pr2')||''}catch(e){}const[a,b]=s.split(',').map(Number);ADQ.pr=clamp(a||prMax(),1,prMax());ADQ.k=clamp(b||(COARSE?.75:1),.5,1);let lq='0';try{lq=localStorage.getItem('bs_lowq')||'0'}catch(e){}adqLow(lq==='1')}
+  else{ADQ.pr=Math.min(prMax(),G.pr||2);ADQ.k=G.k;adqLow(!!G.lowq)}ADQ.ban=0;ADQ.good=0;if(T3)Engine.render3d.resize(T3,W,H,ADQ.pr)}
+function adqInit(){ADQ.init=true;if(COARSE&&T3){T3.r.shadowMap.type=THREE.PCFShadowMap;T3.sun.shadow.mapSize.set(1024,1024);if(T3.sun.shadow.map){T3.sun.shadow.map.dispose();T3.sun.shadow.map=null}}gfxMode(ADQ.mode);splitInit()}
 {const r0=resize3D;resize3D=function(){if(!T3)return r0();if(!ADQ.init)adqInit();Engine.render3d.resize(T3,W,H,ADQ.pr)}}
-function adqTick(dt){if(!T3||view==='top'||document.hidden||!(dt>0)||dt>.25||!started||paused)return;ADQ.ema=ADQ.ema*.92+dt*.08;ADQ.t+=dt;if(ADQ.t<1.5)return;ADQ.t=0;const now=performance.now();
-  if(ADQ.ema>1/47){ADQ.good=0;if(now-ADQ.raisedT<12000)ADQ.ban=now+90000;   // a raise that made it slow: stay down a good while
-    if(ADQ.pr>.8){ADQ.pr=Math.max(.75,ADQ.pr-.125);adqApply()}else adqLow()}
-  else if(ADQ.ema<1/56){if(++ADQ.good>=4&&now>ADQ.ban&&ADQ.pr<adqMax()-.01){ADQ.pr=Math.min(adqMax(),ADQ.pr+.125);ADQ.raisedT=now;adqApply();ADQ.good=0}}else ADQ.good=0}
+// the split render
+function splitInit(){const t3=T3;if(!t3||ADQ.raw)return;const r=t3.r;ADQ.raw=r.render.bind(r);
+  ADQ.sky=t3.sc.children.find(o=>o.material&&o.material.uniforms===t3.skyU)||null;
+  ADQ.blit=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{tMap:{value:null}},depthTest:false,depthWrite:false,
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'uniform sampler2D tMap;varying vec2 vUv;void main(){gl_FragColor=texture2D(tMap,vUv);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));
+  ADQ.blit.frustumCulled=false;ADQ.bsc=new THREE.Scene();ADQ.bsc.add(ADQ.blit);ADQ.bcam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+  const sm=t3.sea.material;ADQ.dmat=new THREE.ShaderMaterial({uniforms:sm.uniforms,vertexShader:sm.vertexShader,fragmentShader:sm.fragmentShader,side:sm.side,defines:{DEPTHONLY:1},colorWrite:false});
+  ADQ.dsea=new THREE.Mesh(t3.sea.geometry,ADQ.dmat);ADQ.dsea.frustumCulled=false;ADQ.dsea.matrixAutoUpdate=false;ADQ.dsc=new THREE.Scene();ADQ.dsc.add(ADQ.dsea);
+  r.render=function(sc,cam){if(sc!==t3.sc||ADQ.k>=.99||view==='top')return ADQ.raw(sc,cam);try{return splitRender(sc,cam)}catch(e){ADQ.k=1;console.warn('split render off',e);return ADQ.raw(sc,cam)}}}
+function splitRender(sc,cam){const t3=T3,r=t3.r,sea=t3.sea,sky=ADQ.sky,gb=r.getDrawingBufferSize(new THREE.Vector2()),w=Math.max(16,Math.round(gb.x*ADQ.k)),h=Math.max(16,Math.round(gb.y*ADQ.k));
+  if(!ADQ.rt){ADQ.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:true});ADQ.rt.texture.colorSpace=THREE.LinearSRGBColorSpace}
+  if(ADQ.rt.width!==w||ADQ.rt.height!==h)ADQ.rt.setSize(w,h);
+  sc.updateMatrixWorld();if(cam.parent===null)cam.updateMatrixWorld();
+  const vis=new Map();for(const o of sc.children)if(o!==sea&&o!==sky&&o.visible&&!o.isLight){vis.set(o,true);o.visible=false}   // lights stay on, so lit materials keep their programs
+  const ac=r.autoClear,su=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;
+  try{
+    // 1 the sea and sky, small
+    r.setRenderTarget(ADQ.rt);r.autoClear=true;ADQ.raw(sc,cam);
+    for(const o of vis.keys())o.visible=true;sea.visible=false;const skyV=sky&&sky.visible;if(sky)sky.visible=false;
+    // 2 onto the screen
+    r.setRenderTarget(null);r.autoClear=false;r.clear(true,true,true);ADQ.blit.material.uniforms.tMap.value=ADQ.rt.texture;ADQ.raw(ADQ.bsc,ADQ.bcam);
+    // 3 the sea's depth, full size, no colour
+    ADQ.dsea.matrixWorld.copy(sea.matrixWorld);ADQ.raw(ADQ.dsc,cam);
+    // 4 everything else, sharp
+    r.shadowMap.needsUpdate=true;ADQ.raw(sc,cam);
+    sea.visible=true;if(sky)sky.visible=skyV}
+  finally{r.autoClear=ac;r.shadowMap.autoUpdate=su;for(const o of vis.keys())o.visible=true}}
+// automatic: the sea's resolution first, then (rarely) the rest
+function adqTick(dt){if(ADQ.mode!=='auto'||!T3||view==='top'||document.hidden||!(dt>0)||dt>.25||!started||paused)return;ADQ.ema=ADQ.ema*.92+dt*.08;ADQ.t+=dt;if(ADQ.t<1.5)return;ADQ.t=0;const now=performance.now();
+  if(ADQ.ema>1/47){ADQ.good=0;if(now-ADQ.raisedT<12000)ADQ.ban=now+90000;
+    if(ADQ.k>.51){ADQ.k=Math.max(.5,ADQ.k-.125);adqApply()}else if(ADQ.pr>1.51){ADQ.pr=Math.max(1.5,ADQ.pr-.25);adqApply()}else adqLow(true)}
+  else if(ADQ.ema<1/56){if(++ADQ.good>=4&&now>ADQ.ban){if(ADQ.pr<prMax()-.01){ADQ.pr=Math.min(prMax(),ADQ.pr+.25);ADQ.raisedT=now;adqApply()}else if(ADQ.k<.99){ADQ.k=Math.min(1,ADQ.k+.125);ADQ.raisedT=now;adqApply()}ADQ.good=0}}else ADQ.good=0}
 {const f0=frame;let acc=0,last=0;frame=function(rd,now){acc+=rd;if(last&&now-last<12.5&&view!=='top')return;const dt=last?(now-last)/1000:1/60;last=now;const r=acc;acc=0;adqTick(dt);return f0(r,now)}}
+// Settings: Graphics
+{const ref=$('o_puff'),host=ref&&ref.closest('label'),wrap=document.createElement('div');wrap.innerHTML='<h3>Graphics</h3><select id="o_gfx" aria-label="Graphics">'+Object.entries(GFX_MODES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')+'</select>';
+  if(host)host.after(wrap);else{const p=$('panel');if(p)p.appendChild(wrap)}const sel=wrap.querySelector('select');sel.value=ADQ.mode;sel.onchange=e=>{gfxMode(e.target.value);toast('Graphics: '+GFX_MODES[ADQ.mode].n)}}
 /* ---- games/broadside/pinch.js ---- */
 /* broadside/pinch: pinch the open water with two fingers to zoom, on iPad and iPhone. Only fingers that land on the sea itself
  * count, so a thumb on the wheel, the helm slider or any button never starts a pinch, and while pinching the view does not swing
@@ -9839,6 +9883,35 @@ addEventListener('pointermove',e=>{const q=PZ.p.get(e.pointerId);if(!q)return;q.
 {const up=e=>{if(!PZ.p.delete(e.pointerId))return;if(PZ.on&&PZ.p.size<2){PZ.on=false;try{localStorage.setItem('ww_zoom',CAMZ)}catch(_){}}};addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault());
 {const st=document.createElement('style');st.textContent='#stage canvas,canvas{touch-action:none}';document.head.appendChild(st)}
+/* ---- games/broadside/lod.js ---- */
+/* broadside/lod: draw only what can be seen, and far things simply.
+ *   Horizon mist  a sea haze starts a few hundred metres out and swallows everything by the mist line: 2.1 km on a computer,
+ *                 1.75 km on a tablet, 1.5 km on a phone (much closer in fog). Ships, islands and the sea all fade into it
+ *                 together, and the sea shader skips its work beyond it.
+ *   Culling       islands, towns, forts and ships beyond the mist line are not drawn at all (or shadowed).
+ *   Ship detail   beyond 300-450 m a ship drops her small details (rigging lines, gun barrels, rails) and her crew, which are
+ *                 smaller than a pixel there; beyond 700 m she also drops her flags.
+ * All of it is done around the one render call each frame, so nothing else in the game has to know. */
+const LOD={items:null,ref:null,near:800,far:2100,det:450,wrapped:false,stats:{cull:0,det:0}};
+function lodDev(){return SMALL.matches?{near:550,far:1500,det:300}:COARSE?{near:650,far:1750,det:380}:{near:800,far:2100,det:450}}
+function lodItems(t3){LOD.ref=t3.pirG;LOD.items=[];if(!t3.pirG)return;const bx=new THREE.Box3(),sp=new THREE.Sphere();
+  for(const c of t3.pirG.children){if(c===t3.farG)continue;bx.setFromObject(c);if(bx.isEmpty())continue;bx.getBoundingSphere(sp);if(sp.radius>900)continue;LOD.items.push({o:c,x:sp.center.x,z:sp.center.z,r:sp.radius})}}
+function lodWrap(t3){if(LOD.wrapped||!t3||!t3.r)return;LOD.wrapped=true;if(!(t3.sc.fog&&t3.sc.fog.isFog)){const c=t3.sc.fog?t3.sc.fog.color.clone():new THREE.Color(.75,.82,.86);t3.sc.fog=new THREE.Fog(c,800,2100)}
+  const r0=t3.r.render.bind(t3.r);
+  t3.r.render=function(sc,cam){if(sc!==t3.sc||mode!=='pirate'||!PI||view==='top')return r0(sc,cam);
+    const D=lodDev(),vis=envP.vis||1e4;let near=D.near,far=D.far;if(vis<far*1.2){far=Math.max(70,Math.min(far,vis*1.6));near=Math.min(near,far*.08)}
+    sc.fog.near=near;sc.fog.far=far;if(t3.seaU.uHzN){t3.seaU.uHzN.value=near;t3.seaU.uHzF.value=far}
+    const cx=cam.position.x,cz=cam.position.z,hid=[];let nd=0;
+    const hide=o=>{if(o&&o.visible){o.visible=false;hid.push(o)}};
+    if(t3.farG&&far<D.far*.75)hide(t3.farG);   // in fog the far-off silhouettes go too
+    if(LOD.ref!==t3.pirG)lodItems(t3);
+    for(const it of LOD.items)if(Math.hypot(it.x-cx,it.z-cz)-it.r>far)hide(it.o);
+    for(const[b,o] of t3.boatObj){if(b===S||!o||!o.grp)continue;const TT=TYPES[b.type]||TYPES.ship,d=Math.hypot(o.grp.position.x-cx,o.grp.position.z-cz)-TT.len*.6;
+      if(d>far){hide(o.grp);continue}
+      if(d>D.det){hide(o.det);hide(o.crewG);nd++;if(d>700){hide(o.flag);hide(o.pennant);for(const f of o.xflags||[])hide(f)}}}
+    LOD.stats.cull=hid.length;LOD.stats.det=nd;
+    try{return r0(sc,cam)}finally{for(const o of hid)o.visible=true}}}
+{const r0=render3D;render3D=function(){if(T3&&!LOD.wrapped)lodWrap(T3);return r0.apply(this,arguments)}}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
