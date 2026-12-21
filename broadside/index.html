@@ -2339,7 +2339,7 @@ function tick(rd){rwSnap();
   for(const b of boats){
     if(b.net){netPuppet(b,rd,dt);continue}
     const I=b.ai?(b.coach?coachAI(b):GM.ai(b,rd)):pI;b.rud+=(I.rudder-b.rud)*Math.min(1,rd*8);
-    const px=b.x,py=b.y,wasBroach=b.broach>0,wasCap=b.capT>0;step(b,I,dt,Wd,boats);if(b===S&&typeof clawOff==='function')clawOff(b,I,dt);
+    const px=b.x,py=b.y,wasBroach=b.broach>0,wasCap=b.capT>0;step(b,I,dt,Wd,boats);if(b===S&&typeof clawOff==='function')clawOff(b,I,dt);if(typeof rivFlow==='function')rivFlow(b,dt);
     if(b===S&&!wasBroach&&b.broach>0){toast('Broach! Too much heel with the spinnaker up');shake=.4}
     if(b===S&&!wasCap&&b.capT>0){toast('Capsize! Righting the boat…');shake=.5}
     if(b.sinkIn>0){b.sinkIn-=rd;if(b.sinkIn<=0){b.sunk=true;b.sinkT=0;lifeSink(b);b.spinOn=false;splash(b.x,b.y,14);if(b!==S)toast(b.name+' is sinking!')}}
@@ -10298,6 +10298,7 @@ riverRibbon=function(c,I,X,Y,sc,col){c.save();c.strokeStyle=col;c.lineCap=c.line
 {const o=inBasin;inBasin=function(p,x,y){if(p&&p.rtown)return Math.hypot(x-p.qx1,y-p.qy1)<p.R;return o(p,x,y)}}
 {const o=portTick;portTick=function(rd,dt){o(rd,dt);if(!PI||!S||S.docked||PORTUI.raid)return;
   for(const T of rtowns()){if(T.sacked)continue;if(inBasin(T,S.x,S.y)){PORTUI.raid=T;if(PORTUI.rHint!==T){PORTUI.rHint=T;toast(T.name+', a river town: '+T.garrison+' men in garrison. Slow down and press Raid (B) to storm the quay. A few broadsides into the town first will thin them out')}break}}
+  if(!PI.rivTip&&!S.sunk){const r=rivAt(S.x,S.y);if(r&&r.i>2.5){PI.rivTip=1;toast('Up the river the banks steal the wind, and what there is blows down to the sea. To work upstream or get clear, furl the sails (X) and the crew will row her')}}
   // first sight of a guarded river mouth
   for(const T of rtowns()){const R=T.riv,m=R.rivE;if(RTN.hintRiv.has(T)||Math.hypot(S.x-m.x,S.y-m.y)>520)continue;RTN.hintRiv.add(T);const f=T.forts.find(q=>!q.dead);
     toast('A river mouth'+(f?', guarded by a fort on the headland':'')+'. A quarter of a mile upstream lies '+T.name+', a market town with '+T.garrison+' men: sail up and raid it')}}}
@@ -10347,6 +10348,16 @@ function rivKeepClear(ML,isl){if(!ML.rivs)return;const blocked=(x,y,r)=>ML.rivs.
       if(ok){J.x=x;J.y=y;J.k=null;if(typeof islCode==="function")islCode(J);moved=true}}
     if(!moved)isl.splice(i,1)}}
 {const o=portReefs;portReefs=function(){o();const ML=PI&&PI.main;if(!ML||!ML.rivs||!PI.reefs)return;PI.reefs=PI.reefs.filter(r=>!ML.rivs.some(R=>rivZoneD(ML,R,r.x,r.y)<r.a*1.1+80))}}
+// ---- wind and water in the rivers ----
+// The banks shelter a river: the wind there is about half as strong, and it is funnelled down the valley towards the sea
+// (the more so the further up you are), so nothing gets blown up a river it cannot come back down. A gentle current runs
+// down to the sea as well. (The estuaries keep most of the open-sea wind.)
+function rivAt(x,y){const ML=PI&&PI.main;if(!ML||!ML.rivs||mode!=='pirate'||!rivIn(ML,x,y))return null;const d=mainRiverD(ML,x,y),w=rivW(RIVI);if(d>w+30)return null;
+  const R=ML.rivs.find(r=>r.k===RIVK)||ML.rivs[0],P=R.pts,i=RIVI,j=Math.min(P.length-2,Math.max(0,Math.floor(i))),ux=P[j+1].x-P[j].x,uy=P[j+1].y-P[j].y,L=Math.hypot(ux,uy)||1;
+  return{k:clamp((i-1)/3,0,1)*clamp(1-Math.max(0,d-w)/30,0,1),ux:ux/L,uy:uy/L,i,d,w}}   // u = the upstream direction
+{const F=Sim.field,o=F.at;F.at=function(W,x,y,b,s){const f=o.call(this,W,x,y,b,s),r=rivAt(x,y);if(!r||r.k<=0)return f;
+  const up=Math.atan2(r.ux,-r.uy),kk=.85*r.k;return Object.assign({},f,{dir:f.dir+wrap(up-f.dir)*kk,mag:f.mag*(1-.5*r.k)})}}   // wind comes from upstream
+function rivFlow(b,dt){if(b.docked||b.anch||b.sunk||b.moorLock)return;const r=rivAt(b.x,b.y);if(!r||r.d>r.w)return;const v=.45*clamp((r.i-.5)/3,0,1)*(1-(r.d/r.w)**2);if(v<=0)return;b.x-=r.ux*v*dt;b.y-=r.uy*v*dt}
 /* ---- games/broadside/clawoff.js ---- */
 /* broadside/clawoff: getting off a lee shore. Only when land, shoal water or a harbour wall lies close downwind:
  *   furl the sails   under bare poles she barely drifts to leeward (about a third of the drift under sail), and the crew get
@@ -10354,20 +10365,20 @@ function rivKeepClear(ML,isl){if(!ML.rivs)return;const blocked=(x,y,r)=>ML.rivs.
  *                    her head away from the danger and then set sail again
  *   under sail       she claws off a little better than she has any right to: she points up to 15 degrees higher than her
  *                    usual close-hauled angle with some headway, and makes less leeway
- * Away from danger nothing changes. Called from tick.js right after the physics step, for your own ship only. */
+ * In a river the crew can always row her with the sails furled. Away from danger nothing changes. Called from tick.js right after the physics step, for your own ship only. */
 const CLAW={hint:0};
 function clawDanger(b){const T=TYPES[b.type],wf=b.wf!==undefined?b.wf:Wd.mwf,dx=-Math.sin(wf),dy=Math.cos(wf),dr=draftOf(b)+.6,L=T.len*.5;let near=1e9;
   for(const a of[-.6,-.3,0,.3,.6]){const ca=Math.cos(a),sa=Math.sin(a),ux=dx*ca-dy*sa,uy=dx*sa+dy*ca;
     for(const d of[25,50,80,115]){const x=b.x+ux*(d+L*.3),y=b.y+uy*(d+L*.3);if(seaDepth(x,y)<dr||inIsland(x,y,0)||(typeof wallNear==='function'&&wallNear(x,y,4))){near=Math.min(near,d);break}}}
   return near>=1e9?0:clamp((120-near)/80,0,1)}   // 0 = clear to leeward, 1 = the shore is right under her lee
 function clawOff(b,I,dt){if(b!==S||mode!=='pirate'||!PI||b.sunk||b.docked||b.anch||b.kedge||b.careen||b.stuck>0||b.capT>0||b.moorLock)return;
-  b.clawT=(b.clawT||0)-dt;if(b.clawT<=0){b.clawT=.25;b.clawE=clawDanger(b)}const e=b.clawE||0,T=TYPES[b.type];
+  b.clawT=(b.clawT||0)-dt;if(b.clawT<=0){b.clawT=.25;b.clawE=clawDanger(b);b.clawR=typeof rivAt==='function'&&!!rivAt(b.x,b.y)}const inRiv=!!b.clawR,e=Math.max(b.clawE||0,inRiv?.6:0),T=TYPES[b.type];
   const furled=b.sailPlan===2;
   if(furled){b.v*=1-.15*Math.min(1,dt*15);   // bare poles: little drift
-    if(e>0){const sw=1.2+.6*e;if(b.u<sw)b.u+=(sw-b.u)*Math.min(1,dt*.8);   // out sweeps: slow headway whichever way she points
-      if((PI.clawH||0)<1){PI.clawH=1;toast('Out sweeps! With the sails furled the crew row her off the lee shore: turn her head clear, then make sail')}}
+    if(e>0){const sw=inRiv?2.4:1.2+.6*e;if(b.u<sw)b.u+=(sw-b.u)*Math.min(1,dt*.8);   // out sweeps: slow headway whichever way she points
+      if(inRiv&&!PI.clawRivH){PI.clawRivH=1;toast('Out sweeps! The crew row her: steer up or down the river at a steady walking pace')}else if(!inRiv&&(PI.clawH||0)<1){PI.clawH=1;toast('Out sweeps! With the sails furled the crew row her off the lee shore: turn her head clear, then make sail')}}
     return}
-  if(e<=0)return;const atwa=Math.abs(b.twa||0),up=T.up;
+  if(e<=0)return;const atwa=Math.abs(b.twa||0)*180/Math.PI,up=T.up;
   if(atwa>up-15&&atwa<up+10){const um=e*(b.tws||C.tws)*tab(T.P,up+5)*.5*(b.dmgK===undefined?1:b.dmgK);if(b.u<um)b.u+=(um-b.u)*Math.min(1,dt*.5)}
   b.v*=1-.5*e*Math.min(1,dt*1.5);
   if(e>.6&&(PI.clawH||0)<2&&atwa<up+10){PI.clawH=2;toast('A lee shore! She claws off to windward. If she can\u2019t weather it, furl the sails and the crew will row her clear')}}
