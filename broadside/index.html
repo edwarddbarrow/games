@@ -2807,7 +2807,7 @@ void main(){
   float crest=clamp(hh/max(uAmp,.05)*.6+.5,0.,1.);   // per-pixel height: the vertex height steps where waves fade out of the grid and drew rings
   vec3 Ls=normalize(uSun);
   // light scattering through thin wave peaks toward the viewer (deep vs sub-surface colour by view, sun and a peak mask)
-  float pk=clamp(pow(crest,1.7)+(1.-J)*.7,0.,1.),thru=pow(clamp(dot(V,-normalize(Ls+N*.55)),0.,1.),2.),side=pow(1.-max(dot(N,V),0.),2.);
+  float pk=clamp(pow(max(crest,0.),1.7)+(1.-J)*.7,0.,1.),thru=pow(clamp(dot(V,-normalize(Ls+N*.55)),0.,1.),2.),side=pow(1.-max(dot(N,V),0.),2.);
   float sss=pk*(.18+1.5*thru+.35*side)*clamp(Ls.y*1.6+.2,0.,1.);
   vec3 col=mix(deep,scat,clamp(.12*max(dot(N,Ls),0.)+pk*.16,0.,1.))+mix(vec3(.04,.56,.46),uSunC*vec3(.25,.6,.5),.2)*uLight*(1.-uCloud*.55)*sss*1.25;
   col*=mix(.78,1.1,smoothstep(.15,.9,crest));   // troughs lie in shadow, the backs of the swell catch light
@@ -2854,7 +2854,7 @@ void main(){
     vec3 sc=dep<.22?mix(vec3(.62,.9,.82),vec3(.1,.74,.74),dep/.22):mix(vec3(.1,.74,.74),vec3(.02,.42,.56),smoothstep(.22,1.,dep));
     vec2 cp=p*.32;float ca=pow(1.-abs(noise(cp+vec2(uT*.31,uT*.17))-noise(cp*1.37-vec2(uT*.23,-uT*.29))),7.);sc+=vec3(.3,.34,.3)*ca*(1.-dep)*(1.-dep);
     float rf=smoothstep(.56,.7,fbm(p*.04+7.3))*smoothstep(.12,.3,dep)*(1.-smoothstep(.55,.9,dep));sc=mix(sc,vec3(.09,.33,.33),rf*.6);
-    col=mix(col,sc*uShT*(.28+.72*uLight),clamp(pow(sh,1.6)*.95*(1.-smoothstep(.85,1.,dep)*.5),0.,.72));
+    col=mix(col,sc*uShT*(.28+.72*uLight),clamp(pow(max(sh,0.),1.6)*.95*(1.-smoothstep(.85,1.,dep)*.5),0.,.72));
     float fz=fbm(p*.8+vec2(uT*.2,-uT*.13)),lines=smoothstep(.72,.95,sin(dS*.85+uT*2.1+n1*7.)*.5+.5)*(1.-smoothstep(3.,16.,dS))*smoothstep(-1.5,1.,dS),wash=(1.-smoothstep(0.,5.5,dS+fz*2.))*smoothstep(.3,.55,fz+.25);
     float rb=smoothstep(.62,.8,fbm(p*.04+7.3))*smoothstep(.15,.25,dep)*(1.-smoothstep(.3,.4,dep))*smoothstep(.55,.75,sin(dS*.5+uT*1.6)*.5+.5);
     col=mix(col,vec3(.96,.98,1.)*(.3+.7*uLight),clamp(max(lines*(.45+.55*fz),wash)+rb*.5,0.,.95));}}
@@ -2862,7 +2862,7 @@ void main(){
   col*=1.-uGust*clamp(pf,0.,1.)*(.75+.5*noise(p*.9+uT*1.3));   // cat's paws: a gust darkens the water as it comes (uGust 0 = off)
   col=mix(col,uSkyHor*.94+uSunC*pow(max(dot(-V,Ls),0.),5.)*.22*uSpec,smoothstep(220.,2600.,dist)*.52);   // aerial perspective: the far sea fades into the horizon haze
   col=mix(col,uFogCol,1.-exp(-pow(dist*uFogDen,2.)));
-  gl_FragColor=vec4(pow(col,vec3(2.2)),1.);
+  gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2)),1.);   // never a negative channel: pow() of one is undefined and iPad GPUs draw it as coloured speckle
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -2900,7 +2900,7 @@ function init3D(){
   const seaU={uTr:{value:[...Array(48)].map(()=>new THREE.Vector4(0,0,0,-1))},uTrB:{value:[...Array(3)].map(()=>new THREE.Vector4())},uCoA:{value:coT},uCoB:{value:coT},uCoR:{value:new THREE.Vector4(0,0,0,0)},uWr:{value:[...Array(6)].map(()=>new THREE.Vector4())},uWrD:{value:[0,0,0,0,0,0]},uWrN:{value:0},uSeaT:{value:new THREE.Color(1,1,1)},uShT:{value:new THREE.Color(1,1,1)},uRfA:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfB:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfN:{value:0},uT:{value:0},uWa:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uWb:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uDw:{value:[...Array(NDW)].map(()=>new THREE.Vector4())},uFd:{value:new THREE.Vector2(4.2,6.5)},uQt:{value:.5},uWk:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uWk2:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uOff:{value:new THREE.Vector2()},uTws:{value:13},uCloud:{value:0},uFogDen:{value:.001},uAmp:{value:.4},
     uFogCol:{value:sRGB(.75,.82,.86)},uSun:{value:SUN},uSkyTop:{value:sRGB(.3,.52,.8)},uSkyHor:{value:sRGB(.72,.83,.9)},uPuff:{value:[...Array(12)].map(()=>new THREE.Vector4())},uGust:{value:0},uIsl:{value:[...Array(12)].map(()=>new THREE.Vector4())},uWd2:{value:new THREE.Vector2()},uRg:{value:new THREE.Vector4()},uRg2:{value:new THREE.Vector3(0,0,60)},uLight:{value:1},uSpec:{value:1},uSunC:{value:new THREE.Color(1,.94,.86)},uHA:{value:[...Array(8)].map(()=>new THREE.Vector4())},uHB:{value:[...Array(8)].map(()=>new THREE.Vector4())},uHC:{value:[...Array(8)].map(()=>new THREE.Vector4())}};
   const wvF=SMALL.matches?{f0:2.6,f1:4}:{f0:4.2,f1:6.5};seaU.uFd.value.set(wvF.f0,wvF.f1);
-  const sea=new THREE.Mesh(SMALL.matches?radialGrid(205,180,.3,1.047):radialGrid(320,300,.25,1.03),new THREE.ShaderMaterial({uniforms:seaU,vertexShader:SEA_VS,fragmentShader:SEA_FS,side:THREE.DoubleSide,defines:SMALL.matches?{LOWQ:1}:{}}));
+  const sea=new THREE.Mesh(SMALL.matches?radialGrid(205,180,.3,1.047):matchMedia('(pointer:coarse)').matches?radialGrid(260,240,.27,1.037):radialGrid(320,300,.25,1.03),new THREE.ShaderMaterial({uniforms:seaU,vertexShader:SEA_VS,fragmentShader:SEA_FS,side:THREE.DoubleSide,defines:SMALL.matches?{LOWQ:1}:{}}));
   sea.frustumCulled=false;sc.add(sea);
   // wake foam: flat soft patches lying on the water (not camera-facing sprites)
   const FN=900,fq=new THREE.PlaneGeometry(1,1);fq.rotateX(-Math.PI/2);const fA=new THREE.InstancedBufferAttribute(new Float32Array(FN),1);fq.setAttribute('aA',fA);
@@ -4001,7 +4001,8 @@ function render3D(rt){
   const top=[.26+.28*cl,.5+.06*cl,.82-.22*cl],hor=[.72-.02*cl,.82-.09*cl,.9-.15*cl],fogc=envP.fog>envP.rain?[.8,.83,.85]:[.55+.2*(1-cl),.62+.18*(1-cl),.68+.18*(1-cl)];
   const mix3=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),topF=mix3(top,fogc,fogK),horF=mix3(hor,fogc,Math.max(fogK,.15)),TD=todNow();for(let i=0;i<3;i++){topF[i]*=TD.top[i]*EV().sky[i];horF[i]*=TD.hor[i]*EV().hor[i]}
   t3.skyU.uCl.value=cl;t3.skyU.uT.value=rt;t3.skyU.uWd.value.set(-Math.sin(Wd.mwf),Math.cos(Wd.mwf));t3.skyU.uTop.value.setRGB(...topF,THREE.SRGBColorSpace);t3.skyU.uHor.value.setRGB(...horF,THREE.SRGBColorSpace);t3.skyU.uSunI.value=(1-cl*.9)*(1-fogK);
-  const den=Math.max(.0008+.0012*cl,envP.vis<1500?1.6/envP.vis:0);t3.sc.fog.density=(document.documentElement.dataset.game==='broadside'?Math.min(den,.0011):den)*EV().fog*(typeof LIFE!=='undefined'&&LIFE.haze||1);t3.sc.fog.color.setRGB(...horF,THREE.SRGBColorSpace);
+  const den=Math.max(.0008+.0012*cl,envP.vis<1500?1.6/envP.vis:0);if(t3.streak3)t3.streak3.material.opacity=.7*(1-.85*fogK);   // wind streaks are lost in the fog too
+  t3.sc.fog.density=(document.documentElement.dataset.game==='broadside'?Math.max(Math.min(den,.0011),envP.vis<1500?1.45/envP.vis:0):den)*EV().fog*(typeof LIFE!=='undefined'&&LIFE.haze||1);t3.sc.fog.color.setRGB(...horF,THREE.SRGBColorSpace);
   t3.sun.intensity=2.6*(1-cl*.65)*TD.si*EV().sun;t3.hemi.intensity=(.55+cl*.3)*(.25+.75*TD.L);t3.sun.color.setRGB(...TD.sun);t3.SUN.copy(TD.dir);t3.sun.position.copy(TD.dir).multiplyScalar(300).add(V3(S.x,0,S.y));t3.sun.target.position.set(S.x,0,S.y);t3.sun.target.updateMatrixWorld();
   {const TT=TYPES[S.type]||TYPES.yacht,e=Math.max(TT.len,TT.mast)*.75+3,sc2=t3.sun.shadow.camera;if(sc2.right!==e){sc2.left=sc2.bottom=-e;sc2.right=sc2.top=e;sc2.updateProjectionMatrix()}}
   if(rt-t3.envT>(SMALL.matches?6:3)||rt<t3.envT){t3.envT=rt;t3.envU.uL.value=TD.L;t3.envU.uSunI.value=.4*TD.si*(1-cl*.85);const nrt=t3.pmrem.fromScene(t3.envSc,0,.1,200);t3.sc.environment=nrt.texture;if(t3.envRT)t3.envRT.dispose();t3.envRT=nrt}t3.skyU.uSunI.value*=TD.disc;t3.skyU.uNight.value=TD.n*(1-cl*.8);t3.skyU.uSunC.value.setRGB(...TD.sun);t3.seaU.uSunC.value.setRGB(...TD.sun);
@@ -4042,7 +4043,9 @@ function render3D(rt){
         const cur=new THREE.Mesh(new THREE.CylinderGeometry(c.r*.6,c.r*.8,120,28,1,true),new THREE.MeshBasicMaterial({color:0x56626b,transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide}));cur.position.y=60;o.add(cur)}
       else for(let j=0;j<6;j++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t3.texW[j%5],transparent:true,depthWrite:false,color:0xdfe5e8}));s.position.set(Math.cos(j*1.05)*c.r*.5,8+j*3,Math.sin(j*1.05)*c.r*.5);s.scale.set(c.r*1.8,c.r*.5,1);o.add(s)}
       t3.sc.add(o);t3.cellObj.set(c,o)}
-    o.position.set(c.x,0,c.y);o.children.forEach(ch=>{ch.material.opacity=(ch.isSprite?.85:.25)*c.e})}
+    o.position.set(c.x,0,c.y);   // seen from outside, a fog bank is a soft wall on the water; from inside it, the fog itself does the work, so the wall fades away
+    const dc=Math.hypot(t3.cam.position.x-c.x,t3.cam.position.z-c.y),wall=c.type==='fog'?clamp((dc-c.r*1.05)/(c.r*.6),0,1):1;
+    o.children.forEach(ch=>{ch.material.opacity=(ch.isSprite?.85:.25)*c.e*wall;ch.visible=wall>.01;if(ch.isSprite&&c.type==='fog')ch.position.y=ch.scale.y*.36})}
   extra3D(rt,dt);
   t3.r.render(t3.sc,t3.cam);
   overlay3D(rt);drawCompass();{const GM=GameModes.get(mode);if(!(GM.inset&&GM.inset())&&O.polar)drawPolar()}
@@ -9799,6 +9802,43 @@ function wakeUpd(){const t3=T3,U=t3&&t3.seaU;if(!U||!U.uTr||!S)return;const now=
     BB[k].set(cx,cy,r,TT.beam)}}
 {const o0=tickHook;tickHook=function(rd,dt){o0(rd,dt);if(!S||view==='top'&&!T3)return;const now=Wd.t/(C.timeScale||1);for(const b of boats)if(!b.sunk&&(b===S||dist(b,S)<420))wakeRec(b,now)}}
 {const r0=render3D;render3D=function(){try{wakeUpd()}catch(e){}return r0.apply(this,arguments)}}
+/* ---- games/broadside/perf.js ---- */
+/* broadside/perf: keep it smooth on iPad and iPhone without giving up the look.
+ *   60 fps cap    ProMotion screens ask for 120 frames a second; drawing every other one halves the GPU's work, and the
+ *                 simulation is fixed-step anyway, so nothing moves differently
+ *   resolution    the 3D view starts at a sensible pixel ratio for the device (1.25 on touch screens) and adjusts itself:
+ *                 down an eighth when frames run slow, back up when there is headroom, never ping-ponging. The last good
+ *                 value is remembered for next time
+ *   shadows       touch devices use sharp shadow filtering and a 1024 map (the soft filter costs several texture reads a pixel)
+ *   sea mesh      tablets get a lighter sea grid; if the view is already at the lowest resolution and still slow, the sea
+ *                 switches to its lighter shader (fewer detail waves) and stays that way on this device */
+const COARSE=matchMedia('(pointer:coarse)').matches;
+const ADQ={pr:0,ema:1/60,t:0,good:0,low:false,init:false,raisedT:-1e9,ban:0};
+const adqMax=()=>Math.min(window.devicePixelRatio||1,SMALL.matches?1.5:COARSE?1.5:1.75);
+function adqApply(){if(!T3)return;Engine.render3d.resize(T3,W,H,ADQ.pr);try{localStorage.setItem('bs_pr',ADQ.pr)}catch(e){}}
+function adqLow(){if(ADQ.low||!T3||!T3.sea)return;ADQ.low=true;const m=T3.sea.material;m.defines=Object.assign({},m.defines,{LOWQ:1});m.needsUpdate=true;try{localStorage.setItem('bs_lowq','1')}catch(e){}}
+function adqInit(){ADQ.init=true;let p=0;try{p=+localStorage.getItem('bs_pr')||0}catch(e){}ADQ.pr=clamp(p||(COARSE?1.25:1.5),.75,adqMax());
+  if(COARSE&&T3){T3.r.shadowMap.type=THREE.PCFShadowMap;T3.sun.shadow.mapSize.set(1024,1024);if(T3.sun.shadow.map){T3.sun.shadow.map.dispose();T3.sun.shadow.map=null}}
+  try{if(localStorage.getItem('bs_lowq')==='1')adqLow()}catch(e){}}
+{const r0=resize3D;resize3D=function(){if(!T3)return r0();if(!ADQ.init)adqInit();Engine.render3d.resize(T3,W,H,ADQ.pr)}}
+function adqTick(dt){if(!T3||view==='top'||document.hidden||!(dt>0)||dt>.25||!started||paused)return;ADQ.ema=ADQ.ema*.92+dt*.08;ADQ.t+=dt;if(ADQ.t<1.5)return;ADQ.t=0;const now=performance.now();
+  if(ADQ.ema>1/47){ADQ.good=0;if(now-ADQ.raisedT<12000)ADQ.ban=now+90000;   // a raise that made it slow: stay down a good while
+    if(ADQ.pr>.8){ADQ.pr=Math.max(.75,ADQ.pr-.125);adqApply()}else adqLow()}
+  else if(ADQ.ema<1/56){if(++ADQ.good>=4&&now>ADQ.ban&&ADQ.pr<adqMax()-.01){ADQ.pr=Math.min(adqMax(),ADQ.pr+.125);ADQ.raisedT=now;adqApply();ADQ.good=0}}else ADQ.good=0}
+{const f0=frame;let acc=0,last=0;frame=function(rd,now){acc+=rd;if(last&&now-last<12.5&&view!=='top')return;const dt=last?(now-last)/1000:1/60;last=now;const r=acc;acc=0;adqTick(dt);return f0(r,now)}}
+/* ---- games/broadside/pinch.js ---- */
+/* broadside/pinch: pinch the open water with two fingers to zoom, on iPad and iPhone. Only fingers that land on the sea itself
+ * count, so a thumb on the wheel, the helm slider or any button never starts a pinch, and while pinching the view does not swing
+ * round. The sea chart keeps its own pinch; Safari's page zoom is switched off so the page itself never scales. */
+const PZ={p:new Map(),on:false,d0:1,z0:1,yaw:0,dh:0};
+const pzOK=e=>e.pointerType==='touch'&&e.target&&e.target.tagName==='CANVAS'&&!(SEAC&&SEAC.open)&&!(typeof menuOpen==='function'&&menuOpen())&&!e.target.closest('#seachart,#intro,#port,#portCall,#clBook,#finish');
+addEventListener('pointerdown',e=>{if(!pzOK(e))return;PZ.p.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(PZ.p.size===2){const[a,b]=[...PZ.p.values()];PZ.on=true;PZ.d0=Math.hypot(a.x-b.x,a.y-b.y)||1;PZ.z0=CAMZ;PZ.yaw=RIG.dYaw;PZ.dh=RIG.dH}},true);
+addEventListener('pointermove',e=>{const q=PZ.p.get(e.pointerId);if(!q)return;q.x=e.clientX;q.y=e.clientY;if(!PZ.on)return;const[a,b]=[...PZ.p.values()];
+  CAMZ=clamp(PZ.z0*PZ.d0/(Math.hypot(a.x-b.x,a.y-b.y)||1),.35,3);RIG.dYaw=PZ.yaw;RIG.dH=PZ.dh});
+{const up=e=>{if(!PZ.p.delete(e.pointerId))return;if(PZ.on&&PZ.p.size<2){PZ.on=false;try{localStorage.setItem('ww_zoom',CAMZ)}catch(_){}}};addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault());
+{const st=document.createElement('style');st.textContent='#stage canvas,canvas{touch-action:none}';document.head.appendChild(st)}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
