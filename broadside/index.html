@@ -771,7 +771,7 @@ body.mmStepped #fabZ,body.mmStepped .zoomer{display:none!important}
 <div class="ov" id="prize" hidden=""><div class="card"><h2 id="przT">Prize taken</h2><p id="przD"></p><div class="prz"><button class="solid" id="przJoin"><b>1 · Join your fleet</b><span id="przJoinS"></span></button><button id="przRep"><b>2 · Repair and recruit</b><span id="przRepS"></span></button><button id="przLoot"><b>3 · Plunder and scuttle</b><span id="przLootS"></span></button></div></div></div>
 <div class="ov" id="refit" hidden=""><div class="card"><h2>The shipwright's cove</h2><p id="rfD"></p><div class="prz" id="rfL"></div><div class="row" style="margin-top:12px"><button class="solid" id="rfGo">Set sail for the next squadron</button></div></div></div>
 <div class="ov" id="port" hidden=""><div class="card portcard" role="dialog" aria-label="Safe haven"><h2 id="ptT"></h2><p id="ptD"></p>
-<div class="seg" id="ptTabs"><button data-t="yard" class="on">Shipwright</button><button data-t="fleet">Fleet</button><button data-t="bank">Bank</button><button data-t="tav">Tavern</button></div>
+<div class="seg" id="ptTabs"><button data-t="yard" class="on">Shipwright</button><button data-t="mkt">Market</button><button data-t="fleet">Fleet</button><button data-t="bank">Bank</button><button data-t="tav">Tavern</button></div>
 <div class="prz" id="ptL"></div><div class="row" style="margin-top:12px"><button class="solid" id="ptGo">Cast off</button></div></div></div>
 <div class="hud" id="portCall" hidden=""><span></span><button id="pcGo">Sail on</button></div>
 <div class="ov" id="mpov" hidden=""><div class="card mpcard" id="mpC" role="dialog" aria-label="Play online"></div></div>
@@ -4306,7 +4306,7 @@ function pirateTick(rd,dt){if(!PI||PI.over)return;diffScale();cdGuard();dmgSail(
       if(pen>0){b.x+=nx*(pen+.3);b.y+=ny*(pen+.3);b.u*=.5;if(b===S&&Wd.t>(S.agCd||0)){S.agCd=Wd.t+12;S.hull=Math.max(0,S.hull-6);diffScale();toast('Aground! Hull at '+Math.round(S.hull)+'%');shake=.4;if(S.hull<=0&&!S.sunk){S.sunk=true;S.sinkT=0;lootLoss(S);fxq.push({t:4,f:()=>pirateOver(false)})}}}}}
   // treasure pickup
   for(const t of PI.tre){if(t.got)continue;const fx=Math.sin(S.h),fy=-Math.cos(S.h),al=clamp((t.x-S.x)*fx+(t.y-S.y)*fy,-18,18),d=Math.hypot(S.x+fx*al-t.x,S.y+fy*al-t.y);
-    if(d<9&&!S.sunk){t.got=true;mpGot(t);SND.coin();PI.gold+=t.v||LOOT[t.t].v;if(t.t==='rum'){S.hull=Math.min(100,S.hull+15);S.leak=(S.leak||0)*.5}toast('+'+(t.v||LOOT[t.t].v)+' · '+LOOT[t.t].n+' hauled aboard'+(t.t==='rum'?' (the crew patch the hull: '+Math.round(S.hull)+'%)':''));}}
+    if(d<9&&!S.sunk&&lootHaul(t,S)){t.got=true;mpGot(t)}}   // coin to your gold, goods into the hold (market.js)
   // forts fire at you when you sail within range
   for(const f of PI.forts){if(f.dead||PI.tut)continue;if(f.friend){portBattery(f,dt);continue}let tg=S,d=S.sunk||S.safe?1e9:dist(f,S);for(const b of boats)if(b.fleet&&!b.sunk&&!b.safe){const e=dist(f,b);if(e<d){d=e;tg=b}}f.cd-=dt;if(d<230&&f.cd<=0){f.cd=22+Math.random()*8;
     const a=Math.atan2(tg.y-f.y,tg.x-f.x);for(let i=0;i<4;i++){shots.push({x:f.x,y:f.y,z:10,vx:Math.cos(a+(Math.random()-.5)*.1)*105,vy:Math.sin(a+(Math.random()-.5)*.1)*105,vz:4+Math.random()*3});gunSmoke.push({x:f.x,y:f.y,z:10,vx:0,vy:0,r:2,a:0,l:5})}flashes.push({x:f.x,y:f.y,z:10,a:0,l:.2});SND.guns(d,4);
@@ -4669,11 +4669,14 @@ function capture(t,ch){if(!t)return;if(ch&&ENV_ACT==='med'&&t.navy&&!t.merchant&
   if(!ch){PI.prize=t;HOLD=true;AIM.sd=0;const surv=crewOf(t),fl=fleetOf().length;$('przT').textContent=t.name+' is yours!';$('przD').textContent='Her colours come down. '+surv+' of her crew stand at the mainmast. What will you do with her?';
     $('przJoin').disabled=fl>=FLEET_CAP;$('przJoinS').textContent=fl>=FLEET_CAP?'Your fleet is full ('+FLEET_CAP+' ships)':'A prize crew sails her under your flag (+100 gold)';
     $('przRepS').textContent='Strip her timber to patch your hull (+'+Math.max(0,Math.min(60,100-Math.round(S.hull)))+'%), pump dry, sign on '+Math.max(0,Math.min(surv,crewMax(S)-crewOf(S)))+' of her men, then scuttle her (+100 gold)';
-    $('przLootS').textContent='Empty her hold for '+prizeVal(t)+' gold, then send her to the bottom';$('prize').hidden=false;SND.cheer();setTimeout(()=>{if(!$('przJoin').disabled)$('przJoin').focus()},60);return}
+    $('przLootS').textContent=t.merchant?'Take her cargo and strongbox (about '+prizeVal(t)+' gold at a haven), then send her to the bottom':'Empty her hold for '+prizeVal(t)+' gold, then send her to the bottom';$('prize').hidden=false;SND.cheer();setTimeout(()=>{if(!$('przJoin').disabled)$('przJoin').focus()},60);return}
   $('prize').hidden=true;HOLD=false;PI.prize=null;if(t.merchant)PI.merch=(PI.merch||0)+1;else PI.captured++;SND.coin();melClear();mpPrize(t,ch);
   if(ch==='join'){t.navy=false;t.fleet=true;t.pirate=true;t.struck=false;t.hpMax=(TYPES[t.type].hp||2)+1+(t.legend?3:0);t.hp=t.hpMax;t.dmg=0;t.fire=0;t.rigK=Math.max(t.rigK||1,.85);t.color='#ffcf3a';t.name=t.name.replace(/^HMS /,'');t.wp=null;t.cdP=t.cdS=Wd.t+12;t.skill=Math.max(t.skill,.8);t.crew=Math.max(Math.round(crewMax(t)*.35),crewOf(t));
     PI.gold+=100;SND.horn(.9,262);toast(t.name+' hoists your flag and joins your fleet ('+fleetOf().length+' ship'+(fleetOf().length>1?'s':'')+')');if(T3)rebuild3(t);return}
   if(ch==='rep'){const n=Math.max(0,Math.min(crewOf(t),crewMax(S)-crewOf(S)));S.hull=Math.min(100,S.hull+60);S.flood=0;S.leak=0;S.fire=0;S.crew=crewOf(S)+n;PI.gold+=100;toast('Her timber patches your hull ('+Math.round(S.hull)+'%) and '+n+' of her men sign your articles. She is scuttled')}
+  else if(t.merchant){const v=prizeVal(t),nC={cutter:4,sloop:7,ship:16}[t.type]||5,gs=GOODS.filter(g=>g!=='jewels'),cg=gs[Math.floor(Math.random()*gs.length)];let got=0,over=0;
+    for(let i=0;i<nC;i++){const g=Math.random()<.6?cg:Math.random()<.12?'jewels':gs[Math.floor(Math.random()*gs.length)];if(holdAdd(g,1))got++;else over+=Math.round(LOOT[g].v*.5)}
+    const coin=Math.round(v*.35)+over;PI.gold+=coin;toast('Her hold yields '+coin+' gold'+(got?' and '+got+' crates, mostly '+LOOT[cg].n+', stowed in your hold ('+holdN()+'/'+holdCap()+'): sell them at a haven':'')+(over?'. No room for the rest: sold cheap to her crew':'')+'. She is scuttled')}
   else{const v=prizeVal(t);PI.gold+=v;toast('Her hold yields '+v+' gold. She is scuttled and goes down by the head')}
   t.navy=false;t.struck=false;t.prize=true;t.sunk=true;t.sinkT=0}
 function takeCommand(t){if(!PI||mode!=='pirate'||PI.over||!S)return;const fl=fleetOf();
@@ -4719,7 +4722,7 @@ function fleetAI(b,rd){const TT=TYPES[b.type],sk=Math.max(.75,b.skill),wfP=b.wf,
       if(ahead>6)sheetT=clamp(sheetT+.25+ahead/60,0,1);   // ahead of station: ease the sheets and fall back
       else if(off<60&&ahead>-30)sheetT=clamp(sheetT+(S.u<b.u?.15:0),0,1);   // on station: match the flagship's pace
     }}
-  for(const t of PI.tre){if(t.got)continue;if(dist(t,b)<11){t.got=true;mpGot(t);PI.gold+=t.v||LOOT[t.t].v;SND.coin();toast(b.name+' hauled in '+LOOT[t.t].n+': +'+(t.v||LOOT[t.t].v)+' gold');if(t.t==='rum')b.hp=Math.min(3,b.hp+1)}}
+  for(const t of PI.tre){if(t.got)continue;if(dist(t,b)<11&&lootHaul(t,b)){t.got=true;mpGot(t)}}
   // inside a harbour: first sail out through the mouth, mark by mark, and only then take up the admiral's orders
   const hx=fleetHarbourExit(b);if(hx){wp=hx;hold=null;sheetT=Math.min(sheetT,.6);
     // in the basin her boats tow her out (wind or no wind), the ships one behind another, so they never beat about between the walls
@@ -6507,7 +6510,7 @@ function wreckTick(rd){if(!PI||!PI.wrecks)return;const ts=C.timeScale||1;
   for(const w of PI.wrecks){if(!w.seen&&S&&Math.hypot(w.x-S.x,w.y-S.y)<170){w.seen=true;if(!w.dived)toast((w.old?'A wreck beneath the surface':'The wreck of the '+w.nm)+', '+compassDir(w)+'! Slow down over her and send divers down (B)')}}
   const D=PI.dive;if(!D)return;if(!S||S.sunk||Math.hypot(D.w.x-S.x,D.w.y-S.y)>D.w.len*.6+30){PI.dive=null;toast('You drifted off the wreck: the divers come back up empty-handed');return}
   D.t+=rd;if(Math.random()<rd*3)splash(D.w.x+(Math.random()-.5)*D.w.len*.5,D.w.y+(Math.random()-.5)*6,1);
-  if(D.t>=6+D.w.d*.5){const w=D.w;w.dived=true;PI.dive=null;const g=Math.round(w.gold*(.8+Math.random()*.4)*(PI.perk==='poly'?1.5:1));PI.gold+=g;SND.coin&&SND.coin();
+  if(D.t>=6+D.w.d*.5){const w=D.w;w.dived=true;PI.dive=null;const g=Math.round(w.gold*(.8+Math.random()*.4)*(PI.perk==='poly'?1.5:1));PI.gold+=g;SND.coin&&SND.coin();{const cg=GOODS[Math.floor(Math.random()*GOODS.length)],nc=holdAdd(cg,1+Math.floor(Math.random()*2));if(nc)setTimeout(()=>toast('The divers also bring up '+nc+' crate'+(nc>1?'s':'')+' of '+LOOT[cg].n+' for the hold'),2200)}
     const sh=(typeof LIFE!=='undefined')&&LIFE.sharks&&LIFE.sharks.some(s=>Math.hypot(s.x-w.x,s.y-w.y)<40);let lost='';if(sh&&crewOf(S)>8){S.crew=crewOf(S)-1;lost=' A shark took one of the divers.'}
     toast('The divers come up from the '+(w.old?w.nm:'wreck of the '+w.nm)+' with '+(w.gold>1000?'chests of '+TR().cargo:w.old?'a barnacled chest of '+RG().loot.gold:'her strongbox')+': +'+g+' gold!'+lost)}}
 // 3D: a broken mast or two above the water; the hull itself is drawn by the sea shader beneath the surface
@@ -6863,6 +6866,7 @@ function portDraw(){const p=S&&S.docked;if(!p)return;const k=portK(),tab=PORTUI.
       d.querySelector('[data-a=ren]').onclick=()=>{const v=prompt('Rename '+f.name,f.name);if(v&&v.trim()){f.name=f.shipName=v.trim().slice(0,22);portDraw()}};
       L.appendChild(d)})}
   else if(tab==='tav')tavernDraw(L,btn,k);
+  else if(tab==='mkt')marketDraw(L,btn);
   else{L.insertAdjacentHTML('beforeend',`<p>Gold in the bank is safe. If your ship goes down you lose a quarter of the gold you are carrying, but nothing in the bank.${MP.on?' Banked gold still counts towards your score.':''}</p>`);
     btn(`<b>Bank all your gold · ${PI.gold}</b><span>Keep it safe ashore</span>`,PI.gold<=0,()=>{PI.bank=(PI.bank||0)+PI.gold;PI.gold=0;SND.coin();portDraw()});
     btn(`<b>Draw 100 gold</b><span>Take some aboard to spend at sea</span>`,(PI.bank||0)<100,()=>{PI.bank-=100;PI.gold+=100;SND.coin();portDraw()})}}
@@ -10027,6 +10031,76 @@ const SEAS={on:false,k:1,upw:0,off0:0,B:null,nodes:null,t:{},land:{d:1e9,dx:0,dy
   SEAS.tick=seasTick;
   const o=SND.update;SND.update=function(){o.call(this);try{seasTick()}catch(e){if(!SEAS.err){SEAS.err=String(e);console.warn('seasound',e)}}};
 }
+/* ---- games/broadside/market.js ---- */
+/* broadside/market: a ship's hold, and a market at every safe haven.
+ * Coin (gold chests, purses) still goes straight into your gold. Goods (spices, silk, rum and jewels, with each sea's own
+ * names: tobacco and sugar in the Caribbean, tea and silk off Japan, pepper and calico in the Indian Ocean...) now go
+ * into the hold as crates, and you turn them into gold at a haven's Market. Each haven pays its own prices: one good is
+ * wanted there (pays well), one is a glut (pays poorly), and prices dip as you sell and recover over time, so it can pay
+ * to carry a cargo to the right port. You can also buy cheap goods to sell elsewhere.
+ *   hold size   cutter 12, sloop 24, ship 40, legendary 36, plus 10 for each ship in your fleet
+ *   full hold   floating goods are left where they are (you can come back); coin is always taken
+ *   prizes      a merchant's hold now gives crates of her cargo plus some coin
+ *   wrecks      divers also bring up a crate or two
+ *   sinking     half the cargo floats off as crates where she went down
+ */
+const GOODS=['spices','silk','rum','jewels'];
+const HOLD_CAP={cutter:12,sloop:24,ship:40,ghost:36};
+const MKT={warnT:0};
+function holdOf(){return PI?(PI.hold||(PI.hold={})):{}}
+function holdN(){const h=holdOf();let n=0;for(const g of GOODS)n+=h[g]||0;return n}
+function holdCap(){const fl=(typeof fleetOf==='function'?fleetOf():[]).filter(f=>!f.sunk).length;return (HOLD_CAP[S&&S.type]||24)+10*fl}
+function holdVal(){const h=holdOf();let v=0;for(const g of GOODS)v+=(h[g]||0)*LOOT[g].v;return v}
+const isGood=g=>GOODS.includes(g);
+// add n crates of g; returns how many fitted
+function holdAdd(g,n){const room=Math.max(0,holdCap()-holdN()),k=Math.min(n,room);if(k>0){const h=holdOf();h[g]=(h[g]||0)+k}return k}
+function holdFullMsg(){if(Wd.t<MKT.warnT)return;MKT.warnT=Wd.t+20*(C.timeScale||1);toast('The hold is full ('+holdN()+' of '+holdCap()+' crates). Sell your cargo at a safe haven\u2019s Market; the rest stays afloat for later')}
+// pick up a floating item; who is your ship or one of your fleet. Returns true when it was taken.
+function lootHaul(t,who){const g=t.t,L=LOOT[g]||LOOT.gold,v=t.v||L.v;
+  if(!isGood(g)){PI.gold+=v;SND.coin();toast(who===S?'+'+v+' gold · '+L.n+' hauled aboard':who.name+' hauled in '+L.n+': +'+v+' gold');return true}
+  const u=Math.max(1,Math.round(v/L.v)),k=holdAdd(g,u);
+  if(g==='rum'&&k>0){if(who===S){S.hull=Math.min(100,S.hull+15);S.leak=(S.leak||0)*.5}else who.hp=Math.min(who.hpMax||3,(who.hp||0)+1)}
+  if(k<=0){if(who===S)holdFullMsg();return false}
+  SND.coin();const left=u-k;if(left>0)t.v=left*L.v;
+  toast((who===S?'':who.name+': ')+'+'+k+' '+L.n+' stowed in the hold ('+holdN()+'/'+holdCap()+') · worth about '+k*L.v+' gold at a haven'+(g==='rum'&&who===S?' (and a tot for the carpenters: hull '+Math.round(S.hull)+'%)':'')+(left>0?'. No room for the rest':''));
+  return left<=0}
+// ---- a haven's market: prices per good, a wanted good and a glut, saturation that recovers ----
+function mktOf(p){if(!p.mkt){const sh=GOODS.slice().sort(()=>Math.random()-.5),M={};for(const g of GOODS){const b=g===sh[0]?1.4+Math.random()*.2:g===sh[1]?.6+Math.random()*.1:.85+Math.random()*.3;M[g]={b,m:b}}p.mkt={M,want:sh[0],glut:sh[1],t:Wd.t}}
+  const K=p.mkt,dt=Math.max(0,Wd.t-K.t)/60;K.t=Wd.t;for(const g of GOODS){const e=K.M[g];e.m+=(e.b-e.m)*Math.min(1,dt*.05)}return K}
+const sellP=(p,g)=>Math.max(1,Math.round(LOOT[g].v*mktOf(p).M[g].m));
+const buyP=(p,g)=>Math.round(LOOT[g].v*mktOf(p).M[g].m*1.3);
+function mktSell(p,g,n){const h=holdOf();n=Math.min(n,h[g]||0);let got=0;for(let i=0;i<n;i++){got+=sellP(p,g);const e=mktOf(p).M[g];e.m=Math.max(.4,e.m*.965)}h[g]-=n;PI.gold+=got;PI.sold=(PI.sold||0)+got;return got}
+function mktBuy(p,g){const c=buyP(p,g);if(holdN()>=holdCap()){toast('No room in the hold');return}if(!spend(c)){toast('Not enough gold');return}holdOf()[g]=(holdOf()[g]||0)+1;const e=mktOf(p).M[g];e.m=Math.min(2.2,e.m*1.035);SND.coin()}
+function marketDraw(L,btn){const p=S&&S.docked;if(!p)return;const K=mktOf(p),h=holdOf(),n=holdN(),cap=holdCap();
+  L.insertAdjacentHTML('beforeend',`<p class="note">Hold: <b>${n} of ${cap}</b> crates. ${p.name} wants <b>${LOOT[K.want].n}</b> (pays well) and is full of <b>${LOOT[K.glut].n}</b> (pays poorly). Prices dip as you sell and recover in time, so another haven may pay more.</p>`);
+  let tot=0;for(const g of GOODS)tot+=(h[g]||0)*sellP(p,g);
+  btn(`<b>Sell the whole hold · +${tot} gold</b><span>${n?GOODS.filter(g=>h[g]).map(g=>h[g]+' '+LOOT[g].n).join(', '):'Nothing in the hold yet: haul in floating goods, take merchant prizes and dive on wrecks'}</span>`,!n,()=>{let got=0;for(const g of GOODS)got+=mktSell(p,g,h[g]||0);SND.coin();toast('Sold the cargo for '+got+' gold');portDraw()});
+  L.insertAdjacentHTML('beforeend','<h3>Goods</h3>');
+  for(const g of GOODS){const have=h[g]||0,sp=sellP(p,g),bp=buyP(p,g),tag=g===K.want?' · <em class="up">wanted here</em>':g===K.glut?' · <em class="dn">glut here</em>':'';
+    const d=document.createElement('div');d.className='ptf mkt';
+    d.innerHTML=`<b>${LOOT[g].n[0].toUpperCase()+LOOT[g].n.slice(1)}</b><span>${have} in the hold · sells for <b>${sp}</b> a crate (usually ${LOOT[g].v}) · buy at ${bp}${tag}</span><div class="row"><button data-a="s1"${have?'':' disabled'}>Sell 1 · +${sp}</button><button data-a="sa"${have>1?'':' disabled'}>Sell all${have>1?' · +'+(()=>{let s=0,m=mktOf(p).M[g].m;for(let i=0;i<have;i++){s+=Math.max(1,Math.round(LOOT[g].v*m));m=Math.max(.4,m*.965)}return s})():''}</button><button data-a="b1"${n<cap&&purse()>=bp?'':' disabled'}>Buy 1 · ${bp}</button></div>`;
+    d.querySelector('[data-a=s1]').onclick=()=>{mktSell(p,g,1);SND.coin();portDraw()};
+    d.querySelector('[data-a=sa]').onclick=()=>{const got=mktSell(p,g,h[g]||0);SND.coin();toast('Sold '+LOOT[g].n+' for '+got+' gold');portDraw()};
+    d.querySelector('[data-a=b1]').onclick=()=>{mktBuy(p,g);portDraw()};L.appendChild(d)}}
+// ---- hooks ----
+// a haven opens on the Market when you come in with cargo
+{const o=portDock;portDock=function(p){o(p);if(holdN()>0&&S&&S.docked===p){PORTUI.tab='mkt';portDraw();setTimeout(()=>toast('The merchants of '+p.name+' come aboard to look over your '+holdN()+' crates'),1400)}}}
+// sinking: half the cargo floats off as crates where she went down
+{const o=lootLoss;lootLoss=function(b){o(b);if(!PI||PI.tut||b!==S)return;const h=holdOf();for(const g of GOODS){const k=Math.floor((h[g]||0)/2);if(!k)continue;h[g]-=k;const n0=PI.tre.length;PI.tre.push({x:b.x+(Math.random()-.5)*20,y:b.y+(Math.random()-.5)*20,t:g,v:k*LOOT[g].v,ph:0});if(MP.on)mpNewTre(n0)}}}
+// the hold indicator beside your gold (phone/tablet bar and desktop panel); only once there is cargo
+const HOLDI='<svg viewBox="0 0 24 24" width="16" height="16" aria-label="Hold"><rect x="3" y="6" width="18" height="13" rx="1.5" fill="#a8743a" stroke="#5b3a14" stroke-width="1.4"/><path d="M3 11h18M12 6v13" stroke="#5b3a14" stroke-width="1.3"/></svg>';
+{let el1=null,el2=null;setInterval(()=>{if(!PI||mode!=='pirate'||!S){if(el1)el1.hidden=true;if(el2)el2.hidden=true;return}
+  if(!el1){const pb=$('pbar'),g=$('pbGold');if(pb){el1=document.createElement('span');el1.id='pbHold';if(g&&g.nextSibling)pb.insertBefore(el1,g.nextSibling);else pb.appendChild(el1)}}
+  if(!el2){const r=$('race');if(r){el2=document.createElement('div');el2.id='holdV';r.parentNode.insertBefore(el2,r.nextSibling)}}
+  const n=holdN(),cap=holdCap(),x=n?HOLDI+'<b'+(n>=cap?' style="color:#ffb35a"':'')+'>'+n+'/'+cap+'</b>':'';
+  if(el1){el1.hidden=!n;if(el1._h!==x){el1._h=x;el1.innerHTML=x}}
+  if(el2){el2.hidden=!n;const t=n?HOLDI+' Hold '+n+'/'+cap+' · ~'+holdVal()+' gold of goods':'';if(el2._h!==t){el2._h=t;el2.innerHTML=t}}},300)}
+{const st=document.createElement('style');st.textContent='#pbHold{display:inline-flex;align-items:center;gap:3px;margin-left:8px}#pbHold[hidden],#holdV[hidden]{display:none!important}#holdV{display:flex;align-items:center;gap:5px;font-size:12px;opacity:.9;margin-top:2px}.ptf.mkt em{font-style:normal;font-weight:700}.ptf.mkt em.up{color:#1f6b2a}.ptf.mkt em.dn{color:#9a2a1a}#ptTabs{display:flex!important;flex-wrap:nowrap!important;gap:4px}#ptTabs button{flex:1 1 0;min-width:0;padding-left:2px!important;padding-right:2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-width:430px){#ptTabs button{font-size:13px!important}}#ptTabs.many{flex-wrap:wrap!important}#ptTabs.many button{flex:1 1 30%}';document.head.appendChild(st)}
+// five tabs on a phone: "Shipwright" is shortened to "Repairs" so they fit on one row
+{const b=document.querySelector('#ptTabs button[data-t=yard]'),mq=matchMedia('(max-width:480px)'),f=()=>{if(b)b.textContent=mq.matches?'Repairs':'Shipwright'};f();if(mq.addEventListener)mq.addEventListener('change',f)}
+// six visible tabs (the Home Port adds its Shipyard) wrap into two rows of three
+{const o=portDraw;portDraw=function(){o.apply(this,arguments);const t=$('ptTabs');if(t)t.classList.toggle('many',[...t.children].filter(b=>!b.hidden&&b.style.display!=='none').length>5)}}
+{const ul=document.querySelector('#mmHow ul');if(ul){const li=document.createElement('li');li.innerHTML='<b>Cargo and the Market</b>: gold goes straight into your purse; goods (spices, silk, rum, jewels, named for each sea) fill your hold. Sell them for gold at any safe haven\u2019s Market, where each port wants some goods more than others.';ul.appendChild(li)}}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
