@@ -2339,7 +2339,7 @@ function tick(rd){rwSnap();
   for(const b of boats){
     if(b.net){netPuppet(b,rd,dt);continue}
     const I=b.ai?(b.coach?coachAI(b):GM.ai(b,rd)):pI;b.rud+=(I.rudder-b.rud)*Math.min(1,rd*8);
-    const px=b.x,py=b.y,wasBroach=b.broach>0,wasCap=b.capT>0;step(b,I,dt,Wd,boats);
+    const px=b.x,py=b.y,wasBroach=b.broach>0,wasCap=b.capT>0;step(b,I,dt,Wd,boats);if(b===S&&typeof clawOff==='function')clawOff(b,I,dt);
     if(b===S&&!wasBroach&&b.broach>0){toast('Broach! Too much heel with the spinnaker up');shake=.4}
     if(b===S&&!wasCap&&b.capT>0){toast('Capsize! Righting the boat…');shake=.5}
     if(b.sinkIn>0){b.sinkIn-=rd;if(b.sinkIn<=0){b.sunk=true;b.sinkT=0;lifeSink(b);b.spinOn=false;splash(b.x,b.y,14);if(b!==S)toast(b.name+' is sinking!')}}
@@ -8213,7 +8213,11 @@ function ePrize(t,ch,v){const L=CLOG.log,first=!L.n.prize;L.n.prize++;const big=
   const what=ch==='join'?pk(['We put a prize crew aboard and she sails now under our own black flag.','A prize crew went across, and she flies our colours from this hour.']):ch==='rep'?`We stripped her timber to patch our own wounds, signed on such of her men as would take the articles, and scuttled her.`:`We emptied her hold of ${gold(v)} in gold and sent her to the bottom.`;
   addEntry('prize',first?'Our first prize':'A great prize taken',`${first?'Took our first prize this day':'A great day'}: ${theNm(t.name)}, ${tyDesc(t)}, which struck her colours after ${pk(['a sharp action','a hot fight at close quarters','we had shot her rigging to rags'])}. ${what}`,{pic:'prize'})}
 
-function eSink(o){const L=CLOG.log,first=!L.n.sink;L.n.sink++;const big=o.galleon||o.legend||o.type==='ship';if(!first&&!(big&&L.n.sink<6))return;
+function eSink(o,cause,f){const L=CLOG.log,big=o.galleon||o.legend||o.type==='ship';
+  if(cause==='reef'){L.n.reef=(L.n.reef||0)+1;if(L.n.reef>2||Math.hypot(o.x-S.x,o.y-S.y)>700)return;addEntry('reef','A ship lost on the reef',`Watched ${theNm(o.name)}, ${tyDesc(o)}, drive hard onto the reef and break her back. ${pk(['No shot of ours was fired: the sea did our work for us','Her captain will answer for it, if he lives','We stood off and let the breakers have her'])}. ${pk(['What floats is ours for the taking.','A lesson in keeping a good lookout.','God help her people.'])}`,{pic:'sink'});return}
+  if(cause==='battery'){L.n.bat=(L.n.bat||0)+1;if(L.n.bat>2)return;const pn=f&&f.port&&f.port.name;addEntry('bat','The battery bites',`The guns of ${pn||'the haven'} put shot after shot into ${theNm(o.name)}, ${tyDesc(o)}, and sent her to the bottom under our very eyes. ${pk(['Friends ashore are worth their weight in powder.','We cheered the gunners from the rail.'])}`,{pic:'sink'});return}
+  if(cause!=='us')return;   // a fort, the kraken or another ship sank her: not ours to claim
+  const first=!L.n.sink;L.n.sink++;if(!first&&!(big&&L.n.sink<6))return;
   addEntry('sink',first?'First blood':'A King\'s ship sunk',`Sent ${theNm(o.name)}, ${tyDesc(o)}, to the bottom with our broadside. ${pk(['She went down by the head with her colours still flying','She heeled, filled and was gone in a quarter of an hour','She took fire, and her magazine finished what our guns began'])}, and her cargo lay strewn upon the waters. ${pk(['The men cheered themselves hoarse.','We picked up what floated and stood on.','God rest them, for they fought well.'])}`,{pic:'sink'})}
 
 function eEscape(low){const L=CLOG.log;if(L.n.esc>=2)return;L.n.esc++;
@@ -8245,7 +8249,12 @@ function eEnd(won){const L=CLOG.log;if(!L||L.done)return;const g=PI.gold+(PI.ban
 const safe=f=>{try{f()}catch(e){console.warn('captain\'s log',e)}};
 {const o=startPirate;startPirate=function(...a){const r=o.apply(this,a);safe(()=>{CLOG.log=null;if(logOn()){newLog();eStart()}finBtn(false)});return r}}
 {const o=capture;capture=function(t,ch){const g0=PI?PI.gold:0,act=!!(ch&&t&&CLOG.log&&logOn());const r=o.apply(this,arguments);if(act)safe(()=>ePrize(t,ch,PI.gold-g0));return r}}
-{const o=shipHit0;shipHit0=function(ob){const was=ob&&ob.sunk;const r=o.apply(this,arguments);if(ob&&!was&&ob.sunk&&ob!==S&&!ob.fleet&&CLOG.log&&logOn())safe(()=>eSink(ob));return r}}
+{const o=shipHit0;shipHit0=function(ob,by,am){const was=ob&&ob.sunk;
+  // what did it? our guns (or ram), a harbour battery, the reef, the kraken, fire after our guns, or someone else
+  const ours=by&&(by===S||by.fleet||by.own===S.own&&by.own!==undefined),fort=by&&!ours&&PI&&PI.forts&&PI.forts.includes(by),ground=am==='reef'&&by&&Math.abs(by.x-ob.x-1)<.01&&Math.abs(by.y-ob.y)<.01,kraken=am==='reef'&&!ground;
+  if(ob&&ours)ob.usT=Wd.t;const r=o.apply(this,arguments);
+  if(ob&&!was&&ob.sunk&&ob!==S&&!ob.fleet&&CLOG.log&&logOn()){const recent=ob.usT!==undefined&&Wd.t-ob.usT<120*(C.timeScale||1);
+    const cause=ours?'us':fort?(by.friend?'battery':'fort'):ground?'reef':kraken?'kraken':am==='fire'&&recent?'us':'other';safe(()=>eSink(ob,cause,fort?by:null))}return r}}
 {const o=krakenFree;krakenFree=function(k,msg){const me=k&&k.tgt===S&&S&&!S.sunk&&k.st!=='sink'&&k.st!=='idle'&&k.st!=='warn',how=k&&k.hp<=0?'slain':/flee/.test(msg||'')?'fled':'go';const r=o.apply(this,arguments);if(me&&CLOG.log&&logOn())safe(()=>eKraken(how));return r}}
 {const o=fortHit;fortHit=function(f){const was=f&&f.dead;const r=o.apply(this,arguments);if(f&&!was&&f.dead&&CLOG.log&&logOn())safe(()=>eFort(f));return r}}
 {const o=raidEnd;raidEnd=function(p,win){const g0=PI?PI.gold:0;const r=o.apply(this,arguments);if(win&&CLOG.log&&logOn())safe(()=>eRaid(p,PI.gold-g0));return r}}
@@ -10338,6 +10347,30 @@ function rivKeepClear(ML,isl){if(!ML.rivs)return;const blocked=(x,y,r)=>ML.rivs.
       if(ok){J.x=x;J.y=y;J.k=null;if(typeof islCode==="function")islCode(J);moved=true}}
     if(!moved)isl.splice(i,1)}}
 {const o=portReefs;portReefs=function(){o();const ML=PI&&PI.main;if(!ML||!ML.rivs||!PI.reefs)return;PI.reefs=PI.reefs.filter(r=>!ML.rivs.some(R=>rivZoneD(ML,R,r.x,r.y)<r.a*1.1+80))}}
+/* ---- games/broadside/clawoff.js ---- */
+/* broadside/clawoff: getting off a lee shore. Only when land, shoal water or a harbour wall lies close downwind:
+ *   furl the sails   under bare poles she barely drifts to leeward (about a third of the drift under sail), and the crew get
+ *                    the sweeps out and row her: slow headway in any direction, even straight into the wind, so you can turn
+ *                    her head away from the danger and then set sail again
+ *   under sail       she claws off a little better than she has any right to: she points up to 15 degrees higher than her
+ *                    usual close-hauled angle with some headway, and makes less leeway
+ * Away from danger nothing changes. Called from tick.js right after the physics step, for your own ship only. */
+const CLAW={hint:0};
+function clawDanger(b){const T=TYPES[b.type],wf=b.wf!==undefined?b.wf:Wd.mwf,dx=-Math.sin(wf),dy=Math.cos(wf),dr=draftOf(b)+.6,L=T.len*.5;let near=1e9;
+  for(const a of[-.6,-.3,0,.3,.6]){const ca=Math.cos(a),sa=Math.sin(a),ux=dx*ca-dy*sa,uy=dx*sa+dy*ca;
+    for(const d of[25,50,80,115]){const x=b.x+ux*(d+L*.3),y=b.y+uy*(d+L*.3);if(seaDepth(x,y)<dr||inIsland(x,y,0)||(typeof wallNear==='function'&&wallNear(x,y,4))){near=Math.min(near,d);break}}}
+  return near>=1e9?0:clamp((120-near)/80,0,1)}   // 0 = clear to leeward, 1 = the shore is right under her lee
+function clawOff(b,I,dt){if(b!==S||mode!=='pirate'||!PI||b.sunk||b.docked||b.anch||b.kedge||b.careen||b.stuck>0||b.capT>0||b.moorLock)return;
+  b.clawT=(b.clawT||0)-dt;if(b.clawT<=0){b.clawT=.25;b.clawE=clawDanger(b)}const e=b.clawE||0,T=TYPES[b.type];
+  const furled=b.sailPlan===2;
+  if(furled){b.v*=1-.15*Math.min(1,dt*15);   // bare poles: little drift
+    if(e>0){const sw=1.2+.6*e;if(b.u<sw)b.u+=(sw-b.u)*Math.min(1,dt*.8);   // out sweeps: slow headway whichever way she points
+      if((PI.clawH||0)<1){PI.clawH=1;toast('Out sweeps! With the sails furled the crew row her off the lee shore: turn her head clear, then make sail')}}
+    return}
+  if(e<=0)return;const atwa=Math.abs(b.twa||0),up=T.up;
+  if(atwa>up-15&&atwa<up+10){const um=e*(b.tws||C.tws)*tab(T.P,up+5)*.5*(b.dmgK===undefined?1:b.dmgK);if(b.u<um)b.u+=(um-b.u)*Math.min(1,dt*.5)}
+  b.v*=1-.5*e*Math.min(1,dt*1.5);
+  if(e>.6&&(PI.clawH||0)<2&&atwa<up+10){PI.clawH=2;toast('A lee shore! She claws off to windward. If she can\u2019t weather it, furl the sails and the crew will row her clear')}}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
