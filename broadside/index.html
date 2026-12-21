@@ -5,7 +5,13 @@
 <meta name="theme-color" content="#2a1708">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Broadside</title>
+<style>:root[data-sa],:root[data-sa] body{height:var(--appH,100vh)}:root[data-sa] body{position:fixed;left:0;top:0;width:100%}</style>
+<script>(function(){/* Home Screen web app on iPhone/iPad: iOS can report the screen shorter than it is (leaving a blank band the height of the status bar at the bottom). Size the page to the real screen. */
+var sa=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);if(!sa)return;var R=document.documentElement;R.setAttribute('data-sa','');var last=0;
+function fit(){var land=innerWidth>innerHeight,s=window.screen||{},full=land?Math.min(s.width||0,s.height||0):Math.max(s.width||0,s.height||0),h=Math.max(innerHeight,(window.visualViewport&&visualViewport.height)||0);if(full>h&&full-h<140)h=full;if(Math.abs(h-last)>.5){last=h;R.style.setProperty('--appH',h+'px');setTimeout(function(){dispatchEvent(new Event('resize'))},0)}}
+fit();['resize','orientationchange','pageshow','load'].forEach(function(e){addEventListener(e,function(ev){if(ev.isTrusted!==false)fit();setTimeout(fit,300)})});})();</script>
 <meta name="claude:search" content="Broadside: a pirate sailing game. Choose a cutter, a sloop, a ship of the line or a haunted galleon; plunder islands, storm forts, board navy ships and command your own pirate fleet.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;800&amp;family=IM+Fell+English:ital@0;1&amp;family=Pirata+One&amp;display=swap" rel="stylesheet">
