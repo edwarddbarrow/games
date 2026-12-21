@@ -5082,15 +5082,16 @@ const SND=(()=>{
     setOn(v){st.on=v;LS.set('ww_snd',st);if(Y.ac)set(Y.master.gain,v?st.vol:0,.05)},
     setVol(v){st.vol=v;LS.set('ww_snd',st);if(Y.ac&&st.on)set(Y.master.gain,v,.05)},
     setMusic(v){st.music=v;LS.set('ww_snd',st)},
-    get fx(){return st.fx},get amb(){return st.amb},
+    get Y(){return Y},get fx(){return st.fx},get amb(){return st.amb},
     setFx(v){st.fx=v;LS.set('ww_snd',st);if(Y.ac)set(Y.bus.gain,v,.05)},setAmb(v){st.amb=v;LS.set('ww_snd',st);if(Y.ac)set(Y.amb.gain,v,.05)},
     update(){if(!Y.ac||Y.ac.state!=='running'||!S)return;
       const att2=S.attract&&menuOpen(),live=(started&&!paused)||att2,k=(live?1:.12)*(att2?.55:menuOpen()?.15:1);
       const aws=S.aws||0,at=Math.abs(S.awa||0)/D,upw=1-clamp((at-30)/120,0,1);
+      if(SEAS.on){if(!SEAS.off0){SEAS.off0=1;for(const n of['wind','gust','water','rain'])set(loops[n].g.gain,0,.3)}SEAS.k=k;SEAS.upw=upw}else{   // seasound.js takes over wind, waves and rain
       set(loops.wind.g.gain,clamp((aws-2)/26,0,1)**1.3*.5*k*(.7+.5*upw));set(loops.wind.f.frequency,260+aws*22+upw*180);
       set(loops.gust.g.gain,clamp((aws-14)/20,0,1)*.16*k);
       set(loops.water.g.gain,(clamp(S.u/14,0,1)*.4+.03)*k);set(loops.water.f.frequency,180+S.u*45);
-      set(loops.rain.g.gain,(envP.rain||0)*.22*k);
+      set(loops.rain.g.gain,(envP.rain||0)*.22*k);}
       const fl=S.sunk?0:clamp(S.luff||0,0,1)*(.9);set(loops.luff.f.frequency,520);set(loops.luff.g.gain,fl*.15*k*(.4+.6*clamp(aws/14,0,1))*(.3+.7*Math.abs(Math.sin(performance.now()/1000*Math.PI*7))),.02);
       let sp=0;for(const s of Wd.spouts||[])sp=Math.max(sp,s.e*clamp(1-dist(s,S)/350,0,1));set(loops.spout.g.gain,sp*.55*k);
       if(st.music&&mode==='pirate'&&started&&!paused&&!menuOpen()&&!HOLD)music();
@@ -9918,6 +9919,98 @@ function lodWrap(t3){if(LOD.wrapped||!t3||!t3.r)return;LOD.wrapped=true;if(!(t3.
     LOD.stats.cull=hid.length;LOD.stats.det=nd;
     try{return r0(sc,cam)}finally{for(const o of hid)o.visible=true}}}
 {const r0=render3D;render3D=function(){if(T3&&!LOD.wrapped)lodWrap(T3);return r0.apply(this,arguments)}}
+/* ---- games/broadside/seasound.js ---- */
+/* broadside/seasound: the sound of the sea, built from individual events instead of a steady hiss.
+ * Steady filtered white noise sounds like a badly tuned radio, because real sea sound is never steady: it is made of
+ * separate swells washing past, water slapping and gurgling against the hull, waves breaking on a shore and the
+ * backwash fizzing over shingle, wind that rises and falls in gusts and sings in the rigging at strength, rain, and birds.
+ * So this module (taking over the wind, water and rain loops in sound.js) uses softer pink and brown noise and schedules:
+ *   beds    deep ocean rumble (swell size), wind (apparent wind, gusting), rigging whistle (strong wind), water along the
+ *           hull (speed), rain hiss
+ *   events  swell washes every few seconds (bigger, closer together and with whitecaps as the sea builds; quiet in a
+ *           sheltered harbour), hull slaps and gurgles, bow spray in a seaway, surf breaking on the nearest shore (panned
+ *           towards it) with the backwash after, raindrops on deck
+ *   nature  gulls calling when real gulls are about the ship (by day), cicadas by day ashore in the Mediterranean,
+ *           crickets and tree frogs at night off warm coasts
+ * Everything follows the weather (wind, storm, rain) and the place (open sea, lee of an island, harbour, coast). */
+const SEAS={on:false,k:1,upw:0,off0:0,B:null,nodes:null,t:{},land:{d:1e9,dx:0,dy:1,t:-9},lastSet:-1,stats:{wash:0,slap:0,surf:0,gull:0,bug:0,drop:0,spray:0}};
+{
+  const ok=()=>typeof SND!=='undefined'&&SND.Y&&SND.Y.ac;
+  function mkBuf(ac,kind,sec){const n=Math.floor(ac.sampleRate*sec),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+    if(kind==='pink'){let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}}
+    else{let l=0,mx=0;for(let i=0;i<n;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l}const dr=d[n-1]-d[0];for(let i=0;i<n;i++){d[i]-=dr*i/(n-1);mx=Math.max(mx,Math.abs(d[i]))}for(let i=0;i<n;i++)d[i]*=.9/mx}
+    return b}
+  function seasInit(){const Y=SND.Y,ac=Y.ac;SEAS.B={pink:mkBuf(ac,'pink',6),brown:mkBuf(ac,'brown',6)};SEAS.pan=!!ac.createStereoPanner;
+    const bed=(buf,type,f,q,pan)=>{const s=ac.createBufferSource();s.buffer=SEAS.B[buf];s.loop=true;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=ac.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);
+      let o=g;if(pan!==undefined&&SEAS.pan){const p=ac.createStereoPanner();p.pan.value=pan;g.connect(p);o=p}o.connect(Y.amb);s.start(0,Math.random()*5);return{s,f:fl,g}};
+    SEAS.nodes={deep:bed('brown','lowpass',220,.5),wind:bed('pink','bandpass',500,.55),windH:bed('pink','highpass',2400,.4,.25),whistle:bed('pink','bandpass',700,14,-.2),hull:bed('pink','bandpass',420,.8),rain:bed('pink','highpass',2200,.45)};
+    const t=Y.now();Object.assign(SEAS.t,{wash:t+.5,slap:t+.3,surf:t+1.5,gull:t+3,bug:t+2,drop:t,spray:0});SEAS.on=true}
+  // one-shot noise through a filter, with a rise and fall; returns the filter so callers can sweep it
+  function shot(buf,type,f,q,t,a,peak,d,pan,dest){const Y=SND.Y,ac=Y.ac,s=ac.createBufferSource();s.buffer=SEAS.B[buf];const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f,t);fl.Q.value=q;const g=ac.createGain();
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(Math.max(.0002,peak),t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);s.connect(fl);fl.connect(g);
+    let o=g;if(pan&&SEAS.pan){const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);o=p}o.connect(dest||Y.amb);s.start(t,Math.random()*Math.max(0,SEAS.B[buf].duration-a-d-.5));s.stop(t+a+d+.1);return fl}
+  function chirp(f0,f1,f2,t,dur,vol,pan,type,vib){const Y=SND.Y,ac=Y.ac,o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f1,t+dur*.22);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    let lfo=null;if(vib){lfo=ac.createOscillator();const lg=ac.createGain();lfo.frequency.value=vib[0];lg.gain.value=vib[1];lfo.connect(lg);lg.connect(o.frequency);lfo.start(t);lfo.stop(t+dur+.05)}
+    let src=o;if(type==='sawtooth'){const fl=ac.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f1*1.3;fl.Q.value=2.2;o.connect(fl);src=fl}
+    src.connect(g);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.03,dur*.2));g.gain.setValueAtTime(vol,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    let out=g;if(pan&&SEAS.pan){const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);out=p}out.connect(Y.amb);o.start(t);o.stop(t+dur+.05)}
+  // where the camera's right-hand side points, for panning (three x,z = game x,y)
+  function panTo(x,y){if(!T3||!T3.cam)return 0;const c=T3.cam,m=c.matrixWorld.elements,dx=x-c.position.x,dy=y-c.position.z,L=Math.hypot(dx,dy)||1;return clamp((dx*m[0]+dy*m[2])/L,-1,1)}
+  function landScan(){const L=SEAS.land;L.d=1e9;if(mode!=='pirate'||!PI||!PI.isl)return;
+    for(const I of PI.isl){const dx=I.x-S.x,dy=I.y-S.y,d0=Math.hypot(dx,dy);if(!I.main&&d0-I.r*1.6>L.d)continue;const r=islR(I,Math.atan2(-dy,-dx)),dd=d0-r;if(dd<L.d){L.d=Math.max(0,dd);L.dx=dx/(d0||1);L.dy=dy/(d0||1)}}}
+  const WARM={carib:1,poly:1,india:1,med:1,china:1,japan:1};
+  function seasTick(){if(!ok())return;const Y=SND.Y;if(Y.ac.state!=='running')return;if(!SEAS.on)seasInit();if(!S)return;
+    const t=Y.now(),N=SEAS.nodes,k=SEAS.k,T0=SEAS.t,st=SEAS.stats,live=k>.3&&!paused;
+    if(t-SEAS.land.t>.5){SEAS.land.t=t;landScan()}
+    const storm=typeof LIFE!=='undefined'&&LIFE.storm&&LIFE.storm.on?1:0,tws=Math.max(C.tws||0,S.tws||0),aws=S.aws||tws,rain=clamp((envP.rain||0)+storm*.3,0,1);
+    const sea=clamp(Math.max((tws-3)/21,storm*.95),0,1),exp=(typeof coastOn==='function'&&coastOn())?clamp(coastF(COAST.exp,S.x,S.y,1),0,1):1,seaE=sea*(.25+.75*exp);
+    const spd=clamp((S.u||0)/12,0,1),gt=t,gust=clamp(.5+.5*(Math.sin(gt*.31)*.5+Math.sin(gt*.73+1)*.3+Math.sin(gt*1.71+2)*.2)*(.6+(C.gust||.2)*1.6),0,1);
+    const ld=SEAS.land.d,near=clamp(1-ld/480,0,1),tod=typeof todNow==='function'?todNow():null,light=tod?tod.L:1,reg=typeof ENV_ACT!=='undefined'?ENV_ACT:'carib';
+    SEAS.last={sea,seaE,exp,spd,gust,ld,rain,light};
+    // beds (every 0.1 s is plenty)
+    if(t-SEAS.lastSet>.1){SEAS.lastSet=t;const set=(p,v)=>p.setTargetAtTime(v,t,.25);
+      const swell=.55+.45*Math.sin(t*2*Math.PI/(9-4*sea));
+      set(N.deep.g.gain,(.03+.2*seaE+.12*near*Math.max(sea,.3))*k*swell);set(N.deep.f.frequency,150+220*seaE+120*near);
+      const wk=clamp((aws-3)/24,0,1)**1.4;set(N.wind.g.gain,wk*.28*k*(.45+.55*gust)*(.75+.35*SEAS.upw));set(N.wind.f.frequency,280+aws*16+gust*160+SEAS.upw*120);set(N.wind.f.Q,.5+gust*.4);
+      set(N.windH.g.gain,clamp((aws-12)/20,0,1)*.07*k*gust*gust);
+      set(N.whistle.g.gain,clamp((aws-17)/14,0,1)*.045*k*gust**3);set(N.whistle.f.frequency,560+aws*14+gust*220);
+      set(N.hull.g.gain,(spd**1.3*.16+.012)*k*(.8+.4*Math.sin(t*1.9)*Math.sin(t*.7)));set(N.hull.f.frequency,300+spd*650);
+      set(N.rain.g.gain,rain*.15*k);set(N.rain.f.frequency,1800+rain*1200)}
+    if(!live){for(const n in T0)if(T0[n]<t)T0[n]=t+.3;return}
+    // swell washing past: whoosh up, long hiss down
+    if(T0.wash<t+.2){const at=Math.max(t,T0.wash),a=.9+Math.random()*.9,d=2+Math.random()*1.6,v=(.05+.26*seaE)*k*(.7+Math.random()*.5),pan=(Math.random()*2-1)*.7;
+      const f=shot('pink','bandpass',200,.7,at,a,v,d,pan);f.frequency.exponentialRampToValueAtTime(520+900*seaE,at+a);f.frequency.exponentialRampToValueAtTime(240,at+a+d);st.wash++;
+      if(seaE>.4&&Math.random()<seaE*1.1){shot('pink','highpass',2600,.5,at+a*.85,.12,v*.55,.7+Math.random()*.6,pan*1.2);}   // whitecap breaking
+      if(spd>.3&&seaE>.2&&Math.random()<spd*seaE*1.6){const sp=shot('pink','highpass',1400,.6,at+a*.6,.05,.13*spd*seaE*k+.02,.55+Math.random()*.4,(Math.random()-.5)*.4);sp.frequency.linearRampToValueAtTime(900,at+a+.6);st.spray++}
+      T0.wash=at+(8.5-4.5*sea)*(.75+Math.random()*.5)/(exp<.4?.7:1)}
+    // water slapping and gurgling against the hull
+    if(T0.slap<t+.15){const at=Math.max(t,T0.slap),v=(.035+.07*seaE+.05*spd)*k*(.45+Math.random()*.55),f0=260+Math.random()*520,pan=(Math.random()*2-1)*.45;
+      shot('pink','bandpass',f0,1.6+Math.random()*2.5,at,.006,v,.05+Math.random()*.16,pan);st.slap++;
+      if(Math.random()<.35){const g=shot('pink','bandpass',900+Math.random()*400,7,at+.03,.02,v*.6,.14,pan);g.frequency.exponentialRampToValueAtTime(320+Math.random()*120,at+.18)}
+      const rate=.5+1.6*spd+2*seaE+(near>.4&&exp<.5?.8:0);T0.slap=at+Math.min(3,-Math.log(1-Math.random()*.97)/rate)}
+    // surf on the nearest shore, panned towards it; quieter where the shore is sheltered
+    if(near>0&&T0.surf<t+.2){const at=Math.max(t,T0.surf),lx=S.x+SEAS.land.dx*(ld+20),ly=S.y+SEAS.land.dy*(ld+20),pan=panTo(lx,ly)*.8,vS=near**1.6*(.09+.45*Math.max(sea,.22)*(.35+.65*exp))*k;
+      if(vS>.006){shot('brown','lowpass',110,.7,at,.12,vS*.9,1.3,pan);                                       // the thump of the wave landing
+        const r=shot('pink','lowpass',3000,.5,at+.05,.22,vS,3+Math.random(),pan);r.frequency.exponentialRampToValueAtTime(520,at+3.2);   // the roar of the break
+        shot('pink','highpass',3600,.5,at+1.3,1.1,vS*.32,2.4,pan*1.1);st.surf++}                            // backwash fizzing over sand and shingle
+      T0.surf=at+(11-4*sea)*(.7+Math.random()*.6)}
+    // gulls: only when real gulls are around (by day), otherwise now and then close to land
+    if(T0.gull<t){T0.gull=t+4+Math.random()*10;let g=null,gd=1e9;if(typeof LIFE!=='undefined'&&LIFE.birds)for(const b of LIFE.birds){const d=Math.hypot(b.x-S.x,b.y-S.y);if(d<gd){gd=d;g=b}}
+      const byLand=ld<350&&Math.random()<.5;if(light>.35&&storm<.5&&tws<24&&(gd<450||byLand)){const dd=gd<450?gd:ld+60,vol=(.028*clamp(1-dd/500,.15,1))*k,pan=g&&gd<450?panTo(g.x,g.y):(Math.random()*2-1)*.6,n=Math.random()<.25?4+Math.floor(Math.random()*3):1+Math.floor(Math.random()*2);
+        const base=(g&&g.pel?700:1150)+Math.random()*300;for(let i=0;i<n;i++){const short=n>3,tt=t+i*(short?.19:.42)+Math.random()*.04,dur=short?.15:.3+Math.random()*.12;
+          chirp(base*.82,base*(short?1.15:1.32),base*.78,tt,dur,vol*(short&&i?.8:1),pan,'sawtooth',[38,30]);chirp(base*1.64,base*2.5,base*1.5,tt,dur,vol*.25,pan,'sine')}st.gull++}}
+    // insects ashore: cicadas by day in the Mediterranean, crickets and frogs at night off warm coasts
+    if(T0.bug<t){T0.bug=t+.7+Math.random()*1.1;const nk=clamp(1-ld/420,0,1);
+      if(nk>0&&rain<.3&&storm<.5){const pan=panTo(S.x+SEAS.land.dx*(ld+40),S.y+SEAS.land.dy*(ld+40))*.7;
+        if(light<.3&&WARM[reg]){const v=.011*nk*k,f=4100+Math.random()*700,n=3+Math.floor(Math.random()*2);for(let i=0;i<n;i++)chirp(f,f*1.02,f*.98,t+i*.045,.028,v,pan);
+          if(reg!=='med'&&Math.random()<.3){const ff=520+Math.random()*260;chirp(ff,ff*1.5,ff*1.2,t+.3,.12,v*.8,-pan*.5,'triangle')}st.bug++}                  // tree frog
+        else if(light>.5&&reg==='med'&&Math.random()<.35){const v=.008*nk*k,dur=2.5+Math.random()*3;chirp(4600,4700,4500,t,dur,v,pan,'square',[62,260]);T0.bug=t+dur+2+Math.random()*6;st.bug++}}}
+    // raindrops on deck and rigging
+    if(rain>.15&&T0.drop<t+.1){const at=Math.max(t,T0.drop);shot('pink','bandpass',2500+Math.random()*3500,4,at,.002,(.03+.05*rain)*k*Math.random(),.02+Math.random()*.04,(Math.random()*2-1)*.8);st.drop++;T0.drop=at+-Math.log(1-Math.random()*.97)/(3+rain*14)}
+  }
+  SEAS.tick=seasTick;
+  const o=SND.update;SND.update=function(){o.call(this);try{seasTick()}catch(e){if(!SEAS.err){SEAS.err=String(e);console.warn('seasound',e)}}};
+}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
