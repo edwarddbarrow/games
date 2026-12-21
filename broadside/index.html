@@ -4301,7 +4301,7 @@ function pirateTick(rd,dt){if(!PI||PI.over)return;diffScale();cdGuard();dmgSail(
   for(const b of boats){if(b.sunk||b.docked||b.anch)continue;const P=hullPoly(b);for(const I of PI.isl){if(Math.hypot(b.x-I.x,b.y-I.y)>I.r*1.4+25)continue;let pen=0,nx=0,ny=0;
       for(const v of P){const dx=v.x-I.x,dy=v.y-I.y,d=Math.hypot(dx,dy)||1,R0=islR(I,Math.atan2(dy,dx));if(!(d<R0))continue;
         // in the river the banks push her back into the stream, not out to sea
-        const B=I.rbb;if(B&&v.x>B[0]&&v.y>B[1]&&v.x<B[2]&&v.y<B[3]){const dr=mainRiverD(I,v.x,v.y),w=rivW(RIVI)-2;if(dr<w)continue;if(dr<w+25){const p=dr-w;if(p>pen){pen=p;nx=(RIVX-v.x)/(dr||1);ny=(RIVY-v.y)/(dr||1)}continue}}
+        if(I.rbb&&rivIn(I,v.x,v.y)){const dr=mainRiverD(I,v.x,v.y),w=rivW(RIVI)-2;if(dr<w)continue;if(dr<w+25){const p=dr-w;if(p>pen){pen=p;nx=(RIVX-v.x)/(dr||1);ny=(RIVY-v.y)/(dr||1)}continue}}
         if(R0-d>pen){pen=R0-d;nx=dx/d;ny=dy/d}}
       if(pen>0){b.x+=nx*(pen+.3);b.y+=ny*(pen+.3);b.u*=.5;if(b===S&&Wd.t>(S.agCd||0)){S.agCd=Wd.t+12;S.hull=Math.max(0,S.hull-6);diffScale();toast('Aground! Hull at '+Math.round(S.hull)+'%');shake=.4;if(S.hull<=0&&!S.sunk){S.sunk=true;S.sinkT=0;lootLoss(S);fxq.push({t:4,f:()=>pirateOver(false)})}}}}}
   // treasure pickup
@@ -6407,17 +6407,21 @@ function mkMainland(rnd){const A=rnd()*6.2832,D=MAIN_R+MAIN_COAST,I={main:true,x
   {let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of pts){x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x);y1=Math.max(y1,q.y)}I.rbb=[x0-45,y0-45,x1+45,y1+45]}
   I.careen={x:pts[9].x,y:pts[9].y};
   {const r=mainR0(I,I.thR)-90;I.rivE={x:I.x+Math.cos(I.thR)*r,y:I.y+Math.sin(I.thR)*r};const B=I.rbb;B[0]=Math.min(B[0],I.rivE.x-45);B[1]=Math.min(B[1],I.rivE.y-45);B[2]=Math.max(B[2],I.rivE.x+45);B[3]=Math.max(B[3],I.rivE.y+45)}   // a dredged channel up the estuary to the river
+  I.rivs=[{k:0,thR:I.thR,pts:I.riv,rbb:I.rbb,rivE:I.rivE,nd:220,nw:80}];if(typeof rivExtra==='function')rivExtra(I,rnd);   // more rivers, with wide estuaries (rivers.js)
   return I}
 function mainArcW(I){const D=Math.hypot(I.x,I.y),R=I.r,c=(D*D+R*R-1000*1000)/(2*D*R);return Math.acos(clamp(c,-1,1))}
 function mainArcA(I,rnd){return I.th0+(rnd()*2-1)*I.aw*.8}
 function mainR0(I,th){let r=I.r;for(const[k,a,p] of I.h)r+=I.r*a*Math.sin(k*th+p);return r}
-function mainR(I,th){const d=wrapA(th-I.thR)*I.r;return mainR0(I,th)-220*Math.exp(-(d/80)*(d/80))}
+function mainR(I,th){let r=mainR0(I,th);for(const R of I.rivs||[{thR:I.thR,nd:220,nw:80}]){const d=wrapA(th-R.thR)*I.r;r-=R.nd*Math.exp(-(d/R.nw)*(d/R.nw))}return r}
 // distance to the river's centreline, and how far up it (in course points) that is
-let RIVI=0,RIVX=0,RIVY=0;function mainRiverD(I,x,z){let best=1e9;RIVI=0;const P=I.riv;if(I.rivE){const a=I.rivE,b=P[0],ex=b.x-a.x,ey=b.y-a.y,t=clamp(((x-a.x)*ex+(z-a.y)*ey)/(ex*ex+ey*ey),0,1);best=Math.hypot(x-a.x-ex*t,z-a.y-ey*t);RIVX=a.x+ex*t;RIVY=a.y+ey*t}for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],ex=b.x-a.x,ey=b.y-a.y,L2=ex*ex+ey*ey,t=clamp(((x-a.x)*ex+(z-a.y)*ey)/L2,0,1),d=Math.hypot(x-a.x-ex*t,z-a.y-ey*t);if(d<best){best=d;RIVI=i-1+t;RIVX=a.x+ex*t;RIVY=a.y+ey*t}}return best}
-const rivW=i=>i<11?36-i:i<13?25-16*(i-11)/2:9, rivBed=i=>i<11?-7:i<13?-7+6.2*(i-11)/2:-.8;
+let RIVI=0,RIVX=0,RIVY=0,RIVK=0;function mainRiverD(I,x,z){if(I.rivs&&I.rivs.length>1){let b=1e9,bi=0,bx=0,by=0,bk=0;for(const R of I.rivs){const B=R.rbb;if(B&&(x<B[0]-40||z<B[1]-40||x>B[2]+40||z>B[3]+40))continue;const d=rivD1(R.pts,R.rivE,x,z);if(d<b){b=d;bi=RIVI;bx=RIVX;by=RIVY;bk=R.k}}RIVI=bi;RIVX=bx;RIVY=by;RIVK=bk;return b}RIVK=0;return rivD1(I.riv,I.rivE,x,z)}
+function rivD1(P,E,x,z){let best=1e9;RIVI=0;const I={rivE:E};if(I.rivE){const a=I.rivE,b=P[0],ex=b.x-a.x,ey=b.y-a.y,t=clamp(((x-a.x)*ex+(z-a.y)*ey)/(ex*ex+ey*ey),0,1);best=Math.hypot(x-a.x-ex*t,z-a.y-ey*t);RIVX=a.x+ex*t;RIVY=a.y+ey*t}for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],ex=b.x-a.x,ey=b.y-a.y,L2=ex*ex+ey*ey,t=clamp(((x-a.x)*ex+(z-a.y)*ey)/L2,0,1),d=Math.hypot(x-a.x-ex*t,z-a.y-ey*t);if(d<best){best=d;RIVI=i-1+t;RIVX=a.x+ex*t;RIVY=a.y+ey*t}}return best}
+const rivW=i=>{const w=i<11?36-i:i<13?25-16*(i-11)/2:9;return RIVK&&i<6?w+(6-i)*7.5:w}, rivBed=i=>i<11?-7:i<13?-7+6.2*(i-11)/2:-.8;   // the newer rivers open into wide estuaries
 // water depth in the river at a point (0 on the banks or outside it)
-function riverDepth(I,x,y){const B=I.rbb;if(!B||x<B[0]||y<B[1]||x>B[2]||y>B[3])return 0;const d=mainRiverD(I,x,y),w=rivW(RIVI);if(d>=w)return 0;const q=(d/w)*(d/w);return Math.max(0,-(rivBed(RIVI)+(-.3-rivBed(RIVI))*q*q))}
-function mainCliff(I,th){const along=wrapA(th-I.th0)*I.r,nearP=I.port?Math.abs(wrapA(th-I.port.a))*I.r<220:false,nearR=Math.abs(wrapA(th-I.thR))*I.r<200;if(nearP||nearR)return 0;return sstep(.56,.68,vnoise(along/170+3.1,I.seed%13))}
+function rivIn(I,x,y){for(const R of I.rivs||[{rbb:I.rbb}]){const B=R.rbb;if(B&&x>=B[0]&&y>=B[1]&&x<=B[2]&&y<=B[3])return true}return false}
+function rivNearA(I,a,m){for(const R of I.rivs||[{thR:I.thR,k:0}])if(Math.abs(wrapA(a-R.thR))*I.r<(R.k?Math.min(m,175):m))return true;return false}
+function riverDepth(I,x,y){if(!rivIn(I,x,y))return 0;const d=mainRiverD(I,x,y),w=rivW(RIVI);if(d>=w)return 0;const q=(d/w)*(d/w);return Math.max(0,-(rivBed(RIVI)+(-.3-rivBed(RIVI))*q*q))}
+function mainCliff(I,th){const along=wrapA(th-I.th0)*I.r,nearP=I.port?Math.abs(wrapA(th-I.port.a))*I.r<220:false,nearR=rivNearA(I,th,200);if(nearP||nearR)return 0;return sstep(.56,.68,vnoise(along/170+3.1,I.seed%13))}
 function mainH(I,x,z){const dx=x-I.x,dz=z-I.y,d=Math.hypot(dx,dz),th=Math.atan2(dz,dx),s=mainR(I,th)-d,n=vfbm(x*.012+I.seed,z*.012,4),n2=vfbm(x*.05,z*.05,3);
   if(s<0)return Math.max(-40,-.3+s*.09);
   let h=s<14?-.3+1.8*(s/14):1.5+(s-14)*.035+n*9*sstep(14,140,s)+n2*1.5*sstep(14,60,s);
@@ -6708,7 +6712,7 @@ function genPorts(isl,forts,rnd){const fi=new Set(forts.map(f=>f.isl)),ports=[];
   let cand=isl.filter(I=>!fi.has(I)&&I.r>=36&&!(navyCity&&I.main)).sort((a,b)=>b.r-a.r);if(!cand.length)cand=isl.filter(I=>!fi.has(I)&&!(navyCity&&I.main)).sort((a,b)=>b.r-a.r);
   for(const I of cand){if(ports.length>=2)break;if(ports.some(p=>Math.hypot(p.isl.x-I.x,p.isl.y-I.y)<450))continue;
     let best=null,bs=-1;
-    for(let k=0;k<24;k++){const a=I.main?I.th0+(k/23-.5)*I.aw*1.5:k/24*6.283,R0=islR(I,a);if(I.main&&Math.abs(wrapA(a-I.thR))*I.r<280)continue;let ok=true,cl=1e9;
+    for(let k=0;k<24;k++){const a=I.main?I.th0+(k/23-.5)*I.aw*1.5:k/24*6.283,R0=islR(I,a);if(I.main&&rivNearA(I,a,280))continue;let ok=true,cl=1e9;
       for(let s=R0+20;s<=R0+300&&ok;s+=20)for(const l of[-90,0,90]){const x=I.x+Math.cos(a)*s-Math.sin(a)*l,y=I.y+Math.sin(a)*s+Math.cos(a)*l;
         if(Math.hypot(x,y)>1080||hit(I,x,y,60)){ok=false;break}for(const J of isl)if(J!==I)cl=Math.min(cl,Math.hypot(x-J.x,y-J.y)-J.r)}
       if(ok&&cl>bs){bs=cl;best=a}}
@@ -6728,7 +6732,7 @@ function genPorts(isl,forts,rnd){const fi=new Set(forts.map(f=>f.isl)),ports=[];
 
 function navalPort(isl,forts,ports,rnd,hit,fi){const cand=isl.filter(I=>!fi.has(I)&&!I.port&&I.r>=30&&!ports.some(p=>Math.hypot(p.isl.x-I.x,p.isl.y-I.y)<450)).sort((a,b)=>b.r-a.r);
   for(const I of cand){let best=null,bs=-1;
-    for(let k=0;k<24;k++){const a=I.main?I.th0+(k/23-.5)*I.aw*1.5:k/24*6.283;if(I.main&&Math.abs(wrapA(a-I.thR))*I.r<280)continue;let ok=true,cl=1e9;const R0=islR(I,a);
+    for(let k=0;k<24;k++){const a=I.main?I.th0+(k/23-.5)*I.aw*1.5:k/24*6.283;if(I.main&&rivNearA(I,a,280))continue;let ok=true,cl=1e9;const R0=islR(I,a);
       for(let s2=R0+20;s2<=R0+300&&ok;s2+=20)for(const l of[-90,0,90]){const x=I.x+Math.cos(a)*s2-Math.sin(a)*l,y=I.y+Math.sin(a)*s2+Math.cos(a)*l;if(Math.hypot(x,y)>1080||hit(I,x,y,60)){ok=false;break}for(const J of isl)if(J!==I)cl=Math.min(cl,Math.hypot(x-J.x,y-J.y)-J.r)}
       if(ok&&cl>bs){bs=cl;best=a}}
     if(best===null)continue;const nm=regHarbName(rnd),sz=portSizeFor(I,0,true,rnd);let p=mkPort(I,best,nm,PSIZE[sz].k);if(p.k>1&&p.walls.some(w=>w.some(q=>hit(I,q.x,q.y,25)||Math.hypot(q.x,q.y)>1100)))p=mkPort(I,best,nm,1);p.size=p.k>1?sz:'small';p.state='naval';p.naval=1;p.garrison=PSIZE[p.size].gar;p.cutters=PSIZE[p.size].cut;I.port=p;p.i=ports.length;ports.push(p);
@@ -9931,7 +9935,8 @@ function lodWrap(t3){if(LOD.wrapped||!t3||!t3.r)return;LOD.wrapped=true;if(!(t3.
   t3.r.render=function(sc,cam){if(sc===t3.sc){const sk=t3.sky||(t3.sky=t3.sc.children.find(o=>o.material&&o.material.uniforms&&o.material.uniforms===t3.skyU)||null);if(sk){const cp=cam.position;if(sk.position.x!==cp.x||sk.position.z!==cp.z){sk.position.set(cp.x,0,cp.z);sk.updateMatrixWorld()}}}   // the sky dome travels with the camera: there is no map edge, so a ship can sail far from where the sky was built
   if(sc!==t3.sc||mode!=='pirate'||!PI||view==='top')return r0(sc,cam);
     const D=lodDev(),vis=envP.vis||1e4;let near=D.near,far=D.far;if(vis<far*1.2){far=Math.max(70,Math.min(far,vis*1.6));near=Math.min(near,far*.08)}
-    sc.fog.near=near;sc.fog.far=far;if(t3.seaU.uHzN){t3.seaU.uHzN.value=near;t3.seaU.uHzF.value=far}
+    if(S&&!S.sunk){const cd=Math.hypot(cam.position.x-S.x,cam.position.z-S.y)+TYPES[S.type].len*.6;if(near<cd){near=cd;far=Math.max(far,near+Math.max(70,Math.min(vis,600)*1.3))}}   // fog always starts beyond your own ship, so she is never washed out
+    sc.fog.near=near;sc.fog.far=far;if(t3.seaU.uHzN){t3.seaU.uHzN.value=near;t3.seaU.uHzF.value=far;if(t3.seaU.uFogDen)t3.seaU.uFogDen.value=Math.min(t3.seaU.uFogDen.value,.00035)}   // the horizon mist does the fogging; the sea's own thick fog would wash out the water round your ship
     const cx=cam.position.x,cz=cam.position.z,hid=[];let nd=0;
     const hide=o=>{if(o&&o.visible){o.visible=false;hid.push(o)}};
     if(t3.farG&&far<D.far*.75)hide(t3.farG);   // in fog the far-off silhouettes go too
@@ -10236,6 +10241,91 @@ setInterval(()=>{if(PI&&PI.raid)return;for(const id of['tBoard','boardBtn']){con
  * enough under her keel: no grounding, no grinding on the shoal around it, so you can always sail away afterwards. */
 const wfNear=b=>{if(!PI||!PI.wrecks)return null;for(const w of PI.wrecks){if(Math.hypot(w.x-b.x,w.y-b.y)<(w.len||20)*.6+60)return w}return null};
 {const o=keelDepth;keelDepth=function(b){const d=o(b);if(b===S&&mode==='pirate'&&PI&&!PI.tut&&wfNear(S)){const need=draftOf(S)+.6;if(d<need){if(S.stuck>0)S.stuck=0;return need}}return d}}
+/* ---- games/broadside/rivers.js ---- */
+/* broadside/rivers: more rivers on the mainland, close to where a voyage starts, opening into wide estuaries, and up two of
+ * them a river town worth raiding.
+ *   rivers    besides the careening river, two more: one just along the coast from the point nearest the start, one
+ *             further along. Their estuaries are broad bays (half again as wide) that narrow into a deep river channel.
+ *             The volcano moves further along the coast to make room.
+ *   the town  a quarter-mile upstream, on the bank: a market town of pastel houses, a church tower and a quay. It is
+ *             richer than a fishing village and far less defended than a navy harbour: a small garrison and no batteries
+ *             of its own. A fort on the headland guards the river mouth instead; silence it and the town is easier to take.
+ *   raiding   slow down by the quay and press Raid (B), as at a navy harbour; balls landing in the town thin its garrison
+ *             first, and Flee works as usual. Taking it fills your purse and your hold with the town's goods.
+ * Built on the river code in ports.js (mainRiverD, riverDepth, mainR, rivW and friends all handle several rivers). */
+const RTN={hintRiv:new Set()};
+const RT_NAMES={carib:['Santa Ana','San Lorenzo','Villa Rica','Santiago del R\u00edo','Nombre de Dios','Trujillo','Santa Marta'],med:['Castelnuovo','Porto Ercole','Santa Severa','Sant\u2019Angelo','Villafranca','Castellammare'],
+  baltic:['Norrk\u00f6ping','Wolgast','Elbing','S\u00f6derk\u00f6ping','Anklam','Pernau'],poly:['Matavai','Opunohu','Hilo','Lahaina','Papetoai','Waimea'],india:['Hughli','Chinsurah','Cochin','Masulipatam','Tellicherry','Surat'],
+  japan:['Hirado','Sakai','Hakata','Shimonoseki','Uraga','Mitsu'],china:['Whampoa','Amoy','Ningbo','Fatshan','Chinchew','Swatow']};
+function rivMake(I,th,k,rnd){const pts=[];let t=th,rr=mainR0(I,th)-262;const sd=rnd()*10;for(let j=0;j<26;j++){pts.push({x:I.x+Math.cos(t)*rr,y:I.y+Math.sin(t)*rr});rr-=28;t+=Math.sin(j*.7+sd)*.006}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const E={x:I.x+Math.cos(th)*(mainR0(I,th)-90),y:I.y+Math.sin(th)*(mainR0(I,th)-90)};for(const q of [...pts,E]){x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x);y1=Math.max(y1,q.y)}
+  return{k,thR:th,pts,rivE:E,rbb:[x0-95,y0-95,x1+95,y1+95],nd:275,nw:118,town:true}}
+function rivExtra(I,rnd){if(typeof BATTLE!=='undefined'&&BATTLE||typeof ROPES!=='undefined'&&ROPES)return;const w=I.aw,s0=Math.sign(wrapA(I.thR-I.th0))||1;
+  // the volcano moves further along the coast, beyond the new rivers
+  {const tv=I.th0-s0*w*(1.6+rnd()*.3),rv=MAIN_R-600-rnd()*140;I.vx=I.x+Math.cos(tv)*rv;I.vy=I.y+Math.sin(tv)*rv}
+  for(const off of [-s0*w*(.14+rnd()*.1),-s0*w*(.78+rnd()*.14)]){const th=I.th0+off;if(I.rivs.some(R=>Math.abs(wrapA(th-R.thR))*I.r<300))continue;I.rivs.push(rivMake(I,th,I.rivs.length,rnd))}}
+// a bank point beside river R at course index i: side ±1; off = metres from the river's centreline
+function rivBank(R,i,side,off){const P=R.pts,a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],ex=b.x-a.x,ey=b.y-a.y,L=Math.hypot(ex,ey)||1,nx=-ey/L,ny=ex/L,c=P[i];return{x:c.x+nx*side*off,y:c.y+ny*side*off,nx:nx*side,ny:ny*side,fx:ex/L,fy:ey/L}}
+// river towns and the forts at the river mouths, made with the voyage's ports
+{const o=genPorts;genPorts=function(isl,forts,rnd){const ports=o(isl,forts,rnd);const I=isl.find(J=>J.main);if(!I||!I.rivs)return ports;I.rtowns=[];
+  for(const R of I.rivs){if(!R.town||!R.k)continue;const ti=9;RIVK=R.k;const hw=rivW(ti);
+    let side=1,bank=null;for(const sd of[1,-1]){const c=rivBank(R,ti,sd,hw+45);if(mainH(I,c.x,c.y)>1.2&&!ports.some(p=>Math.hypot(p.x-c.x,p.y-c.y)<260)){side=sd;bank=c;break}}if(!bank)continue;
+    const q=rivBank(R,ti,side,hw-9),names=new Set([...ports.map(p=>p.name),...I.rtowns.map(t=>t.name)]),NL=(RT_NAMES[ENV_ACT]||RT_NAMES.carib).filter(n=>!names.has(n)),nm=NL.length?NL[Math.floor(rnd()*NL.length)]:regHarbName(rnd);
+    const T={rtown:1,riv:R,name:nm,naval:1,state:'naval',size:'small',isl:I,x:bank.x,y:bank.y,nx:bank.nx,ny:bank.ny,fx:bank.fx,fy:bank.fy,qx1:q.x,qy1:q.y,R:hw+40,garrison:Math.round(48+rnd()*34),cutters:0,forts:[],dmg:[],dmgD:0,raidCd:0,seed:rnd()*1e4};T.gar0=T.garrison;
+    // the fort on the headland at the river mouth
+    for(const sd of[side,-side]){const fa=R.thR+sd*(R.nw*1.05)/I.r,Rf=mainR(I,fa);const fx=I.x+Math.cos(fa)*(Rf-22),fy=I.y+Math.sin(fa)*(Rf-22);if(mainH(I,fx,fy)<.8)continue;
+      const f={x:fx,y:fy,a:fa,isl:I,hp:4,cd:12+rnd()*8,dx:I.x+Math.cos(R.thR)*(mainR0(I,R.thR)-40),dy:I.y+Math.sin(R.thR)*(mainR0(I,R.thR)-40),dead:false,big:true,rtown:T};forts.push(f);T.forts.push(f);break}
+    I.rtowns.push(T)}
+  RIVK=0;return ports}}
+const rtowns=()=>PI&&PI.main&&PI.main.rtowns||[];
+// rivers drawn on the map and chart: all of them
+riverRibbon=function(c,I,X,Y,sc,col){c.save();c.strokeStyle=col;c.lineCap=c.lineJoin='round';const k0=RIVK;
+  for(const R of I.rivs||[{k:0,pts:I.riv,rivE:I.rivE}]){RIVK=R.k;const P=R.pts;if(R.k&&R.rivE){c.lineWidth=Math.max(1,2*rivW(0)*sc);c.beginPath();c.moveTo(X(R.rivE.x),Y(R.rivE.y));c.lineTo(X(P[0].x),Y(P[0].y));c.stroke()}
+    for(let i=1;i<P.length;i++){c.lineWidth=Math.max(1,2*rivW(i-.5)*sc);c.beginPath();c.moveTo(X(P[i-1].x),Y(P[i-1].y));c.lineTo(X(P[i].x),Y(P[i].y));c.stroke()}}
+  RIVK=k0;c.restore()};
+// ---- raiding a river town, with the navy-harbour raid machinery ----
+{const o=inBasin;inBasin=function(p,x,y){if(p&&p.rtown)return Math.hypot(x-p.qx1,y-p.qy1)<p.R;return o(p,x,y)}}
+{const o=portTick;portTick=function(rd,dt){o(rd,dt);if(!PI||!S||S.docked||PORTUI.raid)return;
+  for(const T of rtowns()){if(T.sacked)continue;if(inBasin(T,S.x,S.y)){PORTUI.raid=T;if(PORTUI.rHint!==T){PORTUI.rHint=T;toast(T.name+', a river town: '+T.garrison+' men in garrison. Slow down and press Raid (B) to storm the quay. A few broadsides into the town first will thin them out')}break}}
+  // first sight of a guarded river mouth
+  for(const T of rtowns()){const R=T.riv,m=R.rivE;if(RTN.hintRiv.has(T)||Math.hypot(S.x-m.x,S.y-m.y)>520)continue;RTN.hintRiv.add(T);const f=T.forts.find(q=>!q.dead);
+    toast('A river mouth'+(f?', guarded by a fort on the headland':'')+'. A quarter of a mile upstream lies '+T.name+', a market town with '+T.garrison+' men: sail up and raid it')}}}
+{const o=raidEnd;raidEnd=function(p,win,lost,gar,dead){if(!p||!p.rtown)return o(p,win,lost,gar,dead);const men=crewOf(S);SND.cheer&&SND.cheer();shake=.5;
+  if(win){S.crew=Math.max(10,men-lost);const gold=Math.round(900+Math.random()*700+200*dead);PI.gold+=gold;SND.coin&&SND.coin();p.sacked=true;p.state='sacked';
+    let crates=0,kinds=new Set();if(typeof holdAdd==='function')for(let i=0;i<10;i++){const g=['spices','silk','rum','spices','silk','jewels'][Math.floor(Math.random()*6)];if(holdAdd(g,1)){crates++;kinds.add(LOOT[g].n)}}
+    for(let i=0;i<3;i++)PI.tre.push({x:p.qx1+(Math.random()-.5)*20,y:p.qy1+(Math.random()-.5)*20,t:i?'gold':'jewels',got:false,ph:0});
+    toast('The raid on '+p.name+' succeeds! '+gold+' gold from the merchants\u2019 strongrooms'+(crates?' and '+crates+' crates of '+[...kinds].join(' and ')+' in your hold':'')+'. Her people will remember the black flag')}
+  else{S.crew=Math.max(8,men-lost);p.raidCd=Wd.t+45;p.garrison=Math.round(p.garrison*.85);toast('Repulsed! The townsmen of '+p.name+' ('+gar+' men) throw your raiders back: '+lost+' lost. Bombard the town first')}}}
+// balls that land in a river town thin its garrison
+{const o=harbShot;harbShot=function(sh){const r=o(sh);if(r||sh.dead||!(sh.own||sh.fleetShot))return r;
+  for(const T of rtowns()){if(T.sacked||Math.hypot(sh.x-T.x,sh.y-T.y)>75)continue;const h=islH(T.isl,sh.x,sh.y);if(!(h>.35)||sh.z>h+1.6)continue;sh.dead=true;
+    const men=4+Math.floor(Math.random()*5),g0=T.garrison;T.garrison=Math.max(Math.round(T.gar0/6),T.garrison-men);T.dmgD=Math.min(.6,(T.dmgD||0)+.02);
+    for(let i=0;i<8;i++)sprayAdd(sh.x,sh.y,h+1,(Math.random()-.5)*10,(Math.random()-.5)*10,3+Math.random()*5,1.6,1);for(let i=0;i<3;i++)gunSmoke.push({x:sh.x+(Math.random()-.5)*4,y:sh.y+(Math.random()-.5)*4,z:h+1+i,vx:0,vy:0,r:2+i,a:0,l:8,dark:1});
+    SND.hit(Math.hypot(sh.x-S.x,sh.y-S.y));harbNote(T,g0-T.garrison);return true}return r}}
+// ---- the town in 3D: pastel houses up the bank, a church tower, a warehouse and a quay ----
+function rtBuild(t3){const parts=[];for(const T of rtowns()){const I=T.isl;let s=(T.seed|0)%2147483646+1;const R=()=>(s=(s*16807)%2147483647)/2147483647,placed=[];
+    const ry=Math.atan2(T.nx,T.ny),hAt=(x,z)=>islH(I,x,z),ok=(x,z,r)=>{const h=hAt(x,z);if(!(h>1.1&&h<13))return false;if(riverDepth(I,x,z)>0)return false;for(const q of placed)if(Math.hypot(x-q[0],z-q[1])<r)return false;return true};
+    let n=0;for(let t=0;t<500&&n<24;t++){const back=6+R()*80,along=(R()-.5)*150,x=T.x+T.nx*back+T.fx*along,z=T.y+T.ny*back+T.fy*along;if(!ok(x,z,8.5))continue;placed.push([x,z]);n++;hlHouse(parts,x,hAt(x,z)-.2,z,ry+(R()-.5)*.25,R,1+(R()<.45?1:0))}
+    for(let t=0;t<80;t++){const x=T.x+T.nx*(30+R()*25)+T.fx*(R()-.5)*40,z=T.y+T.ny*(30+R()*25)+T.fy*(R()-.5)*40;if(!ok(x,z,10))continue;const y=hAt(x,z)-.2;placed.push([x,z]);   // the church: nave and tower
+      parts.push([boxU(7,7,13,2),MX(x,y+3.5,z,ry),'#ece2cc']);const rf=new THREE.CylinderGeometry(.3,1,1,4,1);rf.rotateY(Math.PI/4);parts.push([rf,MX(x,y+8.2,z,ry,5.6,2.4,9.6),'#8d4a32']);
+      const tx=x+Math.sin(ry)*-8,tz=z+Math.cos(ry)*-8;parts.push([boxU(4,15,4,2),MX(tx,y+7.5,tz,ry),'#e6dcc4']);const sp=new THREE.ConeGeometry(2.6,6,4);sp.rotateY(Math.PI/4);parts.push([sp,MX(tx,y+18,tz,ry),'#6e3b28']);break}
+    {const x=T.x+T.nx*4,z=T.y+T.ny*4,y=hAt(x,z);parts.push([boxU(16,8,10,2),MX(x,Math.max(y,1)+4-.2,z,ry),'#b49a76']);parts.push([boxU(17,.6,11,2),MX(x,Math.max(y,1)+8,z,ry),'#7a5a3c'])}   // warehouse on the bank
+    {const qx=(T.qx1+T.x)/2,qz=(T.qy1+T.y)/2,L=Math.hypot(T.x-T.qx1,T.y-T.qy1)+6;parts.push([boxU(6,1,L,2),MX(qx,.7,qz,ry),'#6b4a2e']);for(const sd of[-1,1])for(let k=0;k<4;k++){const u=-L/2+k*L/3;parts.push([new THREE.CylinderGeometry(.35,.35,3,6),MX(qx+Math.sin(ry)*u+Math.cos(ry)*sd*2.6,-.6,qz+Math.cos(ry)*u-Math.sin(ry)*sd*2.6),'#4a3220'])}}}   // the quay
+  if(RTN.g&&RTN.g.parent)RTN.g.parent.remove(RTN.g);RTN.g=parts.length?new THREE.Mesh(mergeParts(parts),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88})):new THREE.Group();t3.pirG.add(RTN.g);RTN.ref=t3.pirG}
+{const o=life3;life3=function(rt){o(rt);const t3=T3;if(!t3||!t3.pirG||!PI||mode!=='pirate')return;if(RTN.ref!==t3.pirG)rtBuild(t3);
+  for(const T of rtowns())if(T.sacked&&Math.random()<.08)gunSmoke.push({x:T.x+T.nx*(10+Math.random()*50)+T.fx*(Math.random()-.5)*80,y:T.y+T.ny*(10+Math.random()*50)+T.fy*(Math.random()-.5)*80,z:6,vx:0,vy:0,r:3,a:0,l:9,dark:1})}}   // a sacked town smoulders
+// ---- labels: on the sea (2D and the floating labels) and on the chart ----
+{const o=portLabels;portLabels=function(cx,P){o(cx,P);if(!S)return;cx.font='700 12px "Barlow Semi Condensed",sans-serif';cx.textAlign='center';
+  for(const T of rtowns()){const d=Math.hypot(T.x-S.x,T.y-S.y);if(d>900)continue;const q=P(T.x,T.y,16);if(!q||!q.on)continue;const tx=(T.sacked?'\u2620 ':'\u2694 ')+T.name+(T.sacked?' \u00b7 sacked':' \u00b7 river town \u00b7 '+T.garrison+' men'),w=cx.measureText(tx).width+20;
+    const _f=()=>{cx.fillStyle=T.sacked?'rgba(60,50,40,.85)':'rgba(150,28,24,.92)';cx.beginPath();cx.roundRect(q.x-w/2,q.y-9,w,17,8);cx.fill();cx.fillStyle=T.sacked?'#d9c7a0':'#fff';cx.fillText(tx,q.x,q.y+4)};if(typeof LQ!=='undefined'&&LQ)LQ.push({d:d-40,x:q.x-w/2,y:q.y-9,w,h:17,f:_f});else _f()}}}
+{const o=chartDraw;chartDraw=function(){o();if(!SEAC.open||!SEAC.sc)return;const c=$('scC').getContext('2d'),X=x=>SEAC.ox+x*SEAC.sc,Y=y=>SEAC.oy+y*SEAC.sc;
+  for(const T of rtowns()){if(typeof seenAt==='function'&&!seenAt(T.x,T.y)&&!seenAt(T.riv.rivE.x,T.riv.rivE.y))continue;c.save();c.fillStyle=T.sacked?'#7a6a50':'#8a1c12';c.beginPath();c.arc(X(T.x),Y(T.y),5,0,7);c.fill();
+    c.font='italic 12px "IM Fell English",Georgia,serif';c.textAlign='center';c.fillStyle='#3a2410';c.fillText(T.name+(T.sacked?' (sacked)':' \u00b7 river town \u00b7 '+T.garrison+' men'),X(T.x),Y(T.y)-9);c.restore()}}}
+// the town stands on a terrace cut into the bank (level ground a little above the river), clear of trees
+const rtSite=(I,x,z)=>{if(!I.rtowns)return null;for(const T of I.rtowns){const dx=x-T.x,dz=z-T.y;if(dx>150||dx<-150||dz>150||dz<-150)continue;const back=dx*T.nx+dz*T.ny,al=dx*T.fx+dz*T.fy;
+  if(back<-12||back>140||al<-110||al>110)continue;return{T,k:sstep(0,1,Math.min((back+12)/16,(140-back)/50,(110-Math.abs(al))/40)),lv:2.4+Math.max(0,back)*.09}}return null};
+{const o=mainH;mainH=function(I,x,z){const h=o(I,x,z),s=I.rtowns&&rtSite(I,x,z);if(!s||h<s.lv)return h;return h+(s.lv-h)*s.k}}
+{const o=mainVeg;mainVeg=function(I,R,pal,bus,trs,rks,slopeAt,nearFort){return o(I,R,pal,bus,trs,rks,slopeAt,(x,z,r)=>nearFort(x,z,r)||!!rtSite(I,x,z))}}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
