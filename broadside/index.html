@@ -9905,7 +9905,8 @@ function lodItems(t3){LOD.ref=t3.pirG;LOD.items=[];if(!t3.pirG)return;const bx=n
   for(const c of t3.pirG.children){if(c===t3.farG)continue;bx.setFromObject(c);if(bx.isEmpty())continue;bx.getBoundingSphere(sp);if(sp.radius>900)continue;LOD.items.push({o:c,x:sp.center.x,z:sp.center.z,r:sp.radius})}}
 function lodWrap(t3){if(LOD.wrapped||!t3||!t3.r)return;LOD.wrapped=true;if(!(t3.sc.fog&&t3.sc.fog.isFog)){const c=t3.sc.fog?t3.sc.fog.color.clone():new THREE.Color(.75,.82,.86);t3.sc.fog=new THREE.Fog(c,800,2100)}
   const r0=t3.r.render.bind(t3.r);
-  t3.r.render=function(sc,cam){if(sc!==t3.sc||mode!=='pirate'||!PI||view==='top')return r0(sc,cam);
+  t3.r.render=function(sc,cam){if(sc===t3.sc){const sk=t3.sky||(t3.sky=t3.sc.children.find(o=>o.material&&o.material.uniforms&&o.material.uniforms===t3.skyU)||null);if(sk){const cp=cam.position;if(sk.position.x!==cp.x||sk.position.z!==cp.z){sk.position.set(cp.x,0,cp.z);sk.updateMatrixWorld()}}}   // the sky dome travels with the camera: there is no map edge, so a ship can sail far from where the sky was built
+  if(sc!==t3.sc||mode!=='pirate'||!PI||view==='top')return r0(sc,cam);
     const D=lodDev(),vis=envP.vis||1e4;let near=D.near,far=D.far;if(vis<far*1.2){far=Math.max(70,Math.min(far,vis*1.6));near=Math.min(near,far*.08)}
     sc.fog.near=near;sc.fog.far=far;if(t3.seaU.uHzN){t3.seaU.uHzN.value=near;t3.seaU.uHzF.value=far}
     const cx=cam.position.x,cz=cam.position.z,hid=[];let nd=0;
