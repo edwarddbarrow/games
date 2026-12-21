@@ -9890,6 +9890,21 @@ addEventListener('pointermove',e=>{const q=PZ.p.get(e.pointerId);if(!q)return;q.
 {const up=e=>{if(!PZ.p.delete(e.pointerId))return;if(PZ.on&&PZ.p.size<2){PZ.on=false;try{localStorage.setItem('ww_zoom',CAMZ)}catch(_){}}};addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault());
 {const st=document.createElement('style');st.textContent='#stage canvas,canvas{touch-action:none}';document.head.appendChild(st)}
+// Computer: the mouse wheel (or a two-finger trackpad scroll / pinch) over the sea zooms in and out, the same as the + and - buttons.
+// Mouse wheel / trackpad zoom on a computer. Smooth steps that follow how far the wheel turns. Works wherever the pointer is
+// over the game (the sea, a ship label, a HUD button, the notification strip), not only exactly over the sea canvas; menus,
+// the chart (which has its own wheel zoom), the port, the log and any other panel that can scroll keep their normal scrolling.
+const WZ_SKIP='#seachart,#intro,#port,#portCall,#clBook,#finish,.ov,.panel,dialog,select,textarea,input';
+function wzBlocked(t){if(!started||(SEAC&&SEAC.open)||(typeof menuOpen==='function'&&menuOpen()))return true;
+  for(let e=t;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement){if(e.matches&&e.matches(WZ_SKIP)&&e.offsetParent!==null)return true;
+    if(e.tagName!=='CANVAS'&&e.scrollHeight>e.clientHeight+2){const oy=getComputedStyle(e).overflowY;if(oy==='auto'||oy==='scroll')return true}}return false}
+{let saveT=0,tostT=0;const zoomTo=z=>{CAMZ=clamp(z,.35,3);clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('ww_zoom',CAMZ)}catch(_){}},400);
+    const now=performance.now();if(now-tostT>350){tostT=now;toast('Zoom '+Math.round(100/CAMZ)+'%')}};
+  addEventListener('wheel',e=>{if(wzBlocked(e.target))return;e.preventDefault();
+    const px=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1)*(e.ctrlKey?4:1),k=Math.exp(clamp(px,-300,300)*.0016);zoomTo(CAMZ*k)},{passive:false,capture:true});
+  // Safari on a Mac turns a trackpad pinch into gesture events rather than ctrl+wheel; zoom with those too (touch screens use the pointer pinch above)
+  let gz=1;document.addEventListener('gesturestart',e=>{gz=CAMZ},{passive:false});
+  document.addEventListener('gesturechange',e=>{if(COARSE||wzBlocked(e.target)||!e.scale)return;zoomTo(gz/e.scale)},{passive:false})}
 /* ---- games/broadside/lod.js ---- */
 /* broadside/lod: draw only what can be seen, and far things simply.
  *   Horizon mist  a sea haze starts a few hundred metres out and swallows everything by the mist line: 2.1 km on a computer,
