@@ -6730,9 +6730,11 @@ function genPorts(isl,forts,rnd){const fi=new Set(forts.map(f=>f.isl)),ports=[];
   if(!BATTLE&&!ROPES)navalPort(isl,forts,ports,rnd,hit,fi);
   return ports}
 
-function navalPort(isl,forts,ports,rnd,hit,fi){const cand=isl.filter(I=>!fi.has(I)&&!I.port&&I.r>=30&&!ports.some(p=>Math.hypot(p.isl.x-I.x,p.isl.y-I.y)<450)).sort((a,b)=>b.r-a.r);
+function navalPort(isl,forts,ports,rnd,hit,fi){for(const gap of[800,620,460,0])if(navalPort1(isl,forts,ports,rnd,hit,fi,gap))return}
+// a navy harbour at least `gap` metres from every haven, measured between the harbours themselves
+function navalPort1(isl,forts,ports,rnd,hit,fi,gap){const cand=isl.filter(I=>!fi.has(I)&&!I.port&&I.r>=30&&(I.main||!ports.some(p=>Math.hypot(p.isl.x-I.x,p.isl.y-I.y)<450))).sort((a,b)=>b.r-a.r);
   for(const I of cand){let best=null,bs=-1;
-    for(let k=0;k<24;k++){const a=I.main?I.th0+(k/23-.5)*I.aw*1.5:k/24*6.283;if(I.main&&rivNearA(I,a,280))continue;let ok=true,cl=1e9;const R0=islR(I,a);
+    for(let k=0;k<24;k++){const a=I.main?I.th0+(k/23-.5)*I.aw*1.5:k/24*6.283;if(I.main&&rivNearA(I,a,280))continue;let ok=true,cl=1e9;const R0=islR(I,a);if(ports.some(p=>Math.hypot(p.x-(I.x+Math.cos(a)*R0),p.y-(I.y+Math.sin(a)*R0))<gap))continue;
       for(let s2=R0+20;s2<=R0+300&&ok;s2+=20)for(const l of[-90,0,90]){const x=I.x+Math.cos(a)*s2-Math.sin(a)*l,y=I.y+Math.sin(a)*s2+Math.cos(a)*l;if(Math.hypot(x,y)>1080||hit(I,x,y,60)){ok=false;break}for(const J of isl)if(J!==I)cl=Math.min(cl,Math.hypot(x-J.x,y-J.y)-J.r)}
       if(ok&&cl>bs){bs=cl;best=a}}
     if(best===null)continue;const nm=regHarbName(rnd),sz=portSizeFor(I,0,true,rnd);let p=mkPort(I,best,nm,PSIZE[sz].k);if(p.k>1&&p.walls.some(w=>w.some(q=>hit(I,q.x,q.y,25)||Math.hypot(q.x,q.y)>1100)))p=mkPort(I,best,nm,1);p.size=p.k>1?sz:'small';p.state='naval';p.naval=1;p.garrison=PSIZE[p.size].gar;p.cutters=PSIZE[p.size].cut;I.port=p;p.i=ports.length;ports.push(p);
@@ -6740,7 +6742,7 @@ function navalPort(isl,forts,ports,rnd,hit,fi){const cand=isl.filter(I=>!fi.has(
     const fa=best-Math.min(.9,60/I.r),Rf=islR(I,fa),pe=p.walls[1][p.walls[1].length-1],bt=[];
     bt.push({x:I.x+Math.cos(fa)*(Rf-8),y:I.y+Math.sin(fa)*(Rf-8),a:fa});bt.push({x:pe.x,y:pe.y,a:Math.atan2(pe.y-I.y,pe.x-I.x)});
     if(I.main){p.city=1;p.garrison=Math.round(p.garrison*1.4);const fb=best+Math.min(.9,70/I.r),Rb=islR(I,fb);bt.push({x:I.x+Math.cos(fb)*(Rb-8),y:I.y+Math.sin(fb)*(Rb-8),a:fb})}   // the navy city: a third battery on the far side of the mouth
-    p.forts=bt.map(q=>{const f={x:q.x,y:q.y,a:q.a,isl:I,hp:I.main?7:5,cd:10+rnd()*8,dx:p.qx1+(q.x-p.qx1)*.3,dy:p.qy1+(q.y-p.qy1)*.3,dead:false,big:true,port:p};forts.push(f);return f});p.fort=p.forts[0];return}}
+    p.forts=bt.map(q=>{const f={x:q.x,y:q.y,a:q.a,isl:I,hp:I.main?7:5,cd:10+rnd()*8,dx:p.qx1+(q.x-p.qx1)*.3,dy:p.qy1+(q.y-p.qy1)*.3,dead:false,big:true,port:p};forts.push(f);return f});p.fort=p.forts[0];return true}return false}
 function inBasin(p,x,y){const dx=x-p.isl.x,dy=y-p.isl.y,s2=dx*p.dx+dy*p.dy,l=dx*p.px+dy*p.py;return s2>p.R0-14&&s2<p.R0+240*(p.k||1)&&l>-108*(p.k||1)&&l<200*(p.k||1)}
 // raid a navy harbour: your crew against the garrison, thinned by every battery you've silenced
 function portTryRaid(){const p=PORTUI.raid;if(!p||!PI||!S||S.sunk)return false;
@@ -10269,7 +10271,7 @@ function rivBank(R,i,side,off){const P=R.pts,a=P[Math.max(0,i-1)],b=P[Math.min(P
 // river towns and the forts at the river mouths, made with the voyage's ports
 {const o=genPorts;genPorts=function(isl,forts,rnd){const ports=o(isl,forts,rnd);const I=isl.find(J=>J.main);if(!I||!I.rivs)return ports;I.rtowns=[];
   for(const R of I.rivs){if(!R.town||!R.k)continue;const ti=9;RIVK=R.k;const hw=rivW(ti);
-    let side=1,bank=null;for(const sd of[1,-1]){const c=rivBank(R,ti,sd,hw+45);if(mainH(I,c.x,c.y)>1.2&&!ports.some(p=>Math.hypot(p.x-c.x,p.y-c.y)<260)){side=sd;bank=c;break}}if(!bank)continue;
+    let side=1,bank=null;for(const sd of[1,-1]){const c=rivBank(R,ti,sd,hw+45);if(mainH(I,c.x,c.y)>1.2&&!ports.some(p=>Math.hypot(p.x-c.x,p.y-c.y)<450)){side=sd;bank=c;break}}if(!bank)continue;
     const q=rivBank(R,ti,side,hw-9),names=new Set([...ports.map(p=>p.name),...I.rtowns.map(t=>t.name)]),NL=(RT_NAMES[ENV_ACT]||RT_NAMES.carib).filter(n=>!names.has(n)),nm=NL.length?NL[Math.floor(rnd()*NL.length)]:regHarbName(rnd);
     const T={rtown:1,riv:R,name:nm,naval:1,state:'naval',size:'small',isl:I,x:bank.x,y:bank.y,nx:bank.nx,ny:bank.ny,fx:bank.fx,fy:bank.fy,qx1:q.x,qy1:q.y,R:hw+40,garrison:Math.round(48+rnd()*34),cutters:0,forts:[],dmg:[],dmgD:0,raidCd:0,seed:rnd()*1e4};T.gar0=T.garrison;
     // the fort on the headland at the river mouth
