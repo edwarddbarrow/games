@@ -7761,7 +7761,11 @@ function home3(rt){const W=HOME.w,G=LIFE.G;if(!G)return;const now=homeNow(),dt=c
 /* broadside/iceedge: in the Baltic the pack ice creeps down from the north as the voyage goes on. Sail into it and she slows
  * to a crawl and the ice grinds her hull; it is shown on the water, in the top view and on the sea chart. */
 const ICE={E:-1300,ref:null,m:null,warnT:0,hitT:0};
-const iceY=x=>ICE.E+42*Math.sin(x/95)+24*Math.sin(x/37+1.3)+12*Math.sin(x/13+.4);
+// Harbours are kept open (the townsfolk break the ice): the edge holds back north of every port, with clear water around
+// the harbour and a widening lane south to the open sea, so a ship in port is never frozen in.
+function iceNotches(){if(ICE.npRef!==PI){ICE.npRef=PI;ICE.np=(PI&&PI.ports||[]).map(p=>({x:p.x,lim:p.y-((p.R||120)+170),w:(p.R||120)+200}))}return ICE.np}
+const iceY=x=>{let y=ICE.E+42*Math.sin(x/95)+24*Math.sin(x/37+1.3)+12*Math.sin(x/13+.4);
+  for(const n of iceNotches()){const dx=Math.abs(x-n.x);if(dx>n.w+700)continue;const lim=n.lim+Math.max(0,dx-n.w*.7)*2.6;if(lim<y)y=lim}return y};
 const inIce=(x,y)=>ICE.ref===PI&&y<iceY(x);
 function iceTick(rd){if(!PI||mode!=='pirate'||ENV_ACT!=='baltic'||PI.tut){ICE.ref=null;return}
   if(ICE.ref!==PI){ICE.ref=PI;ICE.E=-1300}
@@ -7771,7 +7775,7 @@ function iceTick(rd){if(!PI||mode!=='pirate'||ENV_ACT!=='baltic'||PI.tut){ICE.re
     else b.y=y0+4}
   if(S&&!S.sunk&&Wd.t>ICE.warnT&&S.y-iceY(S.x)<140&&S.y>iceY(S.x)){ICE.warnT=Wd.t+70*(C.timeScale||1);toast('The ice edge is closing in from the north: keep clear of the pack')}}
 function ice3(){const t3=T3;if(!t3)return;if(ICE.ref!==PI){if(ICE.m)ICE.m.visible=false;return}
-  if(!ICE.m){const N=160,W=2800,pos=[],idx=[];for(let i=0;i<=N;i++){const x=-W/2+W*i/N;pos.push(x,0,0,x,0,-1600)}for(let i=0;i<N;i++){const a=i*2;idx.push(a,a+2,a+1,a+2,a+3,a+1)}
+  if(!ICE.m){const N=360,W=2800,pos=[],idx=[];for(let i=0;i<=N;i++){const x=-W/2+W*i/N;pos.push(x,0,0,x,0,-1600)}for(let i=0;i<N;i++){const a=i*2;idx.push(a,a+2,a+1,a+2,a+3,a+1)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
     const tex=canvTex(256,256,(c,w,h)=>{c.fillStyle='#e8f0f4';c.fillRect(0,0,w,h);let r=7;const R=()=>{r=(r*16807)%2147483647;return r/2147483647};for(let i=0;i<900;i++){c.fillStyle=`rgba(${150+R()*60|0},${180+R()*50|0},${200+R()*40|0},${.15+R()*.3})`;c.beginPath();c.arc(R()*w,R()*h,1+R()*5,0,7);c.fill()}
       c.strokeStyle='rgba(120,150,170,.5)';for(let i=0;i<40;i++){c.beginPath();c.moveTo(R()*w,R()*h);c.lineTo(R()*w,R()*h);c.stroke()}},1);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,10);
@@ -10101,6 +10105,50 @@ const HOLDI='<svg viewBox="0 0 24 24" width="16" height="16" aria-label="Hold"><
 // six visible tabs (the Home Port adds its Shipyard) wrap into two rows of three
 {const o=portDraw;portDraw=function(){o.apply(this,arguments);const t=$('ptTabs');if(t)t.classList.toggle('many',[...t.children].filter(b=>!b.hidden&&b.style.display!=='none').length>5)}}
 {const ul=document.querySelector('#mmHow ul');if(ul){const li=document.createElement('li');li.innerHTML='<b>Cargo and the Market</b>: gold goes straight into your purse; goods (spices, silk, rum, jewels, named for each sea) fill your hold. Sell them for gold at any safe haven\u2019s Market, where each port wants some goods more than others.';ul.appendChild(li)}}
+/* ---- games/broadside/timewarp.js ---- */
+/* broadside/timewarp: speed up time on a long "Steer for me" passage.
+ * While the helmsman has the wheel, a ⏩ button beside the Steer button (and in the sea chart's course bar) cycles
+ * 1× → 2× → 4× → 8×; [ and ] on a keyboard do the same. Faster time runs extra simulation steps each frame (and at 8×
+ * also doubles each step, which is no bigger than the Time scale slider's own maximum), so ships, waves and the wind
+ * behave exactly as at normal speed, just sooner.
+ * It drops back to 1× by itself when you take the helm, arrive, dock or anchor, when enemy or navy sails come within
+ * gun range, or when she takes damage, with a message saying why. */
+const TW={m:1,base:null,hull:100,why:''};
+const TW_STEPS=[1,2,4,8];
+function twSet(m,why){m=TW_STEPS.includes(m)?m:1;if(m===TW.m)return;const was=TW.m;
+  if(TW.base!==null&&Math.abs(C.timeScale-TW.base*(was>4?2:1))<1e-6)C.timeScale=TW.base;   // restore the player's own time scale
+  TW.base=null;TW.m=m;if(m>4){TW.base=C.timeScale;C.timeScale=TW.base*2}
+  TW.hull=S?S.hull:100;twSync();if(why)toast(why);else if(m>1)toast('\u23e9 Time runs '+m+'\u00d7 faster while the helmsman steers. It drops back to normal if enemy sails come in range')}
+const twActive=()=>mode==='pirate'&&started&&!!S&&!S.sunk&&!S.docked&&typeof NAV!=='undefined'&&NAV.on&&!MP.on;   // pausing or opening the chart keeps the setting
+function twCycle(d){if(!twActive()){toast('Set a course on the sea chart and tap \u2638 Steer to use fast time');return}const i=TW_STEPS.indexOf(TW.m),j=clamp(i+(d||1),0,TW_STEPS.length-1);twSet(d===undefined&&i===TW_STEPS.length-1?1:TW_STEPS[d===undefined?(i+1)%TW_STEPS.length:j])}
+// the extra steps: tick() is looked up by name each fixed step, so a wrapper runs it more than once
+{const o=tick;tick=function(r){o(r);const n=Math.min(TW.m,4);if(n>1&&twActive()&&!paused)for(let k=1;k<n;k++){o(r);if(!twActive())break}}}
+// back to normal time when anything needs the captain
+function twWatch(){if(TW.m===1)return;
+  if(!twActive()){twSet(1,S&&S.docked?'':'\u23e9 Back to normal time');return}
+  if(S.hull<TW.hull-.5){twSet(1,'\u23e9 Back to normal time: she is taking damage');return}TW.hull=Math.max(TW.hull,S.hull);
+  for(const b of boats){if(b===S||b.sunk||b.fleet||b.net)continue;const hostile=typeof faHostile==='function'?faHostile(b):(b.navy||b.pirate);if(!hostile)continue;
+    if(Math.hypot(b.x-S.x,b.y-S.y)<360){twSet(1,'\u23e9 Back to normal time: '+(b.name?'the '+b.name:'enemy sails')+' in sight, close aboard');return}}
+  if(PI&&PI.board&&PI.board.t)twSet(1,'\u23e9 Back to normal time')}
+// buttons: beside the Steer button, and in the chart's course bar
+function twSync(){const b=$('twBtn'),nb=$('navBtn');if(b){const show=!!(nb&&!nb.hidden&&typeof NAV!=='undefined'&&NAV.on&&!MP.on);b.hidden=!show;
+    if(show){if(b.style.top!==nb.style.top)b.style.top=nb.style.top;const r=(parseFloat(nb.style.right)||0)+54+'px';if(b.style.right!==r)b.style.right=r}
+    const t='\u23e9\ufe0e<small>'+TW.m+'\u00d7</small>';if(b._h!==t){b._h=t;b.innerHTML=t}b.classList.toggle('on',TW.m>1)}
+  const c=$('twChart');if(c){c.hidden=!(typeof NAV!=='undefined'&&NAV.dest&&!MP.on);c.textContent='\u23e9 '+TW.m+'\u00d7';c.classList.toggle('on',TW.m>1)}}
+{const o=hud;hud=function(){o();twWatch();twSync()}}
+(function(){const st=document.createElement('style');st.textContent=
+  '#twBtn{width:44px;height:44px;border-radius:50%;border:2px solid #d9a441;background:radial-gradient(#5a3a1c,#2e1b0c);color:#f3e6c8;font:700 20px/1 Georgia,serif;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.5);cursor:pointer;pointer-events:auto;touch-action:manipulation;position:absolute;z-index:4}'+
+  '#twBtn[hidden]{display:none}#twBtn.on{background:radial-gradient(#9fd3ff,#2f6ea8);color:#08223a;box-shadow:0 0 0 3px rgba(120,190,255,.45),0 2px 8px rgba(0,0,0,.5)}'+
+  '#twBtn small{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font:700 11px "Barlow Semi Condensed",sans-serif;color:#f3e6c8;text-shadow:0 1px 2px #000;white-space:nowrap}'+
+  '#seachart .scCtl.navCtl button#twChart.on{background:linear-gradient(#9fd3ff,#2f6ea8);color:#08223a}#twChart[hidden]{display:none!important}';
+  document.head.appendChild(st);
+  const b=document.createElement('button');b.id='twBtn';b.hidden=true;b.setAttribute('aria-label','Fast time while the helmsman steers ([ and ])');
+  b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();twCycle();b.blur()});
+  const nb=$('navBtn');if(nb&&nb.parentNode)nb.parentNode.appendChild(b);
+  const bar=$('navBar');if(bar){const c=document.createElement('button');c.id='twChart';c.hidden=true;c.setAttribute('aria-label','Fast time while the helmsman steers');c.textContent='\u23e9 1\u00d7';
+    c.onclick=e=>{e.stopPropagation();if(!NAV.on){if(typeof navToggle==='function')navToggle()}twCycle()};const go=bar.querySelector('[data-n=go]');if(go&&go.nextSibling)bar.insertBefore(c,go.nextSibling);else bar.appendChild(c)}
+  addEventListener('keydown',e=>{if(e.repeat||/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;if(e.key===']')twCycle(1);else if(e.key==='[')twCycle(-1)});
+  const ul=document.querySelector('#mmHow ul');if(ul){const li=document.createElement('li');li.innerHTML='<b>Fast time</b>: while the helmsman steers a course, tap \u23e9 beside the Steer button (or press ] and [) for 2\u00d7, 4\u00d7 or 8\u00d7 time. It drops back to normal when enemies come near.';ul.appendChild(li)}})();
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
