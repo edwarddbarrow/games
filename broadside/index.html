@@ -2625,8 +2625,8 @@ function hud(){lessonHud();
    $('stunBtn').style.display=$('tStun').style.display='none';$('chaseBtn').style.display=$('tChase').style.display=pp?'':'none';if(pp){const rc=(S.cdC||0)-Wd.t;$('chaseBtn').textContent=rc>0?'Bow chasers reloading… '+Math.ceil(rc/C.timeScale)+' s':'Fire bow chasers (R)';$('tChase').innerHTML=rc>0?'Bow<br>'+Math.ceil(rc/C.timeScale)+' s':'Fire<br>bow';$('chaseBtn').classList.toggle('on',rc<=0);$('tChase').classList.toggle('on',rc<=0)}}
   {const pb=(mode==='pirate')&&!!PI,bb=$('boardBtn'),tb=$('tBoard'),fb=$('fleetBtn'),tf=$('tFleet'),nf=pb?fleetOf().length:0;bb.style.display=tb.style.display=pb?'':'none';fb.style.display=tf.style.display=nf?'':'none';{const cb=$('cmdBtn'),tc=$('tCmd'),nx=nf?nextCmd():null;cb.style.display=tc.style.display=nx?'':'none';if(nx)cb.textContent='Take command of '+nx.name+' (N)'}
    if(pb){const B=PI.board,t=B?null:boardTarget(),ok=!!t&&relKn(t,S)<=5,cd=PI.boardCd-Wd.t;bb.classList.toggle('on',!!B||ok);tb.classList.toggle('on',!!B||ok);
-     const gk=!B&&digNear(),dk=!B&&!gk&&PORTUI.near,rk=!B&&!dk&&!gk&&PORTUI.raid;if(dk||rk||gk){const ok=S.u<6.5;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
-     const cn=!B&&careenNear(),wk=!B&&!cn&&!t&&wreckNear();if(wk){bb.classList.add('on');tb.classList.add('on')}if(cn){bb.classList.add('on');tb.classList.add('on')}const ag=!B&&!cn&&agroundS(),hl=!B&&!ag&&!t&&!dk&&!rk&&!gk&&hailNear();if(hl){bb.classList.add('on');tb.classList.add('on')}if(ag){bb.classList.add('on');tb.classList.add('on')}bb.textContent=ag?(S.kedge?'Kedging her off…':'Float her off (B)'):cn?'Careen the fleet here (B)':wk?(PI.dive?'Divers down…':'Send divers to the wreck (B)'):S.careen?'Careening…':B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':gk?(PI.dig?'Digging… '+Math.round(PI.dig.t/6*100)+'%':'Land and dig for treasure (B)'):hl?'Hail the '+hl.nm+' (B)':cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
+     const tb0=!PI.raid&&t,gk=!B&&!tb0&&digNear(),dk=!B&&!tb0&&!gk&&PORTUI.near,rk=!B&&!tb0&&!dk&&!gk&&PORTUI.raid;if(dk||rk||gk){const ok=S.u<6.5;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
+     const cn=!B&&!tb0&&careenNear(),wk=!B&&!cn&&!t&&wreckNear();if(wk){bb.classList.add('on');tb.classList.add('on')}if(cn){bb.classList.add('on');tb.classList.add('on')}const ag=!B&&!cn&&agroundS(),hl=!B&&!ag&&!t&&!dk&&!rk&&!gk&&hailNear();if(hl){bb.classList.add('on');tb.classList.add('on')}if(ag){bb.classList.add('on');tb.classList.add('on')}bb.textContent=ag?(S.kedge?'Kedging her off…':'Float her off (B)'):cn?'Careen the fleet here (B)':wk?(PI.dive?'Divers down…':'Send divers to the wreck (B)'):S.careen?'Careening…':B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':gk?(PI.dig?'Digging… '+Math.round(PI.dig.t/6*100)+'%':'Land and dig for treasure (B)'):hl?'Hail the '+hl.nm+' (B)':cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
      tb.innerHTML=ag?(S.kedge?'Kedging…':'Float<br>off'):cn?'Careen':wk?(PI.dive?'Diving…':'Dive'):S.careen?'Hove<br>down':B?'Melee':dk?'Dock':rk?'Raid':gk?'Dig':hl?'Hail':'Board';
      if(nf){fb.textContent='Fleet of '+nf+': '+(PI.order==='attack'?'engage at will':PI.order==='abreast'?'line abreast':'follow me')+' (F)';tf.innerHTML=('Fleet:<br>')+(PI.order==='attack'?('attack!'):'follow');tf.classList.toggle('on',PI.order==='attack')}}}
   {const rp=(S.cdP||0)-Wd.t,rs=(S.cdS||0)-Wd.t,sec=r=>Math.ceil(r/C.timeScale)+' s';
@@ -4235,7 +4235,10 @@ function fireSide(sh,side){lifeGun(sh);if(mode==='pirate'&&PI&&!sh.net&&(sh===S|
   const hits=[];if(own||sh.net)return hits;
   if(mode==='pirate'){
     const mine=sh===S||sh.fleet,foes=(mine?boats.filter(o=>o!==S&&o.navy&&!o.struck&&!o.sunk&&!(o.sinkIn>0)):[S,...boats.filter(o=>(o.fleet||o.rival||o.ally)&&!o.sunk)]).filter(o=>!o.safe);
-    for(const o of foes){const g=inArc(o);if(g&&Math.random()<(sh===S?1.05-g.d/210+(am==='chain'?.1:0):sh.fleet?.85-g.d/230:.75-g.d/240)*rk*gf*clamp(TYPES[o.type].len/32,.45,1.15)){hits.push(o===S?'you':o.name);fxq.push({t:g.d/105+.2,f:()=>shipHit(o,sh,am)})}}
+    for(const o of foes){const g=inArc(o);if(!g)continue;const sz=clamp(TYPES[o.type].len/32,.45,1.15);
+      // an enemy broadside at you: each battery of four guns can find her mark, so a big ship's broadside at close range really hurts
+      if(!mine&&o===S){const nb=Math.max(1,Math.ceil(NG/4)),P=(.88-g.d/230)*rk*gf*sz;let h=0;for(let j=0;j<nb;j++)if(Math.random()<P)h++;if(h){hits.push('you');for(let j=0;j<h;j++)fxq.push({t:g.d/105+.2+j*.15,f:()=>shipHit(o,sh,am)})}continue}
+      if(Math.random()<(sh===S?1.05-g.d/210+(am==='chain'?.1:0):sh.fleet?.85-g.d/230:.75-g.d/240)*rk*gf*sz){hits.push(o===S?'you':o.name);fxq.push({t:g.d/105+.2,f:()=>shipHit(o,sh,am)})}}
     if(mine&&am==='round')for(const f of PI.forts){if(f.dead||f.friend)continue;const g=inArc(f);if(g&&Math.random()<(1.05-g.d/220)*rk*gf){hits.push('the fort');fxq.push({t:g.d/105+.2,f:()=>fortHit(f)})}}
   }else ;
   if(sh===S&&rk<.7)toast('The deck was rolling: shots went '+(roll>0?'high':'short'));
@@ -4260,7 +4263,7 @@ function firePlayer(side){if((!S||!started)||S.sunk)return;if(mode==='pirate'&&r
 // enemy navy ships: patrol, then close in to get you abeam and fire
 function randWP(){let x,y,n=0;do{const a=Math.random()*6.283,d=150+Math.random()*900;x=Math.cos(a)*d;y=Math.sin(a)*d}while((inIsland(x,y,70)||seaDepth(x,y)<8)&&n++<50);return{x,y}}
 function avoidIslands(b,tgtH,wfP,TT){const need=draftOf(b)+1.2,L=TT.len*.5;
-  const clear=h=>{for(let d=15;d<=125;d+=15){const x=b.x+Math.sin(h)*(d+L),y=b.y-Math.cos(h)*(d+L);if(inIsland(x,y,18)||seaDepth(x,y)<need||d<=60&&wallNear(x,y,hbFor(b.type,.5)+3))return false}return true};
+  const clear=h=>{for(let d=15;d<=125;d+=15){const x=b.x+Math.sin(h)*(d+L),y=b.y-Math.cos(h)*(d+L);if(inIsland(x,y,18)||seaDepth(x,y)<need||d<=Math.max(60,L*2+45)&&(wallNear(x,y,hbFor(b.type,.5)+3)||harbBar(b,x,y)))return false}return true};
   if(clear(tgtH))return tgtH;for(let k=1;k<=11;k++)for(const s2 of[1,-1]){const h=tgtH+s2*k*15*D;if(Math.abs(wrap(wfP-h))<(TT.up-4)*D)continue;if(clear(h))return h}
   // boxed in: claw off the way she came rather than drive on to the shoal
   const back=b.h+Math.PI;for(let k=0;k<=6;k++)for(const s2 of[1,-1]){const h=back+s2*k*20*D;if(Math.abs(wrap(wfP-h))<(TT.up-4)*D)continue;if(clear(h))return h}return tgtH}
@@ -4349,7 +4352,9 @@ function aim2D(sx,sy){if(!AIM.sd||!S||S.sunk||mode!=='pirate')return;const NG=AI
 // a broadside is resolved when its last ball has landed: count the balls that struck each hull
 function volleyDone(G){if(!PI)return;const msgs=[];let grape=0;
   for(const[o,c] of G.hit){if(o.sunk)continue;
-    if(G.am==='grape'){if(PI.tut&&o.tutT)PI.tut.grape=(PI.tut.grape||0)+1;const k=Math.min(crewOf(o),Math.round(c*(2+G.n/4)*(.9+Math.random()*.4)));mpCrew(o,k);grape+=k;msgs.push(o.name+': '+k+' men down, '+o.crew+' left');continue}
+    if(G.am==='grape'){if(PI.tut&&o.tutT)PI.tut.grape=(PI.tut.grape||0)+1;const c0=crewOf(o),k=Math.min(c0,Math.round(c*(2+G.n/4)*(.9+Math.random()*.4)));mpCrew(o,k);grape+=k;
+      const B=PI.board;if(B&&B.t===o&&!B.fast){const f=k/Math.max(1,c0);B.e=Math.max(0,B.e-B.e*Math.min(.6,f*1.2));B.em-=.1+Math.min(.35,f*.8);msgs.push('her deck swept at point blank: '+k+' of her fighters down, and her men waver');continue}
+      msgs.push(o.name+': '+k+' men down, '+o.crew+' left');continue}
     if(PI.tut&&o.tutT){PI.tut.hits=(PI.tut.hits||0)+(G.chase?0:1);if(G.chase)PI.tut.ch=(PI.tut.ch||0)+1}
     if(G.chase){const u=c>=2||Math.random()<.5?1:0;msgs.push('bow chasers: '+c+' into '+o.name+(u?'':' (glancing)'));if(u)fxq.push({t:.05,f:()=>shipHit(o,{x:S.x,y:S.y,own:S.own},G.am)});
       if(o.flee&&!o.legend&&Math.random()<.85){o.flee=0;o.plan=undefined;o.planT=0;fxq.push({t:.6,f:()=>toast(o.name+' turns to fight!')})}continue}
@@ -4620,7 +4625,7 @@ const BOARD_R=55;
 const crewStr=b=>Math.max(1,crewOf(b))*(TYPES[b.type].haunted?2:1);
 function nearestNavy(from){let best=null,bd=1e9;for(const b of boats){if(!b.navy||b.sunk||b.rival||b.heldBy)continue;const d=dist(b,from);if(d<bd){bd=d;best=b}}return best}
 function boardTarget(){if((mode!=='pirate'||!PI||!S||S.sunk))return null;const n=nearestNavy(S);return n&&dist(n,S)<BOARD_R?n:null}
-function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;if(careenTry())return;if(diveTry())return;if(floatOff())return;if(digTry())return;if(portTryDock())return;if(portTryRaid())return;if(hailTry())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
+function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;const t0=!PI.raid&&!PI.board&&boardTarget();if(!t0&&careenTry())return;if(!t0&&diveTry())return;if(floatOff())return;if(!t0&&digTry())return;if(!t0&&portTryDock())return;if(!t0&&portTryRaid())return;if(!t0&&hailTry())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
   if(Wd.t<PI.boardCd){toast('Your crew are regrouping… '+Math.ceil((PI.boardCd-Wd.t)/C.timeScale)+' s');return}
   const t=boardTarget();if(!t){const n=nearestNavy(S);toast(n?'Get alongside '+n.name+' to board her: within '+BOARD_R+' m (she is '+Math.round(dist(n,S))+' m off)':'No navy ships left to board');return}
   const rv=relKn(t,S);if(rv>6){toast('Match her speed to board: you are '+rv.toFixed(1)+' kn apart (need under 6)');return}
@@ -4632,9 +4637,10 @@ function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)re
 // pistols break a charge, grenadoes break a firing line, a cutlass rush clears men holding the quarterdeck. Wrong calls cost you men.
 // Once her crew wavers you can go for her captain. Break her morale (or her numbers) and she strikes; lose yours and you are thrown back.
 const STANCE={line:{t:'Her marines form a firing line',c:'gren'},charge:{t:'Her crew charge across the deck',c:'pist'},hold:{t:'They are holding the quarterdeck',c:'rush'}};
+const CAPT_EM=.75;
 const TACT={pist:{n:'Pistol volley',k:.1,m:.14},gren:{n:'Grenadoes',k:.12,m:.2},rush:{n:'Cutlass rush',k:.16,m:.22,cost:.04}};
 function boardTac(a){const B=PI&&PI.board;if(!B||B.fast||B.over)return;if(B.cd>0){return}
-  if(a==='capt'){if(B.em>.55){toast('Her captain is surrounded by his marines: break their nerve first');return}B.cd=3;const ch=.3+.6*(1-B.em);
+  if(a==='capt'){if(B.em>CAPT_EM){toast('Her captain is surrounded by his marines: break their nerve first (her red bar under three quarters)');return}B.cd=3;const ch=.25+.75*(1-B.em);
     if(Math.random()<ch){B.em=0;B.capt=1;toast('You cut down her captain! Her crew throw down their arms');SND.clang();SND.cheer()}else{B.mm-=.25;B.m-=B.m0*.06;toast('Her captain fights you off! Your men falter');SND.clang();SND.hit(0)}return}
   if(a==='gren'&&B.gren<=0){toast('No grenadoes left');return}
   const T=TACT[a],good=STANCE[B.st].c===a;B.cd=2.6;if(a==='gren')B.gren--;
@@ -4644,7 +4650,8 @@ function boardTac(a){const B=PI&&PI.board;if(!B||B.fast||B.over)return;if(B.cd>0
 function boardPanel(){const B=PI&&PI.board,el=$('melee');if(!B||B.fast||PI.prize||!started){el.hidden=true;return}el.hidden=false;
   const bar=(v,c)=>`<i style="width:${Math.round(clamp(v,0,1)*100)}%;background:${c}"></i>`;
   $('mlT').textContent='Boarding '+B.t.name;$('mlUs').innerHTML=`<span>Your boarders <b>${Math.max(0,Math.round(B.m))}</b></span><em>${bar(B.mm,'#d9a441')}</em>`;$('mlThem').innerHTML=`<span>Her crew <b>${Math.max(0,Math.round(B.e))}</b></span><em>${bar(B.em,'#c0392b')}</em>`;
-  $('mlSt').textContent=STANCE[B.st].t+'!';for(const[a,id] of[['pist','mlPist'],['gren','mlGren'],['rush','mlRush'],['capt','mlCapt']]){const b=$(id);b.disabled=B.cd>0||(a==='gren'&&B.gren<=0)||(a==='capt'&&B.em>.55);b.classList.toggle('hint',a===STANCE[B.st].c&&B.cd<=0)}
+  $('mlSt').textContent=STANCE[B.st].t+'!';for(const[a,id] of[['pist','mlPist'],['gren','mlGren'],['rush','mlRush'],['capt','mlCapt']]){const b=$(id);b.disabled=B.cd>0||(a==='gren'&&B.gren<=0)||(a==='capt'&&B.em>CAPT_EM);b.classList.toggle('hint',a===STANCE[B.st].c&&B.cd<=0||a==='capt'&&B.em<=CAPT_EM&&B.cd<=0)}
+  {const sm=$('mlCapt').querySelector('small');if(sm)sm.textContent=B.em<=CAPT_EM?'strike now!':'when they waver'}
   $('mlGren').querySelector('small').textContent=B.gren+' left';$('mlCd').style.width=(B.cd>0?Math.round(B.cd/2.6*100):0)+'%'}
 function boardTick(rd){const B=PI.board;if(!B)return;const t=B.t;
   if(t.sunk||S.sunk||!t.navy){PI.board=null;mpFree(t);return}
@@ -4727,7 +4734,7 @@ function fleetAI(b,rd){const TT=TYPES[b.type],sk=Math.max(.75,b.skill),wfP=b.wf,
   const hx=fleetHarbourExit(b);if(hx){wp=hx;hold=null;sheetT=Math.min(sheetT,.6);
     // in the basin her boats tow her out (wind or no wind), the ships one behind another, so they never beat about between the walls
     const dx=hx.x-b.x,dy=hx.y-b.y,d=Math.hypot(dx,dy)||1,sp=Math.min(2.4,.4+d*.08)*(1-.12*k)*(C.timeScale||1)*rd;b.x+=dx/d*sp;b.y+=dy/d*sp}
-  let tgtH=hx?nav(b,wp,wfP,upA,sk):hold!==null&&Math.abs(wrap(wfP-hold))>(TT.up+6)*D?hold:avoidIslands(b,nav(b,wp,wfP,upA,sk),wfP,TT);
+  let tgtH=hx?nav(b,wp,wfP,upA,sk):hold!==null&&Math.abs(wrap(wfP-hold))>(TT.up+6)*D?hold:avoidIslands(b,nav(b,harbourRoute(b,wp),wfP,upA,sk),wfP,TT);
   const room=(TT.len+TYPES[S.type].len)/2+18;
   if(dist(b,S)<room&&!PI.board){const away=Math.atan2(b.x-S.x,-(b.y-S.y));tgtH=avoidIslands(b,away,wfP,TT)}   // never crowd the flagship
   // keep clear of the flagship and the rest of the fleet: give way to any ship on a closing course (the flagship and ships ahead in the line have right of way)
@@ -4829,7 +4836,7 @@ function fleetTraffic(b,fl,k){const L=TYPES[b.type].len;let best=null,bt=1e9;
   const h=Math.atan2(px-b.x,-(py-b.y)),rel=Math.abs(wrap(Math.atan2(o.x-b.x,-(o.y-b.y))-b.h));return{h,slow:rel<1.1}}
 // look ahead along a heading for land and water shallower than her draft; if it is foul, take the nearest clear heading she can sail
 function fleetSafeHeading(b,h,wf,TT){const dr=draftOf(b)+1.5,L=TT.len,look=Math.max(90,L*3);
-  const clear=a=>{for(let r=12;r<=look;r+=12){const x=b.x+Math.sin(a)*r,y=b.y-Math.cos(a)*r;if(inIsland(x,y,L*.35)||seaDepth(x,y)<dr)return r}return 1e9};
+  const inB=(PI.ports||[]).some(p=>p.walls&&inBasin(p,b.x,b.y)),wpad=hbFor(b.type,.5)+3,clear=a=>{for(let r=12;r<=look;r+=12){const x=b.x+Math.sin(a)*r,y=b.y-Math.cos(a)*r;if(inIsland(x,y,L*.35)||seaDepth(x,y)<dr||!inB&&r<=look*.8&&(wallNear(x,y,wpad)||harbBar(b,x,y)))return r}return 1e9};
   if(clear(h)>=1e9)return h;let best=h,bs=-1e9;
   for(let i=1;i<=14;i++)for(const sd of[-1,1]){const a=h+sd*i*12*D;if(Math.abs(wrap(a-wf))<(TT.up+4)*D)continue;const c=clear(a),sc=(c>=1e9?look*2:c)-i*6;if(sc>bs){bs=sc;best=a}}
   return best}
@@ -10209,7 +10216,7 @@ setInterval(()=>{const r=document.documentElement,open=r.hasAttribute('data-hudx
   addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!e.repeat&&mode==='pirate'&&started&&!/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||'')&&$('clBook')?.hidden!==false){e.preventDefault();openLog()}});
   // resume when the book closes (only if opening it paused the game)
   const watch=()=>{const bk=$('clBook');if(!bk){setTimeout(watch,500);return}new MutationObserver(()=>{if(bk.hidden&&pausedByLog){pausedByLog=false;if(paused)togglePause()}}).observe(bk,{attributes:true,attributeFilter:['hidden']})};watch();
-  setInterval(()=>{const show=started&&htLogOn()&&!SEAC.open;b.hidden=!show;document.documentElement.classList.toggle('hasLog',show);if(!show)return;
+  setInterval(()=>{const show=started&&htLogOn()&&!SEAC.open&&!document.querySelector('.ov:not([hidden]),#melee:not([hidden]),#rfight:not([hidden]),#kfight:not([hidden])');b.hidden=!show;document.documentElement.classList.toggle('hasLog',show);if(!show)return;
     const n=CLOG.log?CLOG.log.e.length:0;b.classList.toggle('new',n>seen&&n>1);
     const r=c.getBoundingClientRect(),P=b.offsetParent&&b.offsetParent.getBoundingClientRect();if(!P||!r.width)return;
     const l=Math.round(r.left-P.left+r.width/2-20)+'px',t=Math.round(r.bottom-P.top+6)+'px';if(b.style.left!==l)b.style.left=l;if(b.style.top!==t)b.style.top=t},300)}
@@ -10382,6 +10389,41 @@ function clawOff(b,I,dt){if(b!==S||mode!=='pirate'||!PI||b.sunk||b.docked||b.anc
   if(atwa>up-15&&atwa<up+10){const um=e*(b.tws||C.tws)*tab(T.P,up+5)*.5*(b.dmgK===undefined?1:b.dmgK);if(b.u<um)b.u+=(um-b.u)*Math.min(1,dt*.5)}
   b.v*=1-.5*e*Math.min(1,dt*1.5);
   if(e>.6&&(PI.clawH||0)<2&&atwa<up+10){PI.clawH=2;toast('A lee shore! She claws off to windward. If she can\u2019t weather it, furl the sails and the crew will row her clear')}}
+/* ---- games/broadside/harbkeep.js ---- */
+/* Harbours are for docking and raiding. Nobody else sails in: a ship that finds herself inside leaves by the mouth and doesn't
+ * come back, and a ship passing by goes round the outside of the walls instead of being routed in through the mouth. */
+// the middle of a harbour's walls, and how far they reach from it
+function harbC(p){if(p.hkC)return p.hkC;let sx=0,sy=0,n=0;for(const w of p.walls)for(const q of w){sx+=q.x;sy+=q.y;n++}
+  const c={x:sx/n,y:sy/n,r:0};for(const w of p.walls)for(const q of w)c.r=Math.max(c.r,Math.hypot(q.x-c.x,q.y-c.y));return p.hkC=c}
+// truly inside the walls: the water enclosed by the two arms and the shore (the basin box reaches well out past the mouth)
+function harbPoly(p){return p.hkP||(p.hkP=p.walls[0].concat(p.walls[1].slice().reverse()))}
+function harbIn(p,x,y){if(!p.walls||p.walls.length<2)return inBasin(p,x,y);const P=harbPoly(p);let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],q=P[j];if((a.y>y)!==(q.y>y)&&x<(q.x-a.x)*(y-a.y)/(q.y-a.y)+a.x)c=!c}return c}
+// does a straight course cross the water inside the walls?
+function harbThru(p,x0,y0,x1,y1){const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(L/12));for(let i=1;i<n;i++){const t=i/n;if(harbIn(p,x0+(x1-x0)*t,y0+(y1-y0)*t))return true}return false}
+// for the steering: would this point take her into a harbour she has no business in?
+function harbBar(b,x,y){if(!PI||!PI.ports||b===S)return false;for(const p of PI.ports){if(!p.walls||p.walls.length<2)continue;const C=harbC(p);if(Math.hypot(x-C.x,y-C.y)>C.r+5)continue;
+  if(harbIn(p,x,y)&&!harbIn(p,b.x,b.y)&&!harbOK(b,p))return true}return false}
+// who may be inside: the fleet with the flagship (docked, in the basin or raiding), and a navy ship putting into her own harbour
+function harbOK(b,p){if(b===S)return true;if(b.fleet)return !!(S&&!S.sunk&&(S.docked===p||harbIn(p,S.x,S.y)||PI.raid&&PI.raid.p===p));return !!(b.harb&&b.harb.p===p)}
+// a berth to lie at, well out beyond the mouth
+function harbOut(p){const M=harbourMarks(p),ox=M[2].x-M[1].x,oy=M[2].y-M[1].y,L=Math.hypot(ox,oy)||1;return{x:M[2].x+ox/L*70,y:M[2].y+oy/L*70}}
+// passing by: a mark on a ring round the walls she can reach in a straight line, picked to keep the way on short
+function harbRound(b,p,wp,pad){const C=harbC(p),Rr=C.r+pad+30,dr=draftOf(b)+1.2,H=b.hkD;
+  if(H&&H.p===p&&Wd.t<H.t&&Math.hypot(b.x-H.x,b.y-H.y)>35&&!wallBlock(p,b.x,b.y,H.x,H.y,pad)&&!harbThru(p,b.x,b.y,H.x,H.y))return H;
+  let best=null,bs=1e9;for(let i=0;i<24;i++){const a=i/24*6.2832,x=C.x+Math.cos(a)*Rr,y=C.y+Math.sin(a)*Rr;
+    if(inIsland(x,y,12)||seaDepth(x,y)<dr||harbIn(p,x,y)||wallBlock(p,b.x,b.y,x,y,pad)||harbThru(p,b.x,b.y,x,y))continue;
+    const s=Math.hypot(x-b.x,y-b.y)+Math.hypot(wp.x-x,wp.y-y)*(wallBlock(p,x,y,wp.x,wp.y,pad)?1.6:1);if(s<bs){bs=s;best={p,x,y}}}
+  if(!best)return wp;best.t=Wd.t+12;b.hkD=best;return best}
+{const o=harbourRoute;harbourRoute=function(b,wp){if(mode!=='pirate'||!PI||!PI.ports||!wp||b===S)return o(b,wp);const pad=hbFor(b.type,.5)+6;
+  for(const p of PI.ports){if(!p.walls||!p.head)continue;const C=harbC(p),ok=harbOK(b,p),bi=harbIn(p,b.x,b.y);let ti=harbIn(p,wp.x,wp.y);
+    if(!ok&&bi)wp=harbOut(p),ti=false;            // inside where she shouldn't be: out through the mouth
+    else if(!ok&&ti)wp=harbOut(p),ti=false;       // heading in where she has no business: lie off the mouth instead
+    if(!bi&&!ti&&Math.hypot(b.x-C.x,b.y-C.y)>C.r+260)continue;
+    if(!wallBlock(p,b.x,b.y,wp.x,wp.y,pad)&&(bi||ti||ok||!harbThru(p,b.x,b.y,wp.x,wp.y))){if(b.hkD&&b.hkD.p===p)b.hkD=null;if(bi||ti)return wp;continue}
+    if(bi||ti){const M=harbourMarks(p),seq=bi?[M[0],M[1],M[2],wp]:[M[2],M[1],M[0]];   // the furthest mark on the way through the mouth she can steer straight for
+      for(let i=seq.length-1;i>=0;i--)if(!wallBlock(p,b.x,b.y,seq[i].x,seq[i].y,pad))return seq[i];return seq[0]}
+    return harbRound(b,p,wp,pad)}
+  return wp}}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
