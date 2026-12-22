@@ -270,7 +270,7 @@ summary{font-weight:700;font-size:16px;min-height:44px;display:flex;align-items:
   <div class="sl"><label for="c_fx"><span>Horns and effects</span><span id="v_fx"></span></label><input type="range" id="c_fx" min="0" max="1" step=".05"></div>
   <div class="sl"><label for="c_amb">Wind and waves<span id="v_amb"></span></label><input type="range" id="c_amb" min="0" max="1" step=".05"></div>
   <h3>Racing</h3>
-  <label class="tg"><input type="checkbox" id="o_rewind" checked=""> Rewind: hold R or ⟲ (a race with rewind does not set a personal best)</label>
+  <label class="tg"><input type="checkbox" id="o_rewind" checked=""> Rewind: hold Z or ⟲ (a race with rewind does not set a personal best)</label>
   <label class="tg"><input type="checkbox" id="o_ghost" checked=""> Race my personal-best ghost in solo races</label>
   <label style="display:grid;gap:4px;margin:8px 0;font-weight:600">Penalties<select id="o_penStyle"><option value="turns">Penalty turns (360° per turn)</option><option value="slow">Timed slowdown</option></select></label>
   <details><summary>Fleet</summary><p class="note">Applies from the next fleet race.</p><div id="sFleet"></div></details>
@@ -447,7 +447,7 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
       <li><b>Racing</b>: two laps, all marks to port. Port tack gives way to starboard; the windward boat and a boat overtaking from astern keep clear; the inside boat gets room at a mark. A foul costs two turns, touching a mark one.</li>
 
       <li><b>Reading the wind</b>: dark patches on the water are gusts, wind streaks show direction, and the compass shows shifts. Squalls bring big shifts; fog hides marks.</li>
-      <li><b>Rewind</b>: hold R (or ⟲ on a touch screen) to wind back up to 15 seconds. <b>M</b> mutes.</li>
+      <li><b>Look behind</b>: hold R. <b>Rewind</b>: hold Z (or ⟲ on a touch screen) to wind back up to 15 seconds. <b>M</b> mutes.</li>
       <li><b>Pause</b> with Space, Esc or the Pause button. Drag on the water to look around in 3D views; V changes the view.</li>
     </ul></div>
   </div>
@@ -1064,19 +1064,19 @@ Engine.camera = (function () {
     helm: { fov: 72 }
   };
   function update3D(c, R, o) {
-    const k = o.k, P = VIEWS[o.view] || VIEWS.chase;
+    const k = o.k, P = VIEWS[o.view] || VIEWS.chase, bk = R.back ? Math.PI : 0;   // R.back: look the other way while it is held
     if (R.yaw === null) R.yaw = o.h; R.yaw += wrap(o.h - R.yaw) * Math.min(1, o.dt * 1.8);
     if (o.view === 'helm') {
       c.fov = P.fov * (o.helmZoom || 1);
       if (o.mount) {
         o.mount.updateMatrixWorld(); const hp = o.seat, p = new THREE.Vector3(hp[0] + (o.seatSide || 0), hp[1], hp[2]); (o.seatFrame || o.mount).localToWorld(p); c.position.copy(p);
-        const tg = new THREE.Vector3(Math.sin(R.dYaw) * 30 * k, hp[1] - 1.4 - R.dH * 8, -Math.cos(R.dYaw) * 30 * k); (o.seatFrame || o.mount).localToWorld(tg); c.lookAt(tg);
+        const tg = new THREE.Vector3(Math.sin(R.dYaw + bk) * 30 * k, hp[1] - 1.4 - R.dH * 8, -Math.cos(R.dYaw + bk) * 30 * k); (o.seatFrame || o.mount).localToWorld(tg); c.lookAt(tg);
       }
     } else {
       // o.zoom(view) -> { z, fov, look }: lets a game pull the camera back (e.g. on a phone) without new views
       const Z = o.zoom ? o.zoom(o.view) : null, zm = Z ? Z.z : 1;
       c.fov = P.fov + (Z ? Z.fov || 0 : 0); if (P.spin) R.spin = (R.spin === undefined ? o.rt * P.spin : R.spin) + (R.hold ? 0 : o.dt * P.spin);   // R.hold stops the turntable
-      let yaw = P.spin ? R.spin + R.dYaw : R.yaw + R.dYaw; const dist = P.dist * k * zm; let ht = P.ht * k * zm;
+      let yaw = P.spin ? R.spin + R.dYaw : R.yaw + R.dYaw + bk; const dist = P.dist * k * zm; let ht = P.ht * k * zm;
       ht = Math.max(1.8, ht * (1 + R.dH)) + (o.baseY || 0); const fx = Math.sin(yaw), fz = -Math.cos(yaw), cxp = o.x - fx * dist, czp = o.y - fz * dist;
       c.position.set(cxp, Math.max(ht, (o.groundAt ? o.groundAt(cxp, czp) : 0) + 1.2), czp);
       const lk = P.look ? P.look * k * zm * (Z ? Z.look || 1 : 1) : 0; let lx = o.x + fx * lk, lz = o.y + fz * lk;
@@ -1227,6 +1227,10 @@ function hull(o){const NS=o.ns||110,NR=o.nr||40,pos=[],cols=[],idx=[],uvs=[],col
       pos.push(x,y,z);uvs.push(t,j/NR);col.set(o.colorAt(y,t));cols.push(col.r,col.g,col.b)}}
   for(let i=0;i<NS;i++)for(let j=0;j<NR;j++){const a=i*(NR+1)+j,b=a+1,c=a+NR+1,d=c+1;idx.push(a,b,c,b,d,c)}
   const ti=NS*(NR+1),cen=pos.length/3,ty=(o.sheer(1)-o.dp(1))/2;pos.push(0,ty,o.len/2);uvs.push(1,.5);col.set(o.colorAt(ty,1));cols.push(col.r,col.g,col.b);for(let j=0;j<NR;j++)idx.push(cen,ti+j,ti+j+1);
+  // close the top of the transom up to the crown of the deck, and the blunt end of the stem, so nothing shows through from astern or ahead
+  if(o.closed!==false){const V=(x,y,z,u)=>{pos.push(x,y,z);uvs.push(u,.02);col.set(o.colorAt(y,u));cols.push(col.r,col.g,col.b);return pos.length/3-1},x1=pos[(ti+NR)*3],x0=pos[ti*3],sh=o.sheer(1),cr=(o.crown===undefined?.05:o.crown)*Math.abs(x1-x0)/2,K=10;let p=ti+NR;
+    for(let k=1;k<=K;k++){const f=1-2*k/K,q=k===K?ti:V(f*Math.abs(x1),sh+cr*(1-f*f),o.len/2,1);idx.push(cen,p,q);p=q}
+    const b0=V(0,(o.sheer(0)-o.dp(0))/2,-o.len/2,0);for(let j=0;j<NR;j++)idx.push(b0,j+1,j);idx.push(b0,0,NR)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.setIndex(idx);g.computeVertexNormals();return g}
 // half-breadth of the hull at station t and height y
 function halfBreadth(o,t,y){const w=o.hw(t),sh=o.sheer(t),dp=o.dp(t),ex=2/(o.n||2.4),ey=2/(o.m||1.6),s=Math.pow(clamp((sh-y)/(sh+dp),0,1),1/ey),c=Math.sqrt(Math.max(0,1-s*s));let x=w*Math.pow(c,ex);
@@ -1555,7 +1559,7 @@ const TYPES={
  jclass:{name:'J Class',P:[[0,0],[30,0],[36,.8],[40,1.02],[45,1.1],[60,1.18],[90,1.25],[110,1.2],[135,1.06],[150,.96],[180,.8]],SP:[[0,.5],[85,.6],[95,1],[110,1.12],[130,1.2],[150,1.16],[170,1.06],[180,1]],VM:[[0,10.8],[45,11],[60,12.5],[90,14],[120,15],[150,14],[180,13]],kite:true,ng:[15,22],acc:.42,drg:.32,rud:.45,heel:.62,heelMax:24,cap:42,capKind:'broach',lee:.55,len:40,beam:6.37,mast:51,up:40,dn:150,opt:[18,.55]},
  maxi:{name:'Maxi 88',P:[[0,0],[30,0],[35,.6],[40,.84],[45,.9],[60,1.02],[90,1.22],[110,1.3],[135,1.12],[150,.98],[180,.78]],SP:[[0,.5],[85,.6],[95,1],[110,1.1],[130,1.22],[150,1.22],[170,1.08],[180,1]],VM:[[0,14],[45,14.5],[60,19],[90,30],[120,36],[150,28],[180,20]],kite:true,ng:[15,22],acc:.75,drg:.55,rud:.7,heel:.42,heelMax:22,cap:40,capKind:'broach',lee:.6,len:27,beam:7.1,mast:39,up:40,dn:145,opt:[18,.55]},
  tri:{name:'Ultim trimaran',P:[[0,0],[30,0],[38,.6],[45,1],[55,1.18],[70,1.36],[90,1.55],[110,1.6],[130,1.45],[145,1.25],[160,1],[180,.75]],VM:[[0,30],[60,44],[100,50],[180,40]],kite:false,foil:true,foilDef:true,foilV:[17,27],foilK:.42,ng:[11,17],acc:1,drg:.55,rud:.55,heel:.18,heelMax:14,cap:28,capKind:'capsize',lee:.5,len:32,beam:23,mast:33,up:46,dn:145,opt:[14,.6],tackDrag:true,vmgDn:true,upAuto:true},
- f50:{name:'SailGP F50',P:[[0,0],[28,0],[36,.5],[42,.78],[48,.94],[55,1.12],[70,1.6],[90,1.9],[110,2],[130,1.85],[145,1.45],[160,1.05],[180,.7]],VM:[[0,26],[42,31],[50,35],[60,43],[90,58],[120,68],[140,62],[160,46],[180,30]],kite:false,foil:true,foilDef:true,foilV:[11,16],foilK:1,foilDr:.08,ng:[6,11],acc:1.5,drg:.75,rud:1.05,heel:.1,heelMax:11,cap:26,capKind:'capsize',lee:.5,len:15,beam:8.8,mast:24,up:48,dn:138,opt:[8,.6],vmgDn:true,upAuto:true},
+ f50:{name:'SailGP F50',P:[[0,0],[28,0],[36,.5],[42,.78],[48,.94],[55,1.12],[70,1.6],[90,1.9],[110,2],[130,1.85],[145,1.45],[160,1.05],[180,.7]],VM:[[0,26],[42,31],[50,35],[60,43],[90,58],[120,68],[140,62],[160,46],[180,30]],kite:false,foil:true,foilDef:true,foilV:[11,16],foilK:1,foilDr:.08,ng:[6,11],acc:1.5,drg:.75,rud:1.5,heel:.1,heelMax:11,cap:26,capKind:'capsize',lee:.5,len:15,beam:8.8,mast:24,up:48,dn:138,opt:[8,.6],vmgDn:true,upAuto:true},
  imoca:{name:'IMOCA 60',P:[[0,0],[28,0],[36,.55],[42,.78],[50,.92],[60,1.05],[75,1.15],[90,1.22],[110,1.25],[130,1.02],[150,.8],[180,.58]],SP:[[0,.4],[85,.6],[95,.92],[110,1.05],[130,1.2],[150,1.3],[170,1.18],[180,1.05]],VM:[[0,12.5],[45,13.5],[60,19],[75,27],[90,33],[110,36],[130,33],[150,28],[180,19]],kite:true,foil:true,foilDef:true,foilV:[13,19],foilK:.35,foilDr:.12,foilAws:12,ng:[14,21],acc:1.05,drg:.6,rud:.8,heel:.36,heelMax:22,cap:40,capKind:'broach',lee:.6,len:18.28,beam:5.7,mast:27.24,up:44,dn:142,opt:[16,.56],vmgDn:true,upAuto:true},
  waszp:{name:'Waszp',P:[[0,0],[30,0],[38,.34],[45,.55],[60,.64],[90,.78],[110,.82],[135,.72],[150,.6],[180,.45]],VM:[[0,20],[60,25],[110,28],[150,26],[180,20]],kite:false,foil:true,foilFix:true,foilV:[6,10],foilK:1.15,ng:[13,20],acc:3.2,drg:2.4,rud:2.2,heel:.8,heelMax:16,cap:36,capKind:'capsize',lee:1.2,len:3.35,beam:2.25,mast:5.1,up:44,dn:140,opt:[16,.55],crewMom:12,noJib:true,vmgDn:true,upAuto:true},
  opti:{name:'Optimist',P:[[0,0],[32,0],[40,.26],[45,.36],[60,.44],[90,.5],[110,.5],[135,.46],[150,.44],[180,.42]],VM:[[0,4.6],[60,5.4],[110,7],[150,6.8],[180,6]],kite:false,ng:[20,30],acc:2,drg:1.6,rud:1.8,heel:.9,heelMax:18,cap:40,capKind:'capsize',lee:1.3,len:2.36,beam:1.12,mast:2.1,up:45,dn:165,opt:[22,.55],crewMom:5,noJib:true},
@@ -1854,7 +1858,7 @@ function genCourse(n){
   else if(type==='Arena'){const A=L*.5;marks=[P(A,j(),'1'),P(A*.5,-A*.9,'2'),P(-A*.35,j(),'3'),P(A*.5,A*.9,'4')];lap=[0,1,2,3]}
   else{marks=[P(L,j(),'1'),P(L*.85,-L*(.36+RNG()*.08),'2'),P(L*.14,-L*(.36+RNG()*.08),'3'),P(-30*g,-L*.08,'4')];lap=[0,1,2,3]}
   const half=lineHalf(O.boat,n),seq=long?lap:[...lap,...lap];
-  const steps=Engine.race.roundingSteps(marks,seq,lap.length,{x:0,y:0},Math.max(9,TYPES[O.boat].len*.55,TYPES[O.boat].beam*.9));   // two laps, every mark to port
+  const steps=Engine.race.roundingSteps(marks,seq,lap.length,{x:0,y:0},Math.max(9,TYPES[O.boat].len*.55,TYPES[O.boat].beam*.9,turnR(O.boat)*.55));   // two laps, every mark to port
   const mid={x:marks.reduce((s,m)=>s+m.x,0)/marks.length,y:marks.reduce((s,m)=>s+m.y,0)/marks.length};
   const sl=wf+lo*D,LD={x:Math.cos(sl),y:Math.sin(sl)};
   return{type,marks,steps,U:Uv,Rv,half,pin:{x:-half*LD.x,y:-half*LD.y,small:false},cb:{x:half*LD.x,y:half*LD.y,small:false},mid,L:LL,wd,g,long,laps:long?1:2};
@@ -1879,10 +1883,10 @@ function setupRace0(keep){
   if(GM.start){GM.start();return}
   if(!course){S=mkBoat(createBoat(0,0,Wd.mwf-60*D,3,O.boat),'You','#ffffff',false,1,0);boats=[S];R.state='free';cam={x:S.x,y:S.y};return}
   const {U:Uv,Rv,half}=course;
-  const slots=[...Array(n+1)].map((_,i)=>-half+7+(2*half-14)*(n?i/n:.5)).sort(()=>RNG()-.5);
-  for(let i=0;i<=n;i++){const sl=slots[i],lu=(-38-RNG()*14)*Math.max(courseScale(O.boat),TYPES[O.boat].len/11),s=sl+30;
+  const SD=startDepth(O.boat),slots=[...Array(n+1)].map((_,i)=>(-half+Math.max(7,TYPES[O.boat].len*.75))*(1-2*(n?i/n:.5))).sort(()=>RNG()-.5);
+  for(let i=0;i<=n;i++){const sl=slots[i],ln=lanePt({slot:sl,type:O.boat},SD*(1+(i?RNG()*.12:.22)));
     const sk=i?clamp(C.skill+(RNG()*2-1)*C.spread,0,1):1;
-    const b=mkBoat(createBoat(lu*Uv.x+s*Rv.x-(i?0:(TYPES[O.boat].len>20?40:0))*Uv.x,lu*Uv.y+s*Rv.y-(i?0:(TYPES[O.boat].len>20?40:0))*Uv.y,Wd.mwf-(i?50:TYPES[O.boat].up+8)*D,2,i?aiType():O.boat),i?FLEET[i-1][0]:'You',i?FLEET[i-1][1]:'#ffffff',!!i,sk,i);b.slot=sl;b.sheet=1;boats.push(b)}
+    const b=mkBoat(createBoat(ln.x,ln.y,Wd.mwf-(TYPES[O.boat].up+8)*D,1.6,i?aiType():O.boat),i?FLEET[i-1][0]:'You',i?FLEET[i-1][1]:'#ffffff',!!i,sk,i);b.slot=sl;b.sheet=1;boats.push(b)}
   S=boats[0];const cd=GM.countdown;R.state='pre';R.t0=Wd.t+cd;if(!keep)R.raceNo++;cam={x:S.x,y:S.y};
   toast((mode==='solo'?'Solo: ':mode==='daily'?'Daily challenge: ':'Race '+R.raceNo+': ')+course.type+(course.long?', one long lap. Start in ':', 2 laps. Start in ')+cd+' s, marks to port');
 }
@@ -1964,7 +1968,7 @@ function raceBoat(b,px,py){
   if(b.fin!==null)return;
   const st=course.steps[b.seqI];
   if(st){const M=course.marks[st.m];
-    if(Engine.race.gatePassed(M,st.r,{x:px,y:py},b,Math.max(70,TYPES[b.type].len*4.5))){b.seqI++;b.sub=0;b.tk=0;b.gk=0;b.kiteAt=Wd.t+4+(1-b.skill)*10;
+    if(Engine.race.gatePassed(M,st.r,{x:px,y:py},b,Math.max(70,TYPES[b.type].len*4.5,turnR(b.type)*3))){b.seqI++;b.sub=0;b.tk=0;b.gk=0;b.kiteAt=Wd.t+4+(1-b.skill)*10;
       if(b===S){const nx=course.steps[b.seqI];SND.chime();toast(ghostSplit()+'Rounded '+M.n+'. '+(nx?'Next: mark '+course.marks[nx.m].n+(nx.lap>st.lap?' (lap 2)':''):'Beat to the finish line'))}}}
   else if(up){if(b.pen>0){if(b===S&&Wd.t>b.finWarn){b.finWarn=Wd.t+6;toast('Finish not counted: take your penalty turns first')}}
     else{b.fin=Wd.t-R.t0+(b.slowT>0?b.slowT*.45:0);b.slowT=0;b.spinOn=false;if(b===S){SND.fanfare();R.pFin=Wd.t;toast('Finished '+ord(boats.filter(o=>o.fin!==null).length)+' in '+fmt(b.fin))}}}
@@ -2003,7 +2007,7 @@ function ai(b,rd){
       // pre-start: aim for own slot. After the gun: if outside the line ends, get back below the line between them, then cross
       const ts=pre?b.slot:clamp(sl,-hw+10,hw-10),u2=!inside?(lu>-3?-25:-10):(pre?6:12);
       tgtH=nav(b,{x:Uv.x*u2+Rv.x*ts,y:Uv.y*u2+Rv.y*ts},wfP,upA,sk);   // aim for own slot on the line
-      if(R.state==='pre'){const T=R.t0-Wd.t,eta=-lu/(5*KT*Math.cos(upA));if(T>eta+2+(1-sk)*6||lu>-4)sheetT=1}}
+      if(pre||(b.go&&-lu<startDepth(b.type)*1.5&&inside)){const p=startAI(b,wfP,sk);tgtH=p.h;if(p.sheet!==null)sheetT=Math.max(sheetT,p.sheet)}}
   }else{
     const wp=waypoint(b),rel=wrap(wfP-brg(b,wp));tgtH=nav(b,wp,wfP,upA,sk);
     wantKite=TT.kite&&Math.abs(rel)>105*D&&dist(b,wp)>(35+(1-sk)*25)&&Wd.t>b.kiteAt&&b.tws<15+sk*10&&env.rain<.6;
@@ -2042,16 +2046,16 @@ function ai(b,rd){
  *                 Engine.ai.threat / staticThreat / bestHeading with the SailingRules RuleSet
  */
 function waypoint(b){const st=course.steps[b.seqI];if(!st)return{x:course.U.x*12,y:course.U.y*12};
-  const M=course.marks[st.m],RR=Math.max(10,TYPES[b.type].len*1.3);   // rounding circle scales with the boat (big turning circles)
-  if(b.sub===0&&(dist(b,st.A)<Math.max(10,TYPES[b.type].len*1.2)||dist(b,M)<RR*1.2))b.sub=1;
+  const M=course.marks[st.m],RR=Math.max(10,TYPES[b.type].len*1.3,typeof turnR==='function'?turnR(b.type):0);   // rounding circle scales with the boat (big turning circles)
+  if(b.sub===0&&(dist(b,st.A)<Math.max(10,TYPES[b.type].len*1.2,RR*.7)||dist(b,M)<RR*1.2))b.sub=1;
   if(b.sub===1){if(dist(b,M)>RR*4){b.sub=0;return st.A}
     const th=Math.atan2(b.y-M.y,b.x-M.x)-70*D;return{x:M.x+Math.cos(th)*RR,y:M.y+Math.sin(th)*RR}}   // orbit anticlockwise = leave to port
   return st.A}
 /* ---- games/windward/tick.js ---- */
 /* windward/tick: Windward-only part */
 function tick(rd){rwSnap();
-  const GM=GameModes.get(mode),dt=rd*C.timeScale,cen=course&&!course.long?course.mid:course?S:MP.on?{x:0,y:0}:S;
-  weather(Wd,dt,cen.x,cen.y);
+  const GM=GameModes.get(mode),dt=rd*C.timeScale,cen=course&&!course.long&&course.L<330?course.mid:course?S:MP.on?{x:0,y:0}:S;
+  shiftTick();weather(Wd,dt,cen.x,cen.y);
   if(Engine.race.startGun(R,Wd.t)){SND.horn(1.4,220);toast('GO!');for(const b of boats)if(b.x*course.U.x+b.y*course.U.y>0){b.ocs=true;if(b===S)toast('Over early! Dip back below the start line')}}
   if((O.auto||S.attract)&&!K.up&&!K.down)S.sheet=clamp(S.sheet+clamp(clamp((S.opt-5)/83,0,1)-S.sheet,-.45*rd,.45*rd),0,1);
   else S.sheet=clamp(S.sheet+((K.down?1:0)-(K.up?1:0))*.45*rd,0,1);
@@ -2346,7 +2350,7 @@ function hud(){lessonHud();
   $('heelBar').style.width=clamp(S.heel/45*100,0,100)+'%';
   const tr=$('trim');tr.textContent=S.trim+(S.spin>.5&&at<92?' · kite collapsing':'');tr.className=S.trim==='Good trim'&&!(S.spin>.5&&at<92)?'':S.trim==='In irons'?'bad':'warn';
   const kb=$('kiteBtn'),tk=$('tKite'),TTy=TYPES[S.type];kb.style.display=tk.style.display=TTy.kite||(TTy.foil&&!TTy.foilFix)?'':'none';
-  const hintT=(TYPES[S.type].foil&&TYPES[S.type].kite?'←→ steer · ↑↓ sheet · E spinnaker · F foils · V view · scroll to zoom · marks to port':TYPES[S.type].foil&&!TYPES[S.type].foilFix?'←→ steer · ↑↓ sheet · E foils down/up · V view · drag to look around · marks to port':TYPES[S.type].kite?'←→ steer · ↑↓ sheet · E spinnaker · V view · drag to look around · marks to port':'←→ steer · ↑↓ sheet · V view · drag to look around · marks to port');const hintX=hintT+(O.rewind?' · hold R to rewind':'')+('')+' · M mute';if($('hint').textContent!==hintX)$('hint').textContent=hintX;
+  const hintT=(TYPES[S.type].foil&&TYPES[S.type].kite?'←→ steer · ↑↓ sheet · E spinnaker · F foils · V view · scroll to zoom · marks to port':TYPES[S.type].foil&&!TYPES[S.type].foilFix?'←→ steer · ↑↓ sheet · E foils down/up · V view · drag to look around · marks to port':TYPES[S.type].kite?'←→ steer · ↑↓ sheet · E spinnaker · V view · drag to look around · marks to port':'←→ steer · ↑↓ sheet · V view · drag to look around · marks to port');const hintX=hintT+(O.rewind?' · hold R to look behind · Z to rewind':'')+('')+' · M mute';if($('hint').textContent!==hintX)$('hint').textContent=hintX;
   const both=TTy.kite&&TTy.foil&&!TTy.foilFix,fb=$('foilBtn'),tf=$('tFoil');fb.style.display=tf.style.display=both?'':'none';if(both){const fd=S.foilDown??!!TTy.foilDef,up=(S.foil||0)*clamp((S.u-TTy.foilV[0])/(TTy.foilV[1]-TTy.foilV[0]),0,1);fb.classList.toggle('on',fd);tf.classList.toggle('on',fd);fb.textContent=(fd?(up>.5?'Foiling · ':'')+'foils in (F)':'Foils out (F)').replace(/^f/,'F')}
   if(TTy.foil&&!TTy.kite){const fd=S.foilDown??!!TTy.foilDef;tk.textContent='Foils';kb.classList.toggle('on',fd);tk.classList.toggle('on',fd);kb.textContent=fd?'Raise foils (E)':'Lower foils (E)'}
   else{tk.textContent='Kite';kb.classList.toggle('on',S.spinOn);tk.classList.toggle('on',S.spinOn);kb.textContent=S.spinOn?(S.spin<1?'Hoisting… ':'Spinnaker up · ')+'drop (E)':(S.spin>0?'Dropping…':'Hoist spinnaker (E)')}
@@ -2391,8 +2395,10 @@ const {V3,radialGrid,unitCircle}=Engine.render3d,sRGB=(r,g,b)=>new THREE.Vector3
 // The GPU surface and waveAt() use the same numbers and the same distance fade, so boats ride exactly the water that is drawn.
 const NWV=12,NDW=10;let WVC=null;
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-function waveSet(){const SE=C.sea||0,key=C.windDir+'|'+Math.round(C.tws)+'|'+SE;if(WVC&&WVC.course===course&&WVC.key===key)return WVC;
-  const g=9.81,U=Math.max(3,C.tws),wf=C.windDir*D,R=Math.random,Hs=Math.min(2.4,.15+.0038*U*U)*(1+.45*SE),Lp=(5+1.55*U)*(1+.45*SE),wp=Math.sqrt(g*6.2832/Lp),C0=[],NS=9,r0=.8,r1=3.1;
+// the sea keeps running the way it was when the race began: a wind shift does not swing the waves round
+const seaDir=()=>C.seaDir===undefined||C.seaDir===null?C.windDir:C.seaDir;
+function waveSet(){const SE=C.sea||0,key=seaDir()+'|'+Math.round(C.tws)+'|'+SE;if(WVC&&WVC.course===course&&WVC.key===key)return WVC;
+  const g=9.81,U=Math.max(3,C.tws),wf=seaDir()*D,R=Math.random,Hs=Math.min(2.4,.15+.0038*U*U)*(1+.45*SE),Lp=(5+1.55*U)*(1+.45*SE),wp=Math.sqrt(g*6.2832/Lp),C0=[],NS=9,r0=.8,r1=3.1;
   for(let i=0;i<NS;i++){const r=r0*Math.pow(r1/r0,i/(NS-1)),w=wp*r,dr=Math.pow(r1/r0,.5/(NS-1)),dw=w*(dr-1/dr),sg=w<=wp?.07:.09,
       gam=Math.pow(3.3,Math.exp(-((w-wp)**2)/(2*sg*sg*wp*wp))),Sw=Math.pow(w,-5)*Math.exp(-1.25*Math.pow(wp/w,4))*gam,spread=.2+.65*i/(NS-1);
     C0.push([(i%2?1:-1)*spread*(.35+.65*R()),w,Math.sqrt(2*Sw*dw)])}
@@ -3256,7 +3262,7 @@ function updBoat3(o,rt,dt){
 function hullMask(t3){const U=t3.seaU,cp=t3.cam.position,list=[];for(const [b,o] of t3.boatObj){if(!o.grp.visible||b.sunk||o.y===null)continue;list.push([Math.hypot(b.x-cp.x,b.y-cp.z),b,o])}list.sort((a,c)=>a[0]-c[0]);
   for(let i=0;i<8;i++){const e=list[i];if(!e){U.uHA.value[i].set(0,0,0,0);continue}const b=e[1],o=e[2],ty=b.type==='cat'?1:(b.type==='ac'?3:0),hb=b.type==='cat'?.36:(o.bw||1.7);
     let L2=o.maskL||o.TT.len*.5,ty2=ty,hb2=hb;    // warships: mask to the waterline, not the widest beam
-    U.uHA.value[i].set(b.x,b.y,b.h,1);U.uHB.value[i].set(L2,hb2*.94,o.grp.position.y,ty2);U.uHC.value[i].set(o.r+o.heel.rotation.z,o.p,o.heel.position.x,o.maskD===undefined?Math.min(.12,o.draft||.6):o.maskD)}}
+    U.uHA.value[i].set(b.x,b.y,b.h,1);U.uHB.value[i].set(L2,hb2*.94,o.grp.position.y,ty2);U.uHC.value[i].set(o.r+o.heel.rotation.z,o.p,o.heel.position.x,o.maskD===undefined?(b.type==='opti'||!o.H?Math.min(.05,o.draft||.6):-.5*o.H.sheer(.6)):o.maskD)}}
 function makeBoat3(b){return makeBoat30(b)}
 /* ---- shared/boats3d.js ---- */
 /* windward/boats3d: procedural 3D boats per class: hull lines (Engine.loft), keels and rudders as NACA
@@ -3491,6 +3497,7 @@ function render3D(rt){
       else for(let j=0;j<6;j++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t3.texW[j%5],transparent:true,depthWrite:false,color:0xdfe5e8}));s.position.set(Math.cos(j*1.05)*c.r*.5,8+j*3,Math.sin(j*1.05)*c.r*.5);s.scale.set(c.r*1.8,c.r*.5,1);o.add(s)}
       t3.sc.add(o);t3.cellObj.set(c,o)}
     o.position.set(c.x,0,c.y);o.children.forEach(ch=>{ch.material.opacity=(ch.isSprite?.85:.25)*c.e})}
+  {const sk=t3.skyM||(t3.skyM=t3.sc.children.find(o=>o.material&&o.material.uniforms===t3.skyU));if(sk)sk.position.copy(t3.cam.position)}   // the sky dome travels with the camera, so however far you sail you never leave it
   extra3D(rt,dt);
   t3.r.render(t3.sc,t3.cam);
   overlay3D(rt);drawCompass();{const GM=GameModes.get(mode);if(!(GM.inset&&GM.inset())&&O.polar)drawPolar()}
@@ -3791,11 +3798,13 @@ function ghostPos(){const g=GHO.g,p=GHO.pb;if(!g||!p)return;const d=p.d,q=Engine
 /* windward/rewind: Windward-only part */
 const rewindOK=()=>(O.rewind&&started&&!paused&&!menuOpen())&&R.state!=='done'&&S&&!S.attract;
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;
-  if(e.code==='KeyR'){e.preventDefault();if(!e.repeat){if(rewindOK())RW.held=true;else if(started&&!O.rewind)toast('Rewind is off: turn it on in Settings')}}
+  if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(started&&!menuOpen()&&!e.repeat){if(view==='top')toast('Look behind works in the 3D views');else RIG.back=true}}
+  else if(e.code==='KeyZ'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(!e.repeat){if(rewindOK())RW.held=true;else if(started&&!O.rewind)toast('Rewind is off: turn it on in Settings')}}
   else if(e.code==='KeyM'&&!e.repeat){SND.setOn(!SND.on);syncSnd();toast('Sound '+(SND.on?'on':'off'))}});
+addEventListener('keyup',e=>{if(e.code==='KeyR')RIG.back=false});addEventListener('blur',()=>{RIG.back=false});
 {const b=$('tRw');b.addEventListener('pointerdown',e=>{e.preventDefault();if(rewindOK())RW.held=true});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>RW.held=false)}
 /* ---- shared/rewind.js ---- */
-/* windward/rewind: hold R (or the touch button) to wind back up to about 15 s of boat time */
+/* windward/rewind: hold R in Broadside, Z in Windward (or the touch button) to wind back up to about 15 s of boat time */
 const RW=Engine.rewind.create({every:15,cap:64,rate:14,
   capture:()=>({w:structuredClone(Wd),b:boats.map(b=>structuredClone(b)),r:{state:R.state,t0:R.t0,pFin:R.pFin,c:{...R.contacts}},sh:structuredClone(shots),nw:noteWf,gl:GHO.rec?GHO.rec.d.length:0,gs:GHO.rec?GHO.rec.sp.length:0,sc:SC?{...SC}:null}),
   restore:s=>{Wd=s.w;s.b.forEach((sb,i)=>{if(boats[i])Object.assign(boats[i],sb)});R.state=s.r.state;R.t0=s.r.t0;R.pFin=s.r.pFin;R.contacts=s.r.c;shots=s.sh;noteWf=s.nw;
@@ -3805,7 +3814,7 @@ const RW=Engine.rewind.create({every:15,cap:64,rate:14,
 function rwClear(){RW.clear()}
 function rwSnap(){if(!rewindOK())return;RW.snap()}
 function rwStep(rd){RW.step(rd)}
-addEventListener('keyup',e=>{if(e.code==='KeyR')RW.held=false});addEventListener('blur',()=>{RW.held=false});
+addEventListener('keyup',e=>{if(e.code===(document.documentElement.dataset.game==='broadside'?'KeyR':'KeyZ'))RW.held=false});addEventListener('blur',()=>{RW.held=false});
 /* ---- games/windward/school.js ---- */
 /* windward/school: Windward-only part */
 const ASSIST_N={auto:'auto-trim',opt:'the ideal sail line',vec:'wind vectors'};
@@ -4216,6 +4225,39 @@ body.peek #tcard .tcs,body.peek #tcard .tcpic,body.peek #tcard .tcd,body.peek #t
   const sb0=setBoat;setBoat=function(t,silent){sb0(t,silent);if(SPEC[t])fill()};
   const cm0=closeMenu;closeMenu=function(){unpeek();cm0()};
   window.__boatPeek=peek;fill()})();
+/* ---- games/windward/startplan.js ---- */
+/* windward/startplan: starts and courses sized to how fast each class really goes, not just how long she is.
+ *   paceV(type)      a representative racing speed (m/s) in 14 knots of wind: half close-hauled, half reaching
+ *   courseScale      legs take every class a similar time (about 20 to 25 seconds a beat), never under ten boat lengths
+ *   turnR(type)      how wide she turns at racing speed: sets the rounding circle at the marks
+ *   startRun(b)      seconds she needs to sail to the line from where she is, getting up to speed on the way
+ *   startAI(b,...)   the AI's start: each boat waits on her own lane with sails eased, then sheets in so she arrives at speed as the gun goes */
+const PACE={};
+function paceV(ty){if(PACE[ty])return PACE[ty];const g=vmgs(ty,14);return PACE[ty]=(.5*speedAt(ty,g.ua,14)+.5*speedAt(ty,100,14))*KT}
+const turnR=ty=>{const T=TYPES[ty]||TYPES.yacht;return Math.min(paceV(ty)/(14*T.rud*D)*.62,T.len*6)};
+courseScale=function(ty){if(CSCALE[ty])return CSCALE[ty];const T=TYPES[ty]||TYPES.yacht,a=vmgs(ty,14),y=vmgs('yacht',14),k=.5*(a.up/y.up+a.dn/y.dn);return CSCALE[ty]=Math.max(Math.pow(k,k>1?1.35:.95)*Math.pow(T.len/10,.08),10*T.len/210)};
+// the start line: room for every boat to hold a lane, wider lanes for boats that cover the ground faster
+lineHalf=function(ty,n){const T=TYPES[ty]||TYPES.yacht,per=Math.max(Math.min(6.5,T.len*1.4),T.len*.65,T.beam*1.1)+clamp(paceV(ty)-4.5,0,14)*.75;return Math.max(Math.min(34,T.len*8),T.len*3.4,(n+1)*per)};
+{const o=aiSize;aiSize=function(ty){return o(ty)*(1+clamp((paceV(ty)-6)/22,0,.6))}}
+const startAng=ty=>{const g=vmgAng(ty,C.tws);return clamp(g[0],TYPES[ty].up,62)+3};
+// sail her up her lane from distance d at speed u with everything drawing: seconds to the line
+function startRun(ty,tws,d,u,foil){const T=TYPES[ty],a=startAng(ty),cu=Math.cos(a*D),x=tws*tab(T.P,a),FV=T.foilV||[2,6];let t=0,s=0;const dt=.4;while(s<d&&t<150){let tg=x*(T.foil?1+(T.foilK||.3)*clamp((u-FV[0])/(FV[1]-FV[0]),0,1):1);if(T.VM){const vm=tab(T.VM,a);tg/=Math.pow(1+Math.pow(tg/vm,4),.25)}
+    u+=(tg-u)*(tg>u?C.accel*T.acc:C.drag*T.drg)*dt;s+=u*KT*cu*dt;t+=dt}return t}
+// how far below the line the fleet gathers: enough for a run-up of about 20 seconds of boat time, at least five lengths
+function startDepth(ty){const T=TYPES[ty];let d=T.len*5;while(startRun(ty,C.tws,d,2)<(T.foil?30:20)&&d<900)d+=Math.max(3,d*.06);return d}
+// point on b's own lane, d metres below the line
+function lanePt(b,d){const a=startAng(b.type)*D,U=course.U,V=course.Rv,t=Math.tan(a);return{x:-U.x*d+V.x*(b.slot+d*t),y:-U.y*d+V.y*(b.slot+d*t)}}
+function startAI(b,wfP,sk){const U=course.U,V=course.Rv,ty=b.type,lu=b.x*U.x+b.y*U.y,sl=b.x*V.x+b.y*V.y,d=Math.max(0,-lu),T=R.t0-Wd.t,a=startAng(ty)*D,late=(1-sk)*5+(b.lag===undefined?(b.lag=.4+Math.random()*1.6):b.lag);
+  const h0=wfP-a;let h=h0;   // starboard tack, everyone parallel
+  const off=sl-(b.slot+d*Math.tan(a));   // to the right (+) of her lane: sail a little lower; left of it: a little higher
+  h=h0-clamp(off/Math.max(12,TYPES[ty].len*2.5),-1,1)*14*D;
+  const lo=(TYPES[ty].up+(b.u<TYPES[ty].len*.05+2?12:2))*D;if(wfP-h<lo)h=wfP-lo;   // never so high that a slow boat stops dead
+  const run=startRun(ty,b.tws,d,b.u);
+  if(!b.go){if(T<=run-late*.45-(TYPES[ty].foil?1.2:0))b.go=1;else return{h:wfP-(TYPES[ty].up+(b.u<2?16:6))*D,sheet:b.u>2.2?1:.72}}   // waiting: jogging on her lane with sails eased
+  // on her way: too early and she eases, right up to luffing just short of the line
+  const early=T-startRun(ty,b.tws,d,b.u),stop=b.u*KT*2.2;
+  if(T>0&&d<Math.max(TYPES[ty].len*.6,stop)&&early>1)return{h:wfP-(TYPES[ty].up-14)*D,sheet:1};
+  return{h:h+(early>1&&TYPES[ty].foil?9*D*clamp(early/3,0,1):0),sheet:early>1.4?1:early>.4?.65:null}}   // a flying boat is hard to slow, so she also points up and luffs
 /* ---- games/windward/online.js ---- */
 /* windward/online: Windward-only part */
    // the fixed simulation step, as in the main loop
@@ -4483,23 +4525,30 @@ if(LS.get('mp_url',null))window.__mpEval=c=>eval(c);
 /* ---- games/windward/offshore.js ---- */
 /* windward/offshore: big ocean seas (C.sea, 0..1; the "Offshore" conditions).
  *   the waves    waveSet() in shared/view3d.js adds a long, heavy swell under the wind sea when C.sea is set
- *   the hulls    offFollow(): buoyancy at five stations along the keel. Water can only push a hull up, never pull her down, so when the
+ *   the hulls    offFollow(): each boat's real weight against buoyancy at five stations along the keel. Water can only push a hull up, never pull her down, so when the
  *                back of a wave drops away faster than gravity can follow, she flies, bow first, and slams into the next one
  *   the spray    sheets off the bow when she lands, and spindrift blown off the crests round about */
-const OFF={g:6,zeta:.3};   // g a little light (more so for the big boats), so there is time to see her hang
+const OFF={g0:6,g1:4,cl:1.6,s:3};
+// heft: 0 for a 100 kg dinghy with her sailor, 1 for a 175-tonne J, from her real weight and crew (on a log scale: IMOCA about .6)
+const HEFT={};
+function heft(ty){if(HEFT[ty]!==undefined)return HEFT[ty];const p=SPEC[ty]||{kg:4500,crew:4};return HEFT[ty]=clamp(Math.log10((p.kg+85*(p.crew||1))/100)/3.24,0,1)}
 function offFollow(o,b,F,T,dt,add,rt,fly){
-  const WV=T3.WV,L=TYPES[b.type].len,fx=Math.sin(b.h),fz=-Math.cos(b.h),up=fly*(o.flyH||1.5);
+  const WV=T3.WV,L=TYPES[b.type].len,fx=Math.sin(b.h),fz=-Math.cos(b.h),m=heft(b.type),up=fly*(o.flyH||1.5)*(o.flyK?.3:1);   // a boat that only skims on her foils (the IMOCA) keeps her stern in a big sea
   if(o.y===null){o.y=F.h+add.h;o.p=F.p;o.r=F.r;o.vy=o.vp=o.vr=0}
-  F.p+=fly*(o.flyP||0);const w=6.2832/T[0],wp=6.2832/T[1],wr=6.2832/T[2],G=OFF.g*(L<12?1+.55*clamp((12-L)/7,0,1):1-.22*clamp((L-12)/22,0,1)),d=G/(w*w),n=SAMP.length;let sm=0,sa=0,saa=0,wet=0,bow=0,gap=1e9;
-  for(let i=0;i<n;i++){const a=SAMP[i]*L,h=waveAt(WV,b.x+fx*a,b.y+fz*a,rt)+up,z=o.y-add.h+Math.tan(o.p-add.p)*a,s=clamp(h-z+d,0,d*3.2);sm+=s;sa+=s*a;saa+=a*a;if(s>0){wet++;if(i>=n-2)bow++}gap=Math.min(gap,z-h-d)}
+  F.p+=fly*(o.flyP||0)*(o.flyK?.6:1);
+  // Weight against buoyancy. She sails four times faster than the clock, so she meets the waves that much quicker; gravity has to keep up or
+  // everything floats off like balsa. The heavier the boat, the harder she sits down and the shorter her hops. Water can push a hull up but never pull her down.
+  const G=OFF.g0+OFF.g1*m,D0=Math.max(.3,L*.034),w=Math.sqrt(G/D0),wp=6.2832/T[1],n=SAMP.length,zeta=.3+.35*m;let sm=0,sa=0,saa=0,wet=0,bow=0,gap=1e9;
+  for(let i=0;i<n;i++){const a=SAMP[i]*L,h=waveAt(WV,b.x+fx*a,b.y+fz*a,rt)+up,z=o.y-add.h+Math.tan(o.p-add.p)*a,s=clamp(h-z,-D0,D0*OFF.s);sm+=1+s/D0;sa+=s*a;saa+=a*a;if(s>-D0){wet++;if(i>=n-2)bow++}gap=Math.min(gap,z-h-D0)}
   wet/=n;const vs=o.offH===undefined||dt<=0?0:clamp((F.h+up-o.offH)/dt,-12,12),ps=o.offP===undefined||dt<=0?0:clamp((F.p-o.offP)/dt,-1,1);o.offH=F.h+up;o.offP=F.p;
   const rel=vs-o.vy;   // closing speed of water and hull
-  o.vy+=(w*w*sm/n-G)*dt+2*OFF.zeta*w*wet*rel*dt;o.vy=clamp(o.vy,-16,L<8?6.5:8.5);o.y+=o.vy*dt;
-  o.vp+=wp*wp*(sa/saa+(wet?0:-.01))*dt+2*OFF.zeta*wp*wet*(ps*.6-o.vp)*dt-(1-wet)*.1*dt;o.vp=clamp(o.vp,-1.4,1.4);{const lim=.42;o.p+=o.vp*dt;if(Math.abs(o.p)>lim*.6&&o.p*o.vp>0)o.vp*=1-Math.min(1,dt*9);o.p=clamp(o.p,-lim,lim)}
+  const N=Math.max(1,Math.ceil(dt*60)),q=dt/N;for(let k=0;k<N;k++){o.vy+=(G*(sm/n-1)+2*zeta*w*wet*(vs-o.vy))*q;if(o.vy>0&&wet<1)o.vy*=1-Math.min(.9,(1-wet)*(1+OFF.cl*m)*q)}   // as she lifts out, the water still clinging to a heavy hull holds her back
+  o.vy=clamp(o.vy,-16,8.5-5*m);o.y+=o.vy*dt;
+  o.vp+=wp*wp*(sa/saa*(1+1.2*m)+(wet?0:-.01))*dt+2*zeta*wp*(1+m)*wet*(ps*.8-o.vp)*dt-(1-wet)*(.1+.25*m)*dt;o.vp=clamp(o.vp,-1.4,1.4);{const lim=.42-.12*m;o.p+=o.vp*dt;if(Math.abs(o.p)>lim*.6&&o.p*o.vp>0)o.vp*=1-Math.min(1,dt*9);o.p=clamp(o.p,-lim,lim)}
   o.vr=Engine.hydro.spring(o.r,o.vr,F.r*wet,T[2],dt);o.r+=o.vr*dt;
   if(wet===0){o.air=(o.air||0)+dt;o.airH=Math.max(o.airH||0,gap)}
   else if(wet<.5&&!bow)o.half=(o.half||0)+dt;
-  if(bow&&(o.air>.1||o.half>.16)){offSlam(b,o,Math.max(rel,1.5),o.air||0,o.airH||0);o.air=o.half=o.airH=0}else if(wet>.8){o.air=o.half=o.airH=0}
+  if(bow&&(o.air>.1||o.half>.16)){offSlam(b,o,Math.max(rel,1.5)*(.75+.7*m),o.air||0,o.airH||0);o.air=o.half=o.airH=0}else if(wet>.8){o.air=o.half=o.airH=0}
   b.air=wet===0?1:0;b.wet=wet}
 // she lands: water thrown out to both sides of the bow, a thump, and a little way lost
 function offSlam(b,o,v,air,hgt){o.slams=(o.slams||0)+1;if(b.sunk||dist(b,S)>240)return;const TT=TYPES[b.type],k=clamp(v/7,.25,1.2),sz=Math.sqrt(TT.len/10),fx=Math.sin(b.h),fy=-Math.cos(b.h),rx=Math.cos(b.h),ry=Math.sin(b.h),ts=C.timeScale*.8,n=Math.round((b===S?46:16)*k*Math.min(1.6,sz));
@@ -4510,6 +4559,25 @@ function offTick(rd){if(!C.sea||!T3||view==='top'||!S||paused)return;const WV=T3
   while(OFF.sp>1){OFF.sp--;if(spray.length>520)continue;const a=Math.random()*6.283,r=12+Math.random()*110,x=S.x+Math.cos(a)*r,y=S.y+Math.sin(a)*r;if(waveAt(WV,x,y,rt,1)<WV.Hs*.42)continue;
     for(let i=0;i<3;i++){const v=C.tws*KT*(.7+.7*Math.random());sprayAdd(x+Math.random()*3,y+Math.random()*3,.3,dx*v,dy*v,1.2+Math.random()*2.6,.8+Math.random()*.7,0)}}}
 {const o=frameHook;frameHook=function(rd){o(rd);offTick(rd)}}
+/* ---- games/windward/bigshift.js ---- */
+/* windward/bigshift: one real wind shift a lap, so the second lap is never a copy of the first.
+ *   Each race draws its own plan from the race seed (the same for everyone in a daily or online race): when in the lap the wind goes round,
+ *   which way, and how far (14 to 28 degrees). It swings over about ten seconds and stays there, on top of the usual small oscillations.
+ *   The marks do not move, so a square beat turns into one long tack and a short one. */
+const BSH={plan:[],now:0,said:0};
+function legTime(p,q,ty,wf,g){const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy),a=Math.abs(wrap(Math.atan2(dx,-dy)-wf))/D;
+  if(a<=g.ua)return d*Math.cos(a*D)/(g.up*KT);if(a>=g.da)return d*-Math.cos(a*D)/(g.dn*KT);return d/(speedAt(ty,a,C.tws)*KT)}
+function shiftPlan(){BSH.plan=[];BSH.now=0;BSH.said=0;C.seaDir=null;if(!course||mode==='school')return;C.seaDir=course.wd;
+  const r=Engine.rng.create((R.seed^0x51f7a3)>>>0),ty=O.boat,g=vmgs(ty,C.tws),wf=course.wd*D,laps=course.laps||1,per=course.steps.length/laps;let t=0,p={x:0,y:0},sum=0,sg=r()<.5?-1:1;
+  for(let k=0;k<laps;k++){let len=0;const t0=t;for(let i=0;i<per;i++){const M=course.marks[course.steps[k*per+i].m];len+=legTime(p,M,ty,wf,g);p=M}len*=1.2;t+=len;
+    let amt=(14+14*r())*sg;if(Math.abs(sum+amt)>30)amt=-amt;sum+=amt;sg=r()<.65?-sg:sg;
+    BSH.plan.push({t:t0+len*(k?.12+.5*r():.3+.45*r()),amt,ramp:36+r()*20})}}   // never in the first moments after the start; early enough on later laps to matter
+function shiftNow(){const T=Wd.t-R.t0;let v=0;for(const s of BSH.plan){const k=clamp((T-s.t)/s.ramp,0,1);v+=s.amt*k*k*(3-2*k)}return v}
+{const o=setupRace;setupRace=function(){const r=o.apply(this,arguments);shiftPlan();return r}}
+{const o=attract;attract=function(){BSH.plan=[];C.seaDir=null;return o.apply(this,arguments)}}
+function shiftTick(){if(course&&BSH.plan.length&&(R.state==='racing'||R.state==='pre'||R.state==='done')){C.windDir=course.wd+shiftNow();
+    const T=Wd.t-R.t0;for(let i=0;i<BSH.plan.length;i++){const s=BSH.plan[i];if(T<s.t-1)BSH.said&=~(1<<i);else if(T>=s.t+s.ramp*.25&&T<s.t+s.ramp&&!(BSH.said&1<<i)){BSH.said|=1<<i;if(S&&S.fin===null){SND.chime&&SND.chime();toast('Big shift: the wind is going '+Math.round(Math.abs(s.amt))+'° '+(s.amt>0?'right (veering)':'left (backing)'))}}
+      if(T>=s.t&&T<=s.t+s.ramp)noteWf=Wd.mwf}}}   // the small lifted / headed notes keep quiet while it swings
 /* ---- games/windward/startstate.js ---- */
 /* windward/startstate: every start (race, restart, free sail, daily, online) begins the same way, whatever was left on last time:
  *   auto-trim off (turn it on in Settings while you sail; it goes off again at the next start), foils out and set, spinnaker stowed. */
