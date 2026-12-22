@@ -2398,7 +2398,13 @@ function waveAt(WV,x,z,t,it){const a=WV.a,b=WV.b,n=WV.n,fa=WV.fa;let x0=x,z0=z;c
   if(typeof coastRefl==='function')h+=coastRefl(WV,x0,z0,t);
   const rg=Wd&&Wd.rogue;if(rg){const p=(x-rg.cx)*rg.dx+(z-rg.cy)*rg.dy-rg.s,w=rg.L*.55;if(Math.abs(p)<w*3)h+=rg.A*Math.exp(-((p/w)**2))*Math.cos(6.2832*p/rg.L)}return h}
 const NOISE=`float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+#ifdef NZT
+// the same lattice noise read from a 256 x 256 texture: one filtered fetch instead of four hashes (set up by windward/perf)
+uniform sampler2D uNz;
+float noise(vec2 p){vec2 i=floor(p),f=p-i,u=f*f*(3.-2.*f);return texture2D(uNz,(mod(i,256.)+u+.5)/256.).r;}
+#else
 float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
+#endif
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}`;
 // Procedural cloud deck: projected onto a plane overhead, drifting with the wind. Used by the sky, its reflection in the sea and the hull reflections.
 const CLOUDS=`float cloudAt(vec3 d,float cov,vec2 w,float t){if(d.y<.01)return 0.;vec2 q=d.xz/(d.y+.1)*1.5+w*t*.0035;
@@ -2497,7 +2503,7 @@ void main(){
   gl_FragColor=vec4(0.);return;   // the full-resolution depth of the sea, so ships drawn sharp on top still sink into it
   #endif
   vec2 p=vP0,wd=uWd2,pa=vec2(-wd.y,wd.x);float pf=0.;
-  for(int i=0;i<12;i++){vec4 q=uPuff[i];vec2 d=p-q.xy;float r=max(q.z,1.);pf+=q.w*exp(-dot(d,d)/(r*r));}
+  for(int i=0;i<12;i++){vec4 q=uPuff[i];if(q.w==0.)continue;vec2 d=p-q.xy;float r=max(q.z,1.);pf+=q.w*exp(-dot(d,d)/(r*r));}
   pf*=.8+.4*fbm(p*.05+uT*.03);
   float wl=uTws*(1.+pf);
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist;
@@ -2506,7 +2512,11 @@ void main(){
   if(hzm<.985){
   vec2 fw=fwidth(p);float px=max(max(fw.x,fw.y),1e-4);
   // the swell and wind waves, shaded per pixel (Gerstner normal and surface compression)
+  #ifdef NOLAND
+  const vec4 ca=vec4(1.,0.,0.,0.),cb=vec4(.5);const float cg=1.;
+  #else
   vec4 ca,cb;coastAt(p,ca,cb);float cg=ca.r*(1.+.55*ca.b)*(1.+.4*ca.g);
+  #endif
   vec2 gs=vRg;float ny=1.,J=1.,hh=0.;
   for(int i=0;i<12;i++){vec4 a=uWa[i],b=uWb[i];float aa=(1.-smoothstep(.12,.3,px/b.w))*cg,f=a.z*dot(a.xy,p)-b.x*uT+b.y,c=cos(f),s=sin(f);
     gs+=a.xy*(a.z*a.w*c*aa);float qk=b.z*a.z*aa*s;ny-=qk;J-=qk;hh+=a.w*s*aa;}
@@ -2527,7 +2537,12 @@ void main(){
   {vec2 q=p*.85+uT*vec2(.11,-.07);float n0=noise(q),nx=noise(q+vec2(.08,0.)),nz=noise(q+vec2(0.,.08));gs+=vec2(nx-n0,nz-n0)/.08*.03*rough*nd;}
   #endif
   // boat wakes: shaded as extra slope from the Kelvin pattern (finite differences)
-  float wsh=0.,wfo=0.,wsl=wakeTrail(p,wsh,wfo);gs*=1.-.6*wsl;   // the wake lane lies smooth and glassy long after she has passed
+  #ifdef NOLAND
+  float wsh=0.,wfo=0.,wsl=0.;
+  #else
+  float wsh=0.,wfo=0.,wsl=wakeTrail(p,wsh,wfo);
+  #endif
+  gs*=1.-.6*wsl;   // the wake lane lies smooth and glassy long after she has passed
   gPx=px;float wf=0.,wf1,wf2,kh=kelvin(p,wf);if(wf>0.||kh!=0.){float e=.3,k1=kelvin(p+vec2(e,0.),wf1),k2=kelvin(p+vec2(0.,e),wf2);gs+=vec2(k1-kh,k2-kh)/e;}
   vec3 N=normalize(vec3(-gs.x,max(ny,.25),-gs.y));
   float fres=.02+.98*pow(1.-max(dot(N,V),0.),5.);
@@ -2566,8 +2581,8 @@ void main(){
   if(uSea>0.){float br=smoothstep(.27,.6,hh/max(uAmp,.05)+.3*(fbm(p*.055+wd*uT*.07)-.5)),pw=smoothstep(.34,.58,fbm(p*.021-wd*uT*.04+3.7));fo=max(fo*(1.+.5*uSea),uSea*br*pw*(.12+.88*tex)*.92);}
   #ifndef LOWQ
   // trailing foam: the crest that just broke is now a little downwind, so sample the surface compression there and let it fade, thinner and lacier
-  float J2=1.;{vec2 q=p+wd*(1.2+1.4*fbm(p*.3));for(int i=0;i<6;i++){vec4 a=uWa[i],b=uWb[i];J2-=b.z*a.z*sin(a.z*dot(a.xy,q)-b.x*uT+b.y);}}
-  fo=max(fo,wc*smoothstep(1.-uQt*(.36-.14*wc),1.-uQt*(.66-.14*wc),J2)*(.35+.65*ptc)*.55*smoothstep(.35,.7,tex));
+  if(px<.6){float J2=1.;{vec2 q=p+wd*(1.2+1.4*fbm(p*.3));for(int i=0;i<6;i++){vec4 a=uWa[i],b=uWb[i];J2-=b.z*a.z*sin(a.z*dot(a.xy,q)-b.x*uT+b.y);}}
+  fo=max(fo,wc*smoothstep(1.-uQt*(.36-.14*wc),1.-uQt*(.66-.14*wc),J2)*(.35+.65*ptc)*.55*smoothstep(.35,.7,tex)*(1.-smoothstep(.35,.6,px)));}
   #endif
   // churned water from the hulls
   fo=max(fo,clamp(wf*.6,0.,1.)*smoothstep(.3,.75,tex*.7+fbm(p*2.3+uT*.6)*.5));fo=max(fo,wfo);
@@ -2579,6 +2594,7 @@ void main(){
   // DEPTH HOOK (for the depth / reef / shoal system): extDepth(p) returns water depth in metres at world point p, or a negative
   // number when unknown. Replace its body (e.g. sample a depth texture uniform) and the sea tints itself: shoals turn turquoise over
   // sand, very shallow water shows the sand, deep water darkens. Default: unknown everywhere, so nothing changes.
+  #ifndef NOLAND   // open water only (Windward): no reefs, wrecks or islands to look for
   {float dd=extDepth(p);if(dd>=0.){float shw=1.-smoothstep(1.,18.,dd);vec3 sc0=mix(vec3(.05,.56,.6),vec3(.58,.86,.76),1.-smoothstep(.4,5.,dd))*(.3+.7*uLight)*uShT;col=mix(col,sc0,shw*.68*(1.-fres*.6));col*=mix(1.,.82,smoothstep(40.,140.,dd));col=mix(col,fc,(1.-smoothstep(.3,1.7,dd))*.42*(.55+.45*sin(uT*1.4+p.x*.21+p.y*.17)));float rk=reefK(p);if(rk>0.){float w1=worley(p*.32),w2=worley(p*1.1+7.3),hh=hash(floor(p*.32));vec3 cc=hh<.25?vec3(.9,.42,.5):hh<.5?vec3(.96,.66,.3):hh<.75?vec3(.6,.48,.85):vec3(.75,.85,.45);float blob=smoothstep(.5,.18,w1)*(.65+.35*smoothstep(.55,.25,w2));col=mix(col,cc*(.35+.75*uLight),rk*blob*(1.-smoothstep(.4,8.,dd))*.95*(1.-fres*.4));}}}
   {for(int i=0;i<6;i++){if(float(i)>=uWrN)break;vec4 Wk=uWr[i];vec2 q=p-Wk.xy;float L=Wk.w*.5;if(dot(q,q)>L*L*1.6)continue;vec2 f=vec2(sin(Wk.z),-cos(Wk.z)),r=vec2(cos(Wk.z),sin(Wk.z));float u=dot(q,f),v=dot(q,r),hw=L*.27*sqrt(max(0.,1.-u*u/(L*L)));float wd=uWrD[i];float ins=1.-smoothstep(hw-.4,hw+.4,abs(v));if(ins<=0.)continue;float vis=(1.-smoothstep(2.,12.,wd))*(1.-fres*.6);float pl=smoothstep(.08,0.,abs(fract(v*.9)-.5)-.38),rib=smoothstep(.12,0.,abs(fract(u*.55)-.5)-.4),hole=step(.62,noise(vec2(u,v)*.35+Wk.xy*.01));vec3 wc=mix(vec3(.38,.33,.24),vec3(.2,.16,.11),pl*.6+rib*.5);wc=mix(wc,vec3(.32,.42,.3),hole*.6);wc=mix(wc,vec3(.55,.5,.38),smoothstep(hw-1.1,hw-.3,abs(v)));col=mix(col,wc*(.3+.7*uLight)*mix(vec3(1.),vec3(.55,.85,.9),.5),ins*vis*.78);}}
    float shl=0.,srf=0.;{float dS=1e5;for(int i=0;i<12;i++){vec4 q=uIsl[i];if(q.w<.5)continue;vec2 dv=p-q.xy;float dl=length(dv);if(dl>q.z*1.25+260.)continue;float cd=q.w-1.,c1=mod(cd,64.),c2=mod(floor(cd/64.),64.),c3=mod(floor(cd/4096.),64.),c4=floor(cd/262144.),th=atan(dv.y,dv.x);float rr=q.z*(1.+(.08+mod(c4,8.)/7.*.06)*sin(2.*th+c1/64.*6.2832)+(.05+floor(c4/8.)/7.*.05)*sin(3.*th+c2/64.*6.2832)+.03*sin(5.*th+c3/64.*6.2832));dS=min(dS,dl-rr);}
@@ -2591,6 +2607,7 @@ void main(){
     float rb=smoothstep(.62,.8,fbm(p*.04+7.3))*smoothstep(.15,.25,dep)*(1.-smoothstep(.3,.4,dep))*smoothstep(.55,.75,sin(dS*.5+uT*1.6)*.5+.5);
     col=mix(col,vec3(.96,.98,1.)*(.3+.7*uLight),clamp(max(lines*(.45+.55*fz),wash)+rb*.5,0.,.95));}}
   col=mix(col,vec3(.2,.68,.66)*(.8+.3*crest),shl*.6);col=mix(col,vec3(.95,.98,1.)*(.25+.75*uLight),srf*.45*(.45+.55*noise(p*.6+uT*.7)));
+  #endif
   col*=1.-uGust*clamp(pf,0.,1.)*(.75+.5*noise(p*.9+uT*1.3));   // cat's paws: a gust darkens the water as it comes (uGust 0 = off)
   }
   col=mix(col,uSkyHor*.94+uSunC*pow(max(dot(-V,Ls),0.),5.)*.22*uSpec,smoothstep(220.,2600.,dist)*.52);   // aerial perspective: the far sea fades into the horizon haze
@@ -2633,7 +2650,7 @@ function init3D(){
   const seaU={uSea:{value:0},uHzN:{value:0},uHzF:{value:0},uTr:{value:[...Array(48)].map(()=>new THREE.Vector4(0,0,0,-1))},uTrB:{value:[...Array(3)].map(()=>new THREE.Vector4(0,0,0,0))},uCoA:{value:coT},uCoB:{value:coT},uCoR:{value:new THREE.Vector4(0,0,0,0)},uWr:{value:[...Array(6)].map(()=>new THREE.Vector4(0,0,0,0))},uWrD:{value:[0,0,0,0,0,0]},uWrN:{value:0},uSeaT:{value:new THREE.Color(1,1,1)},uShT:{value:new THREE.Color(1,1,1)},uRfA:{value:[...Array(16)].map(()=>new THREE.Vector4(0,0,0,0))},uRfB:{value:[...Array(16)].map(()=>new THREE.Vector4(0,0,0,0))},uRfN:{value:0},uT:{value:0},uWa:{value:[...Array(NWV)].map(()=>new THREE.Vector4(0,0,0,0))},uWb:{value:[...Array(NWV)].map(()=>new THREE.Vector4(0,0,0,0))},uDw:{value:[...Array(NDW)].map(()=>new THREE.Vector4(0,0,0,0))},uFd:{value:new THREE.Vector2(4.2,6.5)},uQt:{value:.5},uWk:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0))},uWk2:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0))},uOff:{value:new THREE.Vector2()},uTws:{value:13},uCloud:{value:0},uFogDen:{value:.001},uAmp:{value:.4},
     uFogCol:{value:sRGB(.75,.82,.86)},uSun:{value:SUN},uSkyTop:{value:sRGB(.3,.52,.8)},uSkyHor:{value:sRGB(.72,.83,.9)},uPuff:{value:[...Array(12)].map(()=>new THREE.Vector4(0,0,0,0))},uGust:{value:0},uIsl:{value:[...Array(12)].map(()=>new THREE.Vector4(0,0,0,0))},uWd2:{value:new THREE.Vector2()},uRg:{value:new THREE.Vector4(0,0,0,0)},uRg2:{value:new THREE.Vector3(0,0,60)},uLight:{value:1},uSpec:{value:1},uSunC:{value:new THREE.Color(1,.94,.86)},uHA:{value:[...Array(8)].map(()=>new THREE.Vector4(0,0,0,0))},uHB:{value:[...Array(8)].map(()=>new THREE.Vector4(0,0,0,0))},uHC:{value:[...Array(8)].map(()=>new THREE.Vector4(0,0,0,0))}};
   const wvF=LOG()?{f0:2.6,f1:4}:{f0:4.2,f1:6.5};seaU.uFd.value.set(wvF.f0,wvF.f1);
-  const sea=new THREE.Mesh(LOG()?radialGrid(205,180,.3,1.047):matchMedia('(pointer:coarse)').matches?radialGrid(260,240,.27,1.037):radialGrid(320,300,.25,1.03),new THREE.ShaderMaterial({uniforms:seaU,vertexShader:SEA_VS,fragmentShader:SEA_FS,side:THREE.DoubleSide,defines:LOG()?{LOWQ:1}:{}}));
+  const sea=new THREE.Mesh(LOG()?radialGrid(205,180,.3,1.047):matchMedia('(pointer:coarse)').matches||document.documentElement.dataset.game!=='broadside'?radialGrid(260,240,.27,1.037):radialGrid(320,300,.25,1.03),new THREE.ShaderMaterial({uniforms:seaU,vertexShader:SEA_VS,fragmentShader:SEA_FS,side:THREE.DoubleSide,defines:LOG()?{LOWQ:1}:{}}));
   sea.frustumCulled=false;sc.add(sea);
   // wake foam: flat soft patches lying on the water (not camera-facing sprites)
   const FN=900,fq=new THREE.PlaneGeometry(1,1);fq.rotateX(-Math.PI/2);const fA=new THREE.InstancedBufferAttribute(new Float32Array(FN),1);fq.setAttribute('aA',fA);
@@ -3021,7 +3038,7 @@ function updBoat3(o,rt,dt){
 function hullMask(t3){const U=t3.seaU,cp=t3.cam.position,list=[];for(const [b,o] of t3.boatObj){if(!o.grp.visible||b.sunk||o.y===null)continue;list.push([Math.hypot(b.x-cp.x,b.y-cp.z),b,o])}list.sort((a,c)=>a[0]-c[0]);
   for(let i=0;i<8;i++){const e=list[i];if(!e){U.uHA.value[i].set(0,0,0,0);continue}const b=e[1],o=e[2],ty=b.type==='cat'?1:(b.type==='ac'?3:0),hb=b.type==='cat'?.36:(o.bw||1.7);
     let L2=o.maskL||o.TT.len*.5,ty2=ty,hb2=hb;    // warships: mask to the waterline, not the widest beam
-    U.uHA.value[i].set(b.x,b.y,b.h,1);U.uHB.value[i].set(L2,hb2*.94,o.grp.position.y,ty2);U.uHC.value[i].set(o.r+o.heel.rotation.z,o.p,o.heel.position.x,C.sea?Math.min(.12,o.draft||.6):o.draft||.6)}}
+    U.uHA.value[i].set(b.x,b.y,b.h,1);U.uHB.value[i].set(L2,hb2*.94,o.grp.position.y,ty2);U.uHC.value[i].set(o.r+o.heel.rotation.z,o.p,o.heel.position.x,Math.min(.12,o.draft||.6))}}
 function makeBoat3(b){return makeBoat30(b)}
 /* ---- shared/boats3d.js ---- */
 /* windward/boats3d: procedural 3D boats per class: hull lines (Engine.loft), keels and rudders as NACA
@@ -3214,7 +3231,7 @@ function render3D(rt){
   const den=Math.max(.0008+.0012*cl,envP.vis<1500?1.6/envP.vis:0);t3.sc.fog.density=den;t3.sc.fog.color.setRGB(...horF,THREE.SRGBColorSpace);
   t3.sun.intensity=2.6*(1-cl*.65)*TD.si;t3.hemi.intensity=(.55+cl*.3)*(.25+.75*TD.L);t3.sun.color.setRGB(...TD.sun);t3.SUN.copy(TD.dir);t3.sun.position.copy(TD.dir).multiplyScalar(300).add(V3(S.x,0,S.y));t3.sun.target.position.set(S.x,0,S.y);t3.sun.target.updateMatrixWorld();
   {const TT=TYPES[S.type]||TYPES.yacht,e=Math.max(TT.len,TT.mast)*.75+3,sc2=t3.sun.shadow.camera;if(sc2.right!==e){sc2.left=sc2.bottom=-e;sc2.right=sc2.top=e;sc2.updateProjectionMatrix()}}
-  if(rt-t3.envT>(LOG()?6:3)||rt<t3.envT){t3.envT=rt;t3.envU.uL.value=TD.L;t3.envU.uSunI.value=.4*TD.si*(1-cl*.85);const nrt=t3.pmrem.fromScene(t3.envSc,0,.1,200);t3.sc.environment=nrt.texture;if(t3.envRT)t3.envRT.dispose();t3.envRT=nrt}t3.skyU.uSunI.value*=TD.disc;t3.skyU.uNight.value=TD.n*(1-cl*.8);t3.skyU.uSunC.value.setRGB(...TD.sun);t3.seaU.uSunC.value.setRGB(...TD.sun);
+  if(rt-t3.envT>(SMALL.matches?12:8)||rt<t3.envT){t3.envT=rt;t3.envU.uL.value=TD.L;t3.envU.uSunI.value=.4*TD.si*(1-cl*.85);const nrt=t3.pmrem.fromScene(t3.envSc,0,.1,200);t3.sc.environment=nrt.texture;if(t3.envRT)t3.envRT.dispose();t3.envRT=nrt}t3.skyU.uSunI.value*=TD.disc;t3.skyU.uNight.value=TD.n*(1-cl*.8);t3.skyU.uSunC.value.setRGB(...TD.sun);t3.seaU.uSunC.value.setRGB(...TD.sun);
   if(SUNGLARE){const sv=t3.SUN,vis=clamp(sv.y*12+.6,0,1)*(1-cl*.9)*(1-fogK),low=1-clamp(sv.y/.5,0,1);SUNGLARE.position.copy(t3.cam.position).addScaledVector(sv,2400);const z=2400*(.16+.12*low)*(TD.n>.5?.45:1);SUNGLARE.scale.set(z,z,1);SUNGLARE.material.color.setRGB(TD.sun[0],TD.sun[1]*.97,TD.sun[2]*.92);SUNGLARE.material.opacity=vis*(TD.n>.5?.25:.55)*TD.si;SUNGLARE.visible=vis>.01}t3.seaU.uLight.value=TD.L;t3.seaU.uSpec.value=TD.si*(1-cl*.85)*(window.__specK===undefined?1:window.__specK);
   const U=t3.seaU,WV=t3.WV;U.uSeaT.value.setRGB(...SEA_TINT.sea);U.uShT.value.setRGB(...SEA_TINT.sh);U.uT.value=rt;for(let i=0;i<NWV;i++){U.uWa.value[i].fromArray(WV.a,i*4);U.uWb.value[i].fromArray(WV.b,i*4)}for(let j=0;j<NDW;j++)U.uDw.value[j].fromArray(WV.dw,j*4);U.uQt.value=WV.Qt;
   {const cp=t3.cam.position,Lw=[];for(const [b,o] of t3.boatObj){if(!o.grp.visible||b.sunk)continue;Lw.push([Math.hypot(b.x-cp.x,b.y-cp.z),b,o])}Lw.sort((a,c)=>a[0]-c[0]);
@@ -3223,8 +3240,8 @@ function render3D(rt){
   U.uTws.value=C.tws;U.uSea.value=C.sea||0;U.uCloud.value=cl;U.uFogDen.value=den;U.uAmp.value=WV.amp;U.uFogCol.value.set(...horF);U.uSkyTop.value.set(...topF);U.uSkyHor.value.set(...horF);U.uWd2.value.set(-Math.sin(Wd.mwf),Math.cos(Wd.mwf));
   let i=0;for(const p of Wd.puffs){if(i>8)break;U.uPuff.value[i++].set(p.x,p.y,p.r,p.s*p.e)}for(const c of Wd.cells){if(i>11)break;U.uPuff.value[i++].set(c.x,c.y,c.r*.8,c.type==='fog'?-.12*c.e:c.s*1.2*c.e)}for(;i<12;i++)U.uPuff.value[i].set(0,0,1,0);
   // foam lying on the water
-  const dm=t3.dm,fa=t3.fA.array;let n=0;
-  for(const f of foam){if(n>=900)break;const k=1-f.a/f.l;dm.position.set(f.x,waveAt(t3.WV,f.x,f.y,rt,1)+.03,f.y);const s=f.r*1.7;dm.scale.set(s,1,s);dm.rotation.set(0,f.x*7.3,0);dm.updateMatrix();t3.foamM.setMatrixAt(n,dm.matrix);fa[n]=k*k*.32;n++}
+  const dm=t3.dm,fa=t3.fA.array,fpar=(t3.fpar=(t3.fpar||0)^1);let n=0;   // each foam patch re-reads the sea every other frame
+  for(const f of foam){if(n>=900)break;const k=1-f.a/f.l;if(f.wh===undefined||(n&1)===fpar)f.wh=waveAt(t3.WV,f.x,f.y,rt,1);dm.position.set(f.x,f.wh+.03,f.y);const s=f.r*1.7;dm.scale.set(s,1,s);dm.rotation.set(0,f.x*7.3,0);dm.updateMatrix();t3.foamM.setMatrixAt(n,dm.matrix);fa[n]=k*k*.32;n++}
   t3.foamM.count=n;t3.foamM.instanceMatrix.needsUpdate=true;t3.fA.needsUpdate=true;
   // wind streaks
   t3.streak3.visible=O.streaks;if(O.streaks){const P=t3.stGeo.attributes.position.array,Cl=t3.stGeo.attributes.color.array;let m=0;
@@ -4252,6 +4269,77 @@ function offTick(rd){if(!C.sea||!T3||view==='top'||!S||paused)return;const WV=T3
   while(OFF.sp>1){OFF.sp--;if(spray.length>520)continue;const a=Math.random()*6.283,r=12+Math.random()*110,x=S.x+Math.cos(a)*r,y=S.y+Math.sin(a)*r;if(waveAt(WV,x,y,rt,1)<WV.Hs*.42)continue;
     for(let i=0;i<3;i++){const v=C.tws*KT*(.7+.7*Math.random());sprayAdd(x+Math.random()*3,y+Math.random()*3,.3,dx*v,dy*v,1.2+Math.random()*2.6,.8+Math.random()*.7,0)}}}
 {const o=frameHook;frameHook=function(rd){o(rd);offTick(rd)}}
+/* ---- games/windward/perf.js ---- */
+/* windward/perf: smooth on any computer, tablet or phone, with the boats always sharp.
+ *   Split drawing   boats, marks and everything on the water are drawn at the screen's full sharpness (up to 2x). The sea and sky,
+ *                   which cost most, are drawn at a lower resolution underneath (35-100%), antialiased, and sharpened as they are scaled up.
+ *   Automatic       the sea's resolution holds the frame rate, starting at 75% and remembered per device. If that is not enough the
+ *                   lighter sea shader comes on; only then do the boats step down, never below 1.5x. It recovers when there is room.
+ *   Noise texture   the sea and sky read their noise from a small texture instead of computing it (view3d's NZT), and skip the
+ *                   islands, reefs and wrecks that Windward doesn't have (NOLAND).
+ *   Draw order      boats, then sea, then sky, so nothing is shaded and then painted over.
+ *   60 fps cap      faster screens draw every other frame (the simulation is fixed-step, so nothing moves differently)
+ *   Settings        Graphics: Automatic / Highest / Balanced / Fastest (stored in ww_gfx) */
+const COARSE=matchMedia('(pointer:coarse)').matches;
+const GFX_MODES={auto:{n:'Automatic: sharp boats, the sea adjusts'},high:{n:'Highest: everything sharp',k:1},balanced:{n:'Balanced',k:.7},fast:{n:'Fastest',k:.5,pr:1.5,lowq:1}};
+const ADQ={mode:'auto',pr:2,k:1,ema:1/60,t:0,good:0,low:false,init:false,raisedT:-1e9,ban:0,rt:null,blit:null,dsc:null,dsea:null,sky:null,raw:null,lq0:false};
+try{const m=localStorage.getItem('ww_gfx');if(GFX_MODES[m])ADQ.mode=m}catch(e){}
+const prMax=()=>Math.min(window.devicePixelRatio||1,2);
+function adqApply(){if(!T3)return;Engine.render3d.resize(T3,W,H,ADQ.pr);try{localStorage.setItem('ww_pr',ADQ.pr+','+ADQ.k)}catch(e){}}
+function adqLow(on){if(!T3||!T3.sea)return;on=on!==false;if(ADQ.low===on)return;ADQ.low=on;const m=T3.sea.material,d=Object.assign({},m.defines);if(on)d.LOWQ=1;else if(!ADQ.lq0)delete d.LOWQ;m.defines=d;m.needsUpdate=true;
+  try{localStorage.setItem('ww_lowq',on?'1':'0')}catch(e){}}
+function gfxMode(m){ADQ.mode=GFX_MODES[m]?m:'auto';try{localStorage.setItem('ww_gfx',ADQ.mode)}catch(e){}const G=GFX_MODES[ADQ.mode];
+  if(ADQ.mode==='auto'){let s='';try{s=localStorage.getItem('ww_pr')||''}catch(e){}const[a,b]=s.split(',').map(Number);ADQ.pr=clamp(a||prMax(),1,prMax());ADQ.k=clamp(b||.75,.35,1);let lq='0';try{lq=localStorage.getItem('ww_lowq')||'0'}catch(e){}adqLow(lq==='1')}
+  else{ADQ.pr=Math.min(prMax(),G.pr||2);ADQ.k=G.k;adqLow(!!G.lowq)}ADQ.ban=0;ADQ.good=0;if(T3)Engine.render3d.resize(T3,W,H,ADQ.pr)}
+function adqInit(){ADQ.init=true;ADQ.lq0=!!(T3.sea.material.defines||{}).LOWQ;noiseTex();softCheck();if(COARSE&&T3){T3.r.shadowMap.type=THREE.PCFShadowMap;T3.sun.shadow.mapSize.set(1024,1024);if(T3.sun.shadow.map){T3.sun.shadow.map.dispose();T3.sun.shadow.map=null}}gfxMode(ADQ.mode);splitInit()}
+{const r0=resize3D;resize3D=function(){if(!T3)return r0();if(!ADQ.init)adqInit();Engine.render3d.resize(T3,W,H,ADQ.pr)}}
+// the split render
+function splitInit(){const t3=T3;if(!t3||ADQ.raw)return;const r=t3.r;ADQ.raw=r.render.bind(r);
+  ADQ.sky=t3.sc.children.find(o=>o.material&&o.material.uniforms===t3.skyU)||null;
+  ADQ.blit=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{tMap:{value:null},uPx:{value:new THREE.Vector2()},uSh:{value:0}},depthTest:false,depthWrite:false,
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'uniform sampler2D tMap;uniform vec2 uPx;uniform float uSh;varying vec2 vUv;void main(){vec3 c=texture2D(tMap,vUv).rgb,a=texture2D(tMap,vUv+vec2(uPx.x,0.)).rgb,b=texture2D(tMap,vUv-vec2(uPx.x,0.)).rgb,d=texture2D(tMap,vUv+vec2(0.,uPx.y)).rgb,e=texture2D(tMap,vUv-vec2(0.,uPx.y)).rgb;vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));gl_FragColor=vec4(clamp(c+(c*4.-a-b-d-e)*uSh,lo*.85,hi*1.12),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));
+  ADQ.blit.frustumCulled=false;ADQ.bsc=new THREE.Scene();ADQ.bsc.add(ADQ.blit);ADQ.bcam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+  const sm=t3.sea.material;ADQ.dmat=new THREE.ShaderMaterial({uniforms:sm.uniforms,vertexShader:sm.vertexShader,fragmentShader:sm.fragmentShader,side:sm.side,defines:{DEPTHONLY:1},colorWrite:false});
+  ADQ.dsea=new THREE.Mesh(t3.sea.geometry,ADQ.dmat);ADQ.dsea.frustumCulled=false;ADQ.dsea.matrixAutoUpdate=false;ADQ.dsc=new THREE.Scene();ADQ.dsc.add(ADQ.dsea);
+  r.render=function(sc,cam){if(sc!==t3.sc||ADQ.k>=.99||view==='top')return ADQ.raw(sc,cam);try{return splitRender(sc,cam)}catch(e){ADQ.k=1;console.warn('split render off',e);return ADQ.raw(sc,cam)}}}
+function splitRender(sc,cam){const t3=T3,r=t3.r,sea=t3.sea,sky=ADQ.sky,gb=r.getDrawingBufferSize(new THREE.Vector2()),w=Math.max(16,Math.round(gb.x*ADQ.k)),h=Math.max(16,Math.round(gb.y*ADQ.k));
+  if(!ADQ.rt){ADQ.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:true,samples:COARSE||ADQ.soft3d?0:4});ADQ.rt.texture.colorSpace=THREE.LinearSRGBColorSpace}
+  if(ADQ.rt.width!==w||ADQ.rt.height!==h)ADQ.rt.setSize(w,h);
+  sc.updateMatrixWorld();if(cam.parent===null)cam.updateMatrixWorld();
+  if(!ADQ.soft)ADQ.soft=new Set([sea,sky]);const soft=ADQ.soft,vis=[],sv=[];for(const o of sc.children)if(o.visible&&!o.isLight){if(soft.has(o))sv.push(o);else{vis.push(o);o.visible=false}}   // lights stay on, so lit materials keep their programs
+  const ac=r.autoClear,su=r.shadowMap.autoUpdate,mu=sc.matrixWorldAutoUpdate;r.shadowMap.autoUpdate=false;sc.matrixWorldAutoUpdate=false;
+  try{
+    // 1 the sea and sky, small
+    r.setRenderTarget(ADQ.rt);r.autoClear=true;ADQ.raw(sc,cam);
+    for(const o of vis)o.visible=true;for(const o of sv)o.visible=false;
+    // 2 onto the screen
+    r.setRenderTarget(null);r.autoClear=false;r.clear(true,true,true);{const U=ADQ.blit.material.uniforms;U.tMap.value=ADQ.rt.texture;U.uPx.value.set(1/w,1/h);U.uSh.value=clamp((1.05-ADQ.k)*.9,.1,.5)}ADQ.raw(ADQ.bsc,ADQ.bcam);
+    // 3 the sea's depth, full size, no colour
+    ADQ.dsea.matrixWorld.copy(sea.matrixWorld);ADQ.raw(ADQ.dsc,cam);
+    // 4 everything else, sharp
+    r.shadowMap.needsUpdate=true;ADQ.raw(sc,cam)}
+  finally{r.autoClear=ac;r.shadowMap.autoUpdate=su;sc.matrixWorldAutoUpdate=mu;for(const o of vis)o.visible=true;for(const o of sv)o.visible=true}}
+// automatic: the sea's resolution first, then (rarely) the rest
+function adqTick(dt){if(ADQ.mode!=='auto'||!T3||view==='top'||document.hidden||!(dt>0)||dt>1){ADQ.skip=3;return}
+  if(ADQ.skip>0){ADQ.skip--;return}dt=Math.min(dt,.25);ADQ.ema=ADQ.ema*.92+dt*.08;ADQ.t+=dt;if(ADQ.t<(ADQ.ema>1/35?.8:1.5))return;ADQ.t=0;const now=performance.now();
+  if(ADQ.ema>1/47){ADQ.good=0;if(now-ADQ.raisedT<12000)ADQ.ban=now+90000;const big=ADQ.ema>1/30;
+    if(ADQ.k>.51){ADQ.k=big?.5:Math.max(.5,ADQ.k-.125);adqApply()}else if(!ADQ.low&&!ADQ.lq0)adqLow(true);else if(big&&ADQ.k>.36){ADQ.k=.35;adqApply()}else if(ADQ.pr>1.51){ADQ.pr=Math.max(1.5,ADQ.pr-.25);adqApply()}   // the boats are the last thing to give, and never below 1.5x
+    ADQ.ema=1/52;ADQ.skip=6}   // let the change settle before judging it
+  else if(ADQ.ema<1/56){if(++ADQ.good>=4&&now>ADQ.ban){ADQ.good=0;ADQ.raisedT=now;if(ADQ.pr<prMax()-.01){ADQ.pr=Math.min(prMax(),ADQ.pr+.25);adqApply()}else if(ADQ.k<.49){ADQ.k=.5;adqApply()}else if(ADQ.low)adqLow(false);else if(ADQ.k<.99){ADQ.k=Math.min(1,ADQ.k+.125);adqApply()}else ADQ.raisedT=-1e9}}else ADQ.good=0}
+{const f0=frame;let acc=0,last=0;frame=function(rd,now){acc+=rd;if(last&&now-last<12.5&&view!=='top')return;const dt=last?(now-last)/1000:1/60;last=now;const r=acc;acc=0;adqTick(dt);return f0(r,now)}}
+// Settings: Graphics
+{const ref=$('o_puff'),host=ref&&ref.closest('label'),wrap=document.createElement('div');wrap.innerHTML='<h3>Graphics</h3><select id="o_gfx" aria-label="Graphics">'+Object.entries(GFX_MODES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')+'</select>';
+  if(host)host.after(wrap);else{const p=$('panel');if(p)p.appendChild(wrap)}const sel=wrap.querySelector('select');sel.value=ADQ.mode;sel.onchange=e=>{gfxMode(e.target.value);toast('Graphics: '+GFX_MODES[ADQ.mode].n)}}
+
+// the noise texture: the same hash lattice, smoothed by the texture filter
+function noiseTex(){const n=256,a=new Uint16Array(n*n),fr=v=>v-Math.floor(v);for(let y=0;y<n;y++)for(let x=0;x<n;x++)a[y*n+x]=THREE.DataUtils.toHalfFloat(fr(Math.sin(x*127.1+y*311.7)*43758.5453));
+  const t=new THREE.DataTexture(a,n,n,THREE.RedFormat,THREE.HalfFloatType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;const U={value:t},sky=T3.sc.children.find(o=>o.material&&o.material.uniforms===T3.skyU);
+  const use=(m,d)=>{if(!m)return;m.uniforms.uNz=U;m.defines=Object.assign({},m.defines,{NZT:1},d);m.needsUpdate=true};
+  use(T3.sea.material,{NOLAND:1});use(T3.foamM.material);if(sky){use(sky.material);sky.renderOrder=1}T3.envSc.traverse(o=>use(o.material));T3.sea.renderOrder=.5}
+// a browser that draws 3D without the graphics card is slow whatever we do: say so, once
+function softCheck(){try{const g=T3.r.getContext(),x=g.getExtension('WEBGL_debug_renderer_info'),n=String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER));ADQ.gpu=n;ADQ.soft3d=/swiftshader|llvmpipe|software|basic render/i.test(n);
+  if(ADQ.soft3d)setTimeout(()=>toast('This browser is not using your graphics card, so 3D will be slow. Turn on hardware acceleration in its settings.'),4000)}catch(e){}}
 /* ---- games/windward/main.js ---- */
 /* windward/main: Windward-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
