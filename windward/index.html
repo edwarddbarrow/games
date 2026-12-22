@@ -147,6 +147,22 @@ header .btns{display:flex;gap:8px;align-items:center}
   #pen{bottom:calc(232px + var(--sb))}
 }
 @media (max-height:500px){#stats{right:auto;width:min(480px,58vw)}#inst{top:calc(6px + var(--st))}#board{top:calc(6px + var(--st));right:calc(92px + var(--sr))}#pen{bottom:calc(12px + var(--sb))}#touch button{width:58px;height:58px}#tl button{width:64px;height:64px}}
+
+/* phones: one message slot, a slim start, fewer boxes (phoneui.js) */
+#phmsg,#phpos{display:none}
+@media (max-width:700px),(max-height:500px){
+  #rule,#pen,#ump,#count.seq,#board{display:none!important}
+  #fab2,#fabZ{display:none!important}#fab3{top:calc(58px + var(--st))!important}
+  #stats{grid-template-areas:"big mini timer" "big trim pos" "lbl lbl lbl"}
+  #phpos{display:block;grid-area:pos;text-align:right;font-weight:700;font-size:13px;opacity:.9;font-variant-numeric:tabular-nums}
+  #raceLbl em{font-style:normal;font-weight:700}#raceLbl i{float:right;font-style:normal;opacity:.75}#raceLbl .bad{color:#ff9a8a}#raceLbl .good{color:#8ff0b4}
+  body.phpre #timer{font-size:26px;color:#ffd76a}
+  #phmsg{display:block;position:absolute;z-index:4;top:calc(94px + var(--st));left:calc(60px + var(--sl));right:calc(112px + var(--sr));padding:7px 11px;font-size:14px;line-height:1.25;font-weight:600;color:#fff;background:rgba(4,24,33,.82);border-left:3px solid #7fb9d6;border-radius:4px 10px 10px 4px;opacity:0;transform:translateY(-4px);transition:opacity .18s,transform .18s;pointer-events:none}
+  #phmsg.show{opacity:1;transform:none}#phmsg.bad{border-left-color:#ff6a52}#phmsg.news{border-left-color:#ffd76a}
+  body.inmenu #phmsg,body:not(.inmenu) #toast{display:none!important}
+}
+@media (max-width:700px) and (min-height:501px){#inst{top:calc(100px + var(--st))!important}#phmsg{top:calc(104px + var(--st))}}
+@media (max-height:500px){#phmsg{right:auto;max-width:min(360px,46vw)}}
 </style>
 <div id="wrap">
 <main id="stage">
@@ -3594,7 +3610,7 @@ function overlay3D(rt){
   const proj=(x,y,z)=>{v.set(x,y,z).project(cam);return{x:(v.x+1)/2*W,y:(1-v.y)/2*H,on:v.z<1&&v.z>-1}};
   cx.font='700 12px "Barlow Semi Condensed",sans-serif';cx.textAlign='center';
   const fogK=clamp(1-(envP.vis-30)/400,0,1);
-  for(const b of boats){if(b===S&&(mode!=='fleet'||view==='helm'||b.attract))continue;if(b.sunk&&(b.sinkT||0)>9)continue;if(fogK>.3&&dist(b,S)>envP.vis)continue;const TT=TYPES[b.type],p=proj(b.x,TT.mast+(TT.len>20?8:3),b.y);if(!p.on)continue;
+  for(const b of boats){if(b===S&&(mode!=='fleet'||view==='helm'||b.attract)||!phTag(b))continue;if(b.sunk&&(b.sinkT||0)>9)continue;if(fogK>.3&&dist(b,S)>envP.vis)continue;const TT=TYPES[b.type],p=proj(b.x,TT.mast+(TT.len>20?8:3),b.y);if(!p.on)continue;
     const tx=(course&&mode==='fleet'&&!b.sunk?(R.rank.indexOf(b)+1)+' ':'')+(b.rival?'☠ ':b.ally?'⚑ ':b.fleet?'★ ':b.struck?'⚐ ':b.galleon?'♛ ':b.merchant?'⚖ ':b.legend?'♛ ':b.navy?'⚔ ':'')+b.name+(b.sunk?' SUNK':(b.navy||b.fleet)?' '+'■'.repeat(Math.max(0,b.hp)):b.pen?' PEN':b.ocs?' OCS':'');
     Engine.render2d.pill(cx,p.x,p.y,tx,b===S?'rgba(255,91,69,.9)':b.rival?'rgba(96,40,140,.92)':b.ally?'rgba(20,110,120,.92)':b.galleon?'rgba(150,112,20,.94)':b.merchant?'rgba(120,86,36,.92)':b.navy?'rgba(150,28,24,.9)':b.fleet?'rgba(150,108,16,.92)':'rgba(4,24,33,.7)',b!==S?b.color:null)}
   if(O.puff){cx.font='600 12px "Barlow Semi Condensed",sans-serif';for(const p of [...Wd.puffs,...Wd.cells]){if(p.e<.1)continue;const q=proj(p.x,2,p.y);if(!q.on||q.x<0||q.x>W||q.y<0||q.y>H)continue;
@@ -4062,7 +4078,7 @@ function extra3D(rt,dt){const t3=T3,X=t3.X||initX3(t3);hullMask(t3);
   for(const[b,o] of t3.boatObj){continue;const hs=b.holes||[];o.nh=o.nh||0;
     while(o.nh<hs.length){const h=hs[o.nh++],L=TYPES.ship.len,t=clamp(.5+h.z/L,.08,.92),m=new THREE.Mesh(new THREE.CircleGeometry(.75,10),M('#120d0a',{roughness:1,side:THREE.DoubleSide}));m.position.set(h.sd*(o.hwS(t)+.08),h.y,h.z);m.rotation.y=h.sd*Math.PI/2;o.inner.add(m)}}}
 function extraOverlay3D(proj){ const g=GHO.g;if(g&&g.vis){const TT=TYPES[g.type],p=proj(g.x,TT.mast+3,g.y);if(p.on){cx.font='700 12px "Barlow Semi Condensed",sans-serif';cx.textAlign='center';cx.fillStyle='rgba(143,211,255,.95)';cx.fillText('PB ghost',p.x,p.y)}}
-  if(course&&R.state==='pre'&&!rlOn()){const b=lineBias();if(Math.abs(b)>=3){const e=b>0?course.cb:course.pin,p=proj(e.x,7,e.y);if(p.on){const t='FAVOURED END';cx.font='800 12px "Barlow Semi Condensed",sans-serif';const w=cx.measureText(t).width+12;cx.fillStyle='rgba(31,107,69,.92)';cx.beginPath();cx.roundRect(p.x-w/2,p.y-10,w,19,9);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(t,p.x,p.y+4)}}}}
+  if(course&&R.state==='pre'&&!rlOn()&&!phOn()){const b=lineBias();if(Math.abs(b)>=3){const e=b>0?course.cb:course.pin,p=proj(e.x,7,e.y);if(p.on){const t='FAVOURED END';cx.font='800 12px "Barlow Semi Condensed",sans-serif';const w=cx.measureText(t).width+12;cx.fillStyle='rgba(31,107,69,.92)';cx.beginPath();cx.roundRect(p.x-w/2,p.y-10,w,19,9);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(t,p.x,p.y+4)}}}}
 /* ---- shared/extra3d.js ---- */
 /* windward/extra3d: 3D ghost boat, spray points, flashes, lightning bolt, waterspout columns,
  * navigation lights, shot holes and the rogue wave in the sea shader */
@@ -4748,6 +4764,35 @@ function finFill(){const alone=mode!=='fleet'&&!MP.on,o=Engine.race.rank(boats,p
 function finShow(){FIN.t=FIN_HOLD;FIN.b=S;FIN.h='';$('toast').classList.remove('show');finFill()}
 {const o=tickHook;tickHook=function(rd,dt){o(rd,dt);if(FIN.t>0){FIN.t-=rd;if(FIN.b!==S||S.fin===null||FIN.t<=0){FIN.t=0;FIN.el.className=''}else finFill()}}}
 {const o=setupRace;setupRace=function(){FIN.t=0;FIN.el.className='';return o.apply(this,arguments)}}
+/* ---- games/windward/phoneui.js ---- */
+/* windward/phoneui: on a phone the screen belongs to the boat.
+ *   One message at a time, in one place (under the top card, beside the compass), the most urgent first:
+ *     4 umpire calls   3 a penalty still to serve   2 you must give way   1 news   0 sailing tips (at most one every ten seconds, none before the start)
+ *   "Hold your course" is left to the green ring on the water. Texts are cut to what matters.
+ *   The start needs no panel: the card's own clock grows, and its bottom line gives distance, early or late, and the favoured end and side.
+ *   Your place sits under the clock, so the leaderboard box goes (tap the card for all the numbers). Zoom is a pinch; restart is in the menu. */
+const PH={el:null,q:[],cur:null,tipT:-99,t:0};
+{const d=document.createElement('div');d.id='phmsg';d.setAttribute('role','status');$('ump').after(d);PH.el=d;const p=document.createElement('span');p.id='phpos';$('stats').appendChild(p)}
+const phOn=()=>SMALL.matches;
+const PH_TIPS=/^(Lifted|Headed|Wind (veered|backed)|Fog bank|Dirty air|She )/;
+function phShort(t){t=String(t);let m;if(m=t.match(/^(Lifted|Headed) (\d+°)/))return m[1]+' '+m[2];if(m=t.match(/^Dirty air.*?: (\d+%) less wind\. (\w+)/))return'Dirty air, '+m[1]+' less wind: '+(m[2]==='Tack'?'tack':m[2]==='Gybe'?'gybe':'move out');
+  if(m=t.match(/^Big shift: the wind is going (\d+°) (right|left)/))return'Wind shifting '+m[1]+' '+m[2];if(/^The wind has changed across/.test(t))return(t.match(/(Right|Left) side/)||['Sides changed'])[0]+(/(Right|Left) side/.test(t)?' now favoured':'');
+  if(m=t.match(/^Squall/))return'Squall coming: kite down';if(m=t.match(/^Early start: (.*) must go back/))return'Early: '+m[1];if(/^(Race \d+|Solo|Daily challenge): /.test(t))return'';if(/^General recall/.test(t))return'New start';if(/^GO!/.test(t))return'Go!';
+  if(/^This browser is not/.test(t))return'';const s=t.split(/(?<=[.!?]) /)[0];return s.length>64?s.slice(0,61).replace(/[ ,;:]+\S*$/,'')+'...':s.replace(/\.$/,'')}
+function phMsg(p,html,hold,cls){if(!html)return;if(PH.cur&&PH.cur.p>p&&PH.t>0)return;PH.cur={p,html};PH.t=hold;const h=html;if(PH.h!==h||PH.c!==cls){PH.h=h;PH.c=cls;PH.el.innerHTML=h;PH.el.className='show '+(cls||'')}else PH.el.classList.add('show')}
+{const o=toast;toast=function(t){if(!phOn()||menuOpen()||!started&&R.state!=='done')return o(t);const tip=PH_TIPS.test(t);if(tip){if(R.state==='pre'||Wd.t-PH.tipT<C.timeScale*10&&Wd.t>=PH.tipT)return;PH.tipT=Wd.t}phMsg(tip?0:1,phShort(t),tip?2:2.6,tip?'':'news')}}
+{const o=umpire;umpire=function(title,rule,act){if(!phOn())return o(title,rule,act);SND.whistle();const T=title.charAt(0)+title.slice(1).toLowerCase(),a=title==='PENALTY'?rule.replace(/^You fouled /,'fouled ').replace(/ \(.*$/,'')+', '+(/^Do/.test(act)?act.replace(/^Do (\S+).*$/,(q,n)=>(n==='one'?1:n)+' turn'+(n==='one'||n==='1'?'':'s')):'slowed'):title==='EARLY START'?'go back below the line':title==='GENERAL RECALL'?'new start for everyone':act;phMsg(4,`<b>${T}:</b> ${a}`,3.6,'bad')}}
+{const o=hud;hud=function(){o.apply(this,arguments);const on=phOn();if(!on||!S)return;
+  const pp=$('phpos');pp.textContent=mode==='fleet'&&course&&R.rank.length?ord(R.rank.indexOf(S)+1)+' / '+boats.length:'';
+  if(course&&R.state==='pre'){const d=-hullU(S),left=R.t0-Wd.t,tt=d>0?startRun(S.type,S.tws,d,S.u):0,late=tt-left,b=lineBias(),bits=[];
+    const st=d<0?'<em class="bad">Over the line: go back</em>':Math.round(d)+' m to line · '+(late>2?`<em class="bad">${Math.round(late)} s late</em>`:late<-2?Math.round(-late)+' s early':'<em class="good">on time</em>');if(Math.abs(b)>=3)bits.push((b>0?'Boat':'Pin')+' end');if(WM.on)bits.push((WM.now.p>0?'Right':'Left')+' side');
+    $('raceLbl').innerHTML=st+(bits.length?'<i>Favoured: '+bits.join(', ').toLowerCase()+'</i>':'')}
+  document.body.classList.toggle('phpre',!!course&&R.state==='pre');
+  if(S.slowT>0&&!S.pen)phMsg(3,'Penalty: slowed for '+Math.ceil(S.slowT/C.timeScale)+' s',.3,'bad');else if(S.pen>0)phMsg(3,'Penalty: '+S.pen+' turn'+(S.pen>1?'s':'')+' left',.3,'bad');
+  const r=$('rule');if(r.style.display==='block'){const m=r.textContent.match(/^Give way to (.+?):/);if(m)phMsg(2,'<b>Give way</b> to '+m[1],.35,'bad');else if(mode==='school')phMsg(2,r.textContent,.35,'')}}}
+{const o=frameHook;frameHook=function(rd){o(rd);if(PH.t>0){PH.t-=rd;if(PH.t<=0){PH.t=0;PH.cur=null;PH.el.classList.remove('show')}}}}
+// name tags: only the three nearest boats, and not your own
+const phTag=b=>{if(!phOn())return true;if(b===S)return false;let n=0;const d=dist(b,S);for(const o of boats)if(o!==S&&o!==b&&!o.sunk&&dist(o,S)<d)n++;return n<3};
 /* ---- games/windward/racelines.js ---- */
 /* windward/racelines: broadcast-style race graphics drawn on the water (after the way TV coverage of SailGP explains a race). L turns them on and off.
  *   ladder lines   square to the wind (to the leg, when it is a reach), a fixed distance apart: whoever is on the higher rung is ahead, wherever
@@ -4842,7 +4887,7 @@ function rlDraw3(rt){const m=RL.mesh||rlMesh(),P=m.geometry.attributes.position.
 {const o=assists3D;assists3D=function(rt){o(rt);const t3=T3;if(!rlOn()){if(RL.mesh)RL.mesh.visible=false;return}t3.lay.forEach(l=>l.visible=false);t3.zone.visible=t3.arc.visible=t3.arcHead.visible=false;rlBuild();rlDraw3(rt)}}
 // ---- words over the picture ----
 const rlFont=(w,s)=>w+' '+s+'px "Barlow Semi Condensed",sans-serif';
-function rlTags(P){const L=[];for(const b of boats){if(b.sunk||(b===S&&view!=='top')||b.fin!==null&&dist(b,S)>400)continue;const TT=TYPES[b.type],p=P(b.x,TT.mast+(TT.len>20?6:2.5),b.y);if(!p.on||p.x<-60||p.x>W+60||p.y<-20||p.y>H+20)continue;L.push({b,p,d:dist(b,S)})}L.sort((a,c)=>a.d-c.d);const box=[],tg=target();if(tg){const p=P(tg.x,20,tg.y);if(p.on)box.push({x:p.x-75,y:p.y-26,w:150,h:24})}cx.textBaseline='alphabetic';
+function rlTags(P){const L=[];for(const b of boats){if(!phTag(b)||b.sunk||(b===S&&view!=='top')||b.fin!==null&&dist(b,S)>400)continue;const TT=TYPES[b.type],p=P(b.x,TT.mast+(TT.len>20?6:2.5),b.y);if(!p.on||p.x<-60||p.x>W+60||p.y<-20||p.y>H+20)continue;L.push({b,p,d:dist(b,S)})}L.sort((a,c)=>a.d-c.d);const box=[],tg=target();if(tg){const p=P(tg.x,20,tg.y);if(p.on)box.push({x:p.x-75,y:p.y-26,w:150,h:24})}cx.textBaseline='alphabetic';
   for(const{b,p,d} of L){const near=d<course.L*.7||L.length<4,gp=RL.gaps.get(b),i=R.rank.indexOf(b)+1,l1=(mode==='fleet'?i+'  ':'')+b.name,l2=R.state==='pre'&&hullU(b)>0?'OVER THE LINE':b.pen?'PENALTY':b.ocs?'EARLY':b.fin!==null?'Finished':b.u.toFixed(0)+' kn'+(gp===undefined?'':gp<.5?' · leader':' · +'+Math.round(gp)+' m');cx.font=rlFont(700,13);const w1=cx.measureText(l1).width;cx.font=rlFont(600,12);const w=Math.max(w1,near?cx.measureText(l2).width:0)+20,h=near?35:20;let x=clamp(p.x-w/2,4,W-w-4),y=clamp(p.y-h-6,4,H-h);
     for(let k=0;k<5;k++){const hit=box.find(q=>x<q.x+q.w+3&&x+w+3>q.x&&y<q.y+q.h+3&&y+h+3>q.y);if(!hit)break;y=hit.y-h-4}if(y<0)continue;box.push({x,y,w,h});
     cx.strokeStyle='rgba(255,255,255,.45)';cx.lineWidth=1;cx.beginPath();cx.moveTo(p.x,y+h);cx.lineTo(p.x,p.y+4);cx.stroke();cx.fillStyle='rgba(6,24,38,.86)';cx.beginPath();cx.roundRect(x,y,w,h,5);cx.fill();cx.fillStyle=b===S?'#ff5b45':b.color;cx.fillRect(x,y+3,4,h-6);
@@ -4855,6 +4900,23 @@ function rlGapTxt(b,t){if(!rlOn()||!RL.gaps.has(b))return t;const g=RL.gaps.get(
 function setLines(v){O.lines=v;const e=$('o_lines');if(e)e.checked=v;saveOpts();toast(v?'Race lines on: gold rung is the leader, white is you':'Race lines off')}
 {const h=$('o_lay').closest('label'),l=document.createElement('label');l.className='tg';l.innerHTML='<input type="checkbox" id="o_lines"> Race lines: ladder, gaps, trails, wind, dirty air and give-way rings (L)';h.before(l);const e=$('o_lines');e.checked=O.lines;e.onchange=()=>setLines(e.checked)}
 addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||e.ctrlKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName)||!started||menuOpen())return;setLines(!O.lines)});
+/* ---- shared/watertex.js ---- */
+/* shared/watertex: the ripple and foam textures both games' water is made from (built once at start-up), and the noise lattice as a texture. */
+function waterTex(){const n=256,R=Engine.rng.create(90210),W=[];for(let i=0;i<90;i++){const k=3+Math.pow(R(),1.7)*52,a=(R()+R()+R()-1.5)*1.15,kx=Math.round(Math.sin(a)*k),ky=Math.round(Math.cos(a)*k);if(!kx&&!ky)continue;const m=Math.hypot(kx,ky);W.push([kx,ky,Math.pow(m,-.42)*(.5+R()),R()*6.2832,m])}
+  const T=new Float32Array(n*2);for(let i=0;i<n;i++){T[i*2]=Math.cos(i/n*6.28318530718);T[i*2+1]=Math.sin(i/n*6.28318530718)}
+  const sx=new Float32Array(n*n),sy=new Float32Array(n*n),h=new Float32Array(n*n);for(const[kx,ky,s,ph,m]of W){const cp=Math.cos(ph),sp=Math.sin(ph);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(((kx*x+ky*y)%n)+n)%n,c0=T[i*2],s0=T[i*2+1],c=c0*cp-s0*sp,q=s0*cp+c0*sp,o=y*n+x;sx[o]+=s*c*kx/m;sy[o]+=s*c*ky/m;h[o]+=s*q/m*12}}
+  let v=0,vh=0;for(let i=0;i<n*n;i++){v+=sx[i]*sx[i]+sy[i]*sy[i];vh+=h[i]*h[i]}v=Math.sqrt(v/(n*n));vh=Math.sqrt(vh/(n*n));const a=new Uint8Array(n*n*4),b8=q=>Math.max(0,Math.min(255,Math.round(q)));
+  for(let i=0;i<n*n;i++){a[i*4]=b8(127.5+sx[i]/v*46);a[i*4+1]=b8(127.5+sy[i]/v*46);a[i*4+2]=b8(127.5+h[i]/vh*46);a[i*4+3]=255}
+  // foam: distance to the nearest cell wall at three sizes, warped, brightest where walls meet
+  const cells=(N)=>{const c=[];for(let i=0;i<N*N;i++)c.push([R(),R()]);return(x,y)=>{const u=x*N,w=y*N,iu=Math.floor(u),iw=Math.floor(w);let a1=9,a2=9;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const q=c[((iw+j+N)%N)*N+((iu+i+N)%N)],dx=iu+i+q[0]-u,dy=iw+j+q[1]-w,d=dx*dx+dy*dy;if(d<a1){a2=a1;a1=d}else if(d<a2)a2=d}return[Math.sqrt(a1),Math.sqrt(a2)-Math.sqrt(a1)]}},A=cells(9),B=cells(21),D=cells(47),f=new Uint8Array(n*n*4),t2=6.28318530718;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n,w=y/n,o=(y*n+x)*4,wx=u+.02*Math.sin(t2*(w*2+.1))+.012*Math.sin(t2*(w*5+u*3)),wy=w+.02*Math.sin(t2*(u*3+.7))+.012*Math.sin(t2*(u*4-w*3)),m=q=>q-Math.floor(q),a1=A(m(wx),m(wy)),b1=B(m(wx),m(wy)),d1=D(u,w),e=q=>Math.max(0,1-q);
+    const web=.5*Math.pow(e(a1[1]*2.1),1.6)+.33*Math.pow(e(b1[1]*1.9),1.4)+.17*e(d1[1]*1.7),big=.5+.5*Math.sin(t2*(u+w*2)+2*Math.sin(t2*w))*Math.sin(t2*(2*u-w)+1.3);
+    f[o]=b8(255*Math.min(1,web*(.72+.5*big)));f[o+1]=b8(255*Math.min(1,.35+.65*e(d1[0]*1.25)+.15*e(b1[1]*2)));f[o+2]=b8(255*big);f[o+3]=255}
+  const mk=(d)=>{const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(matchMedia('(pointer:coarse)').matches?2:4,T3.r.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t};
+  return{r:mk(a),f:mk(f)}}
+// noise() from a small texture instead of four sine hashes per call (view3d's NZT)
+function nzTexture(){const n=256,a=new Uint16Array(n*n),fr=v=>v-Math.floor(v);for(let y=0;y<n;y++)for(let x=0;x<n;x++)a[y*n+x]=THREE.DataUtils.toHalfFloat(fr(Math.sin(x*127.1+y*311.7)*43758.5453));
+  const t=new THREE.DataTexture(a,n,n,THREE.RedFormat,THREE.HalfFloatType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
 /* ---- games/windward/cloth.js ---- */
 /* windward/cloth: crisp surfaces. hullSkin paints a hull from its colour rules into a texture, so boot stripes and coves are clean lines rather than
  * steps along the mesh; the plain sailcloth is redrawn sharp, with fine seams and thin battens; and the running lights are the right ones for a yacht. */
@@ -4896,18 +4958,6 @@ const stayWant=b=>{const q=STAYS[b.type];return q&&!b.sunk&&(Math.abs(b.twa)/D>=
  *   Colour          slate to navy, taken mostly from the sky; green only where light comes through a thin crest
  *   Fresnel         rough-water version: a choppy sea never turns to a mirror at the horizon, it melts into the haze
  * Cheaper than what it replaces: 6 texture reads for about 60. */
-function waterTex(){const n=256,R=Engine.rng.create(90210),W=[];for(let i=0;i<90;i++){const k=3+Math.pow(R(),1.7)*52,a=(R()+R()+R()-1.5)*1.15,kx=Math.round(Math.sin(a)*k),ky=Math.round(Math.cos(a)*k);if(!kx&&!ky)continue;const m=Math.hypot(kx,ky);W.push([kx,ky,Math.pow(m,-.42)*(.5+R()),R()*6.2832,m])}
-  const T=new Float32Array(n*2);for(let i=0;i<n;i++){T[i*2]=Math.cos(i/n*6.28318530718);T[i*2+1]=Math.sin(i/n*6.28318530718)}
-  const sx=new Float32Array(n*n),sy=new Float32Array(n*n),h=new Float32Array(n*n);for(const[kx,ky,s,ph,m]of W){const cp=Math.cos(ph),sp=Math.sin(ph);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(((kx*x+ky*y)%n)+n)%n,c0=T[i*2],s0=T[i*2+1],c=c0*cp-s0*sp,q=s0*cp+c0*sp,o=y*n+x;sx[o]+=s*c*kx/m;sy[o]+=s*c*ky/m;h[o]+=s*q/m*12}}
-  let v=0,vh=0;for(let i=0;i<n*n;i++){v+=sx[i]*sx[i]+sy[i]*sy[i];vh+=h[i]*h[i]}v=Math.sqrt(v/(n*n));vh=Math.sqrt(vh/(n*n));const a=new Uint8Array(n*n*4),b8=q=>Math.max(0,Math.min(255,Math.round(q)));
-  for(let i=0;i<n*n;i++){a[i*4]=b8(127.5+sx[i]/v*46);a[i*4+1]=b8(127.5+sy[i]/v*46);a[i*4+2]=b8(127.5+h[i]/vh*46);a[i*4+3]=255}
-  // foam: distance to the nearest cell wall at three sizes, warped, brightest where walls meet
-  const cells=(N)=>{const c=[];for(let i=0;i<N*N;i++)c.push([R(),R()]);return(x,y)=>{const u=x*N,w=y*N,iu=Math.floor(u),iw=Math.floor(w);let a1=9,a2=9;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const q=c[((iw+j+N)%N)*N+((iu+i+N)%N)],dx=iu+i+q[0]-u,dy=iw+j+q[1]-w,d=dx*dx+dy*dy;if(d<a1){a2=a1;a1=d}else if(d<a2)a2=d}return[Math.sqrt(a1),Math.sqrt(a2)-Math.sqrt(a1)]}},A=cells(9),B=cells(21),D=cells(47),f=new Uint8Array(n*n*4),t2=6.28318530718;
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n,w=y/n,o=(y*n+x)*4,wx=u+.02*Math.sin(t2*(w*2+.1))+.012*Math.sin(t2*(w*5+u*3)),wy=w+.02*Math.sin(t2*(u*3+.7))+.012*Math.sin(t2*(u*4-w*3)),m=q=>q-Math.floor(q),a1=A(m(wx),m(wy)),b1=B(m(wx),m(wy)),d1=D(u,w),e=q=>Math.max(0,1-q);
-    const web=.5*Math.pow(e(a1[1]*2.1),1.6)+.33*Math.pow(e(b1[1]*1.9),1.4)+.17*e(d1[1]*1.7),big=.5+.5*Math.sin(t2*(u+w*2)+2*Math.sin(t2*w))*Math.sin(t2*(2*u-w)+1.3);
-    f[o]=b8(255*Math.min(1,web*(.72+.5*big)));f[o+1]=b8(255*Math.min(1,.35+.65*e(d1[0]*1.25)+.15*e(b1[1]*2)));f[o+2]=b8(255*big);f[o+3]=255}
-  const mk=(d)=>{const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(COARSE?2:4,T3.r.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t};
-  return{r:mk(a),f:mk(f)}}
 const WATER_MAIN=`uniform sampler2D uRip,uFoam;uniform vec2 uSd;
 void main(){
   if(inHull(vW))discard;
