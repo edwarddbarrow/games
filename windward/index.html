@@ -1572,7 +1572,7 @@ const TYPES={
  // cap VM (knots, by true wind angle), which stands for hull speed, drag and the limits the crew sail to.
  jclass:{name:'J Class',P:[[0,0],[30,0],[36,.8],[40,1.02],[45,1.1],[60,1.18],[90,1.25],[110,1.2],[135,1.06],[150,.96],[180,.8]],SP:[[0,.5],[85,.6],[95,1],[110,1.12],[130,1.2],[150,1.16],[170,1.06],[180,1]],VM:[[0,10.8],[45,11],[60,12.5],[90,14],[120,15],[150,14],[180,13]],kite:true,ng:[15,22],acc:.42,drg:.32,rud:.45,heel:.62,heelMax:24,cap:42,capKind:'broach',lee:.55,len:40,beam:6.37,mast:51,up:40,dn:150,opt:[18,.55]},
  maxi:{name:'Maxi 88',P:[[0,0],[30,0],[35,.6],[40,.84],[45,.9],[60,1.02],[90,1.22],[110,1.3],[135,1.12],[150,.98],[180,.78]],SP:[[0,.5],[85,.6],[95,1],[110,1.1],[130,1.22],[150,1.22],[170,1.08],[180,1]],VM:[[0,14],[45,14.5],[60,19],[90,30],[120,36],[150,28],[180,20]],kite:true,ng:[15,22],acc:.75,drg:.55,rud:.7,heel:.42,heelMax:22,cap:40,capKind:'broach',lee:.6,len:27,beam:7.1,mast:39,up:40,dn:145,opt:[18,.55]},
- tri:{name:'Ultim trimaran',P:[[0,0],[30,0],[38,.6],[45,1],[55,1.18],[70,1.36],[90,1.55],[110,1.6],[130,1.45],[145,1.25],[160,1],[180,.75]],VM:[[0,30],[60,44],[100,50],[180,40]],kite:false,foil:true,foilDef:true,foilV:[17,27],foilK:.42,ng:[11,17],acc:1,drg:.55,rud:.55,heel:.18,heelMax:14,cap:28,capKind:'capsize',lee:.5,len:32,beam:23,mast:33,up:46,dn:145,opt:[14,.6],tackDrag:true,vmgDn:true,upAuto:true},
+ tri:{name:'Ultim trimaran',P:[[0,0],[30,0],[38,.6],[45,1],[55,1.18],[70,1.36],[90,1.55],[110,1.6],[130,1.45],[145,1.25],[160,1],[180,.75]],VM:[[0,30],[60,44],[100,50],[180,40]],kite:false,foil:true,foilDef:true,foilV:[17,27],foilK:.42,ng:[11,17],acc:1,drg:.55,rud:.55,heel:.18,heelMax:14,cap:28,capKind:'capsize',lee:.5,len:32,beam:23,mast:34,up:46,dn:145,opt:[14,.6],tackDrag:true,vmgDn:true,upAuto:true},
  f50:{name:'SailGP F50',P:[[0,0],[28,0],[36,.5],[42,.78],[48,.94],[55,1.12],[70,1.6],[90,1.9],[110,2],[130,1.85],[145,1.45],[160,1.05],[180,.7]],VM:[[0,26],[42,31],[50,35],[60,43],[90,58],[120,68],[140,62],[160,46],[180,30]],kite:false,foil:true,foilDef:true,foilV:[11,16],foilK:1,foilDr:.08,ng:[6,11],acc:1.5,drg:.75,rud:1.5,heel:.1,heelMax:11,cap:26,capKind:'capsize',lee:.5,len:15,beam:8.8,mast:24,up:48,dn:138,opt:[8,.6],vmgDn:true,upAuto:true},
  imoca:{name:'IMOCA 60',P:[[0,0],[28,0],[36,.55],[42,.78],[50,.92],[60,1.05],[75,1.15],[90,1.22],[110,1.25],[130,1.02],[150,.8],[180,.58]],SP:[[0,.4],[85,.6],[95,.92],[110,1.05],[130,1.2],[150,1.3],[170,1.18],[180,1.05]],VM:[[0,12.5],[45,13.5],[60,19],[75,27],[90,33],[110,36],[130,33],[150,28],[180,19]],kite:true,foil:true,foilDef:true,foilV:[13,19],foilK:.35,foilDr:.12,foilAws:12,ng:[14,21],acc:1.05,drg:.6,rud:.8,heel:.36,heelMax:22,cap:40,capKind:'broach',lee:.6,len:18.28,beam:5.7,mast:27.24,up:44,dn:142,opt:[16,.56],vmgDn:true,upAuto:true},
  waszp:{name:'Waszp',P:[[0,0],[30,0],[38,.34],[45,.55],[60,.64],[90,.78],[110,.82],[135,.72],[150,.6],[180,.45]],VM:[[0,20],[60,25],[110,28],[150,26],[180,20]],kite:false,foil:true,foilFix:true,foilV:[6,10],foilK:1.15,ng:[13,20],acc:3.2,drg:2.4,rud:2.2,heel:.8,heelMax:16,cap:36,capKind:'capsize',lee:1.2,len:3.35,beam:2.25,mast:5.1,up:44,dn:140,opt:[16,.55],crewMom:12,noJib:true,vmgDn:true,upAuto:true},
@@ -2339,7 +2339,7 @@ function drawCourse(sx,sy,rt){
 }
 function hullPath(c,L,B){c.beginPath();c.moveTo(0,-L/2);c.bezierCurveTo(B*.4,-L*.34,B*.52,-L*.05,B*.5,L*.18);c.bezierCurveTo(B*.49,L*.34,B*.45,L*.46,B*.4,L/2);c.lineTo(-B*.4,L/2);c.bezierCurveTo(-B*.45,L*.46,-B*.49,L*.34,-B*.5,L*.18);c.bezierCurveTo(-B*.52,-L*.05,-B*.4,-L*.34,0,-L/2);c.closePath()}
 function sailGeo(b,L,B,rt){
-  const side=b.bs>=0?1:-1,lean=Math.sin(b.heel*D)*side,mastH=TYPES[b.type].mast*PX,my=-L*.1,bl=L*.45,a=b.boom*D;
+  const side=b.bs>=0?1:-1,lean=Math.sin(b.heel*D)*side,mastH=TYPES[b.type].mast*PX,my=b.type==='tri'?L*.1:-L*.1,bl=L*(b.type==='tri'?.38:.45),a=b.boom*D;
   const fl=b.luff*Math.sin(rt*36+b.id),camb=bl*(.07+.11*b.eff)*(1-b.luff*.6);
   const tw=a+.28,M={tx:0,ty:my,hx:lean*mastH+b.bs*Math.sin(tw)*bl*.25,hy:my+Math.cos(tw)*bl*.22,ex:b.bs*Math.sin(a)*bl,ey:my+Math.cos(a)*bl,nx:Math.cos(a)*b.bs,ny:-Math.sin(a)};
   const ja=clamp(a*.75,8*D,40*D),jl=L*.42,J={tx:0,ty:-L*.47,hx:lean*mastH*.82,hy:my-L*.04,ex:b.bs*Math.sin(ja)*jl,ey:-L*.47+Math.cos(ja)*jl,nx:Math.cos(ja)*b.bs,ny:-Math.sin(ja)};
@@ -2580,7 +2580,8 @@ float reefK(vec2 p){float k=0.;for(int i=0;i<16;i++){if(float(i)>=uRfN)break;vec
 bool inHull(vec3 w){for(int i=0;i<8;i++){vec4 A=uHA[i];if(A.w<.5)continue;vec4 B=uHB[i],Q=uHC[i];
   vec2 d=w.xz-A.xy;float rr=B.x*1.15+B.y*2.+2.;if(dot(d,d)>rr*rr)continue;vec2 f=vec2(sin(A.z),-cos(A.z)),r=vec2(cos(A.z),sin(A.z));float al=dot(d,f),ac=dot(d,r),ly=w.y-B.z;
   float al0=al*cos(Q.y)+ly*sin(Q.y),ly1=-al*sin(Q.y)+ly*cos(Q.y),acp=ac-Q.z,ac0=acp*cos(Q.x)+ly1*sin(Q.x)+Q.z,ly0=-acp*sin(Q.x)+ly1*cos(Q.x);
-  if(ly0<-Q.w)continue;float u=.5-al0/(2.*B.x);if(u<0.||u>1.)continue;float wd;
+  if(ly0<-Q.w||(A.w>1.01&&ly0>A.w-1.))continue;   // A.w above 1 carries the deck height: water lying over a submerged rail is still drawn
+  float u=.5-al0/(2.*B.x);if(u<0.||u>1.)continue;float wd;
   if(B.w>3.5)wd=(u<.3?pow(sin(u/.3*1.5708),.6):1.-.15*pow((u-.3)/.7,2.))*mix(1.,(B.w-4.)/.9,smoothstep(.62,.97,u));
   else if(B.w>2.5)wd=u<.45?pow(sin(u/.45*1.5708),.85):1.-.08*pow((u-.45)/.55,2.);
   else if(B.w>1.5)wd=u<.3?pow(sin(u/.3*1.5708),.6):1.-.12*pow((u-.3)/.7,2.);
@@ -2940,6 +2941,70 @@ function f502D(b,L,B,lw){const[c1,c2]=f50Col(b),off=F5.off*PX,hw=.9*PX,f=b.foil|
   cx.fillStyle='rgba(42,49,56,.6)';cx.fillRect(-off,-L*.07,off*2,L*.4);cx.strokeStyle=c1;cx.lineWidth=lw*2.4;cx.beginPath();for(const sd of[-1,1]){if(sd===lee&&f>.3){cx.moveTo(sd*off-1.2*PX,-L*.035);cx.lineTo(sd*off+1.4*PX,-L*.035)}cx.moveTo(sd*off-.7*PX,L*.5);cx.lineTo(sd*off+.7*PX,L*.5)}cx.stroke();
   for(const sd of[-1,1]){cx.save();cx.translate(sd*off,0);hullPath(cx,L,hw);cx.fillStyle='#20262c';cx.fill();cx.strokeStyle=c1;cx.lineWidth=lw;cx.stroke();cx.fillStyle=c1;cx.fillRect(-hw*.18,-L*.46,hw*.36,L*.2);cx.restore()}
   const wy=(b.bs>=0?-1:1)*off;cx.fillStyle='#ff5b45';for(let i=0;i<6;i++){cx.beginPath();cx.arc(wy,L*(.05+i*.06),lw*1.5,0,7);cx.fill()}}
+/* ---- games/windward/ultim.js ---- */
+/* windward/ultim: an Ultim 32/23 foiling trimaran, proportioned from the class profile (32 m long, 23 m wide, about 37 m of air draft).
+ *   Rig        rotating wing mast stepped about 60% aft and raked aft; a boom almost flush with the deck, reaching the stern; a mainsail with a
+ *              6 m square head and a nearly upright leech; a deck-sweeping J1, with the J2 and J3 furled on their own stays behind it
+ *   Platform   slim wave-piercing hulls, floats almost as long as the main hull; two broad arched beams swept into a faired centre pod; nets
+ *   Foils      L-foils whose heads stand proud of the float decks, T-rudders in cassettes on the float sterns, a board and T-rudder amidships
+ * The livery is Windward's own. */
+const ULT={off:10.8,FL:31,mz:3.2,mh:34.2,rake:.057};
+const ultCol=b=>b.color==='#ffffff'?'#1a4a93':b.color;
+// chord of the mainsail by height, in metres, read off the class profile: full almost to the top, then cut off square
+const ultChord=v=>{const T=[[0,12.1],[.17,11.2],[.35,10.4],[.59,9.35],[.76,8.5],[.9,7.55],[1,6]];for(let i=1;i<T.length;i++)if(v<=T[i][0]){const a=T[i-1],b=T[i],k=(v-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k}return 6};
+const ULTS=new Map();
+function ultSail(b,jib){const num=!jib&&course&&!b.attract&&!b.ghost,key=(jib?'j':'m')+ultCol(b)+(num?b.id:'');let t=ULTS.get(key);if(!t){const N=1024,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.fillStyle=jib?'#34383a':'#1b1f23';g.fillRect(0,0,N,N);
+    // the weave: fine crossing yarns, denser on the main
+    g.lineWidth=1;for(let i=-N;i<N*2;i+=jib?9:12){g.strokeStyle=jib?'rgba(205,205,190,.10)':'rgba(255,255,255,.035)';g.beginPath();g.moveTo(i,N);g.lineTo(i+330,0);g.stroke();g.beginPath();g.moveTo(i,0);g.lineTo(i+240,N);g.stroke()}
+    const row=(y,col,w,sag)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(0,y);g.quadraticCurveTo(N/2,y+sag,N,y);g.stroke()};
+    if(jib){for(const y of[.16,.30,.44,.58,.72,.86]){row(y*N,'rgba(12,14,16,.55)',9,16);row(y*N+10,'rgba(190,192,180,.10)',2,16)}for(const y of[.37,.65])row(y*N,'rgba(235,238,240,.75)',3,18);g.strokeStyle='rgba(12,14,16,.5)';g.lineWidth=5;g.beginPath();g.moveTo(N*.98,N*.98);g.lineTo(N*.35,0);g.stroke()}
+    else{for(const y of[.10,.235,.40,.56,.72,.87]){row(y*N,'rgba(4,6,8,.75)',11,6);row(y*N-7,'rgba(255,255,255,.07)',2,6)}for(const y of[.30,.50,.80])row(y*N,'rgba(236,240,243,.82)',3.5,10);
+      g.fillStyle=ultCol(b);g.fillRect(0,0,N,N*.028);if(num){g.fillStyle='rgba(245,247,248,.96)';g.beginPath();g.ellipse(N*.48,N*.645,N*.150,N*.052,0,0,7);g.fill();g.save();g.translate(N*.48,N*.648);g.scale(1,.40);g.fillStyle='#16202c';g.font='800 210px "Barlow Semi Condensed",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String((b.id||0)+1),0,0);g.restore()}}
+    g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,N-10,N,10);t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ULTS.set(key,t)}
+  return new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:jib?.34:.24,roughness:.6,metalness:.04,side:THREE.DoubleSide})}
+// a faired beam: an aerofoil-ish ellipse swept along a path from the centreline to the float; each point is [x, y, z, chord, thickness]
+function ultBeam(P){const N=26,R=16,pos=[],idx=[],cr=[0,1,2,3,4].map(k=>i=>{const f=i/N*(P.length-1),a=Math.min(P.length-2,Math.floor(f)),t=f-a,p=j=>P[Math.max(0,Math.min(P.length-1,j))][k],p0=p(a-1),p1=p(a),p2=p(a+1),p3=p(a+2);return .5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t)});
+  for(let i=0;i<=N;i++){const[x,y,z,c,h]=cr.map(f=>f(i));for(let j=0;j<R;j++){const a=j/R*6.28319,ca=Math.cos(a),sa=Math.sin(a);pos.push(x,y+Math.sign(sa)*Math.pow(Math.abs(sa),.85)*h/2*(ca<0?1:.85),z+ca*c/2)}}
+  for(let i=0;i<N;i++)for(let j=0;j<R;j++){const a=i*R+j,b=i*R+(j+1)%R,c=a+R,d=b+R;idx.push(a,b,c,b,d,c)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
+// wave-piercing stems: below the deck edge the bow reaches forward
+function ultStem(g,H,k){const p=g.attributes.position,L=H.len;for(let i=0;i<p.count;i++){const z=p.getZ(i),t=z/L+.5,f=clamp(1-t/.16,0,1);if(f<=0)continue;p.setZ(i,z-(H.sheer(t)-p.getY(i))*k*f*f)}p.needsUpdate=true;g.computeVertexNormals();return g}
+function ultimBuild({b,o,add,box,wire,hullMat,carbon,steel,glass,addCrew}){const TT=o.TT,L=TT.len,hc=ultCol(b),off=ULT.off,FL=ULT.FL,dark=M('#15181c',{roughness:.5}),paint=M(hc,{roughness:.3}),shade='#'+new THREE.Color(hc).multiplyScalar(.45).getHexString(),lite='#f2f4f5',acc=b.color==='#ffffff'?'#f2d21f':'#f2f4f5';o.pivot=off;
+  const H={len:L,hw:t=>1.25*(t<.5?Math.pow(Math.sin(t/.5*Math.PI/2),.72):1-.30*((t-.5)/.5)**2),sheer:t=>2.45+.25*Math.sin(Math.PI*Math.min(1,t*1.5))-.75*Math.pow(1-Math.min(1,t/.13),2)-.35*t*t,dp:t=>.7*Math.pow(Math.sin(Math.PI*Math.min(1,.05+t*.93)),.5)+.06,n:2.7,m:1.7,ns:120,nr:36,crown:.05};
+  H.colorAt=(y,t)=>y<.12?shade:(y>1.0&&y<1.08&&t>.1&&t<.9)?lite:hc;
+  const F={len:FL,hw:t=>.62*(t<.45?Math.pow(Math.sin(t/.45*Math.PI/2),.72):1-.28*((t-.45)/.55)**2),sheer:t=>1.75+.12*Math.sin(Math.PI*t)-.6*Math.pow(1-Math.min(1,t/.14),2),dp:t=>.55*Math.pow(Math.sin(Math.PI*Math.min(1,.05+t*.93)),.5)+.05,n:2.6,m:1.7,ns:100,nr:30,crown:.05};
+  F.colorAt=(y,t)=>y<.1?shade:(t>.055&&t<.075&&y>.2)||(t>.93&&t<.945)?acc:hc;
+  o.H=H;o.bw=1.25;o.draft=.76;o.sC=[-off,0,off];o.flyH=1.7;const dAt=z=>H.sheer(z/L+.5),fz=.5,fAt=z=>F.sheer((z-fz)/FL+.5);
+  add(new THREE.Mesh(ultStem(hullGeo2(H),H,.42),hullSkin(b,H,hullMat)));add(new THREE.Mesh(deckGeo2(H,.16,.985),paint));
+  for(const sd of[-1,1]){const m=new THREE.Mesh(ultStem(hullGeo2(F),F,.5),hullSkin(b,F,hullMat,'f'));m.position.set(sd*off,0,fz);add(m);const d=new THREE.Mesh(deckGeo2(F,.2,.985),paint);d.position.set(sd*off,0,fz);add(d)}
+  // the two beams, arched up off the centre pod and down on to the floats
+  const zF=-1.2,zA=10.6,yC=dAt(4)+.05;
+  for(const sd of[-1,1]){add(new THREE.Mesh(ultBeam([[0,yC,2.2,4.4,.9],[sd*2.6,yC+.32,1.5,3.5,.85],[sd*5.6,yC+.5,.2,2.4,.75],[sd*8.6,yC+.18,-.8,2.1,.72],[sd*10.3,fAt(zF)+.12,zF,2.7,.7],[sd*(off+.35),fAt(zF)-.35,zF,3.0,.5]]),paint));
+    add(new THREE.Mesh(ultBeam([[0,yC-.1,8.6,4.2,.9],[sd*2.6,yC+.18,9,3.2,.82],[sd*5.6,yC+.34,9.8,2.2,.7],[sd*8.6,yC+.05,10.4,1.9,.68],[sd*10.3,fAt(zA)+.1,zA,2.4,.66],[sd*(off+.35),fAt(zA)-.35,zA,2.7,.5]]),paint));
+    // nets between the beams
+    const n=new THREE.BufferGeometry(),y0=yC+.1;n.setAttribute('position',new THREE.Float32BufferAttribute([sd*1.2,y0,2.4,sd*10.2,fAt(0)+.15,.2,sd*1.2,y0,8.4,sd*10.2,fAt(9)+.15,9.6],3));n.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));n.setIndex([0,1,2,1,3,2]);n.computeVertexNormals();const nm=new THREE.Mesh(n,netMat);add(nm,1);
+    // foredeck net to the bow
+    const n2=new THREE.BufferGeometry();n2.setAttribute('position',new THREE.Float32BufferAttribute([sd*.8,dAt(-7)+.02,-7,sd*1.0,y0,1,sd*7,yC+.3,-.4],3));n2.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,0,1,1,1],2));n2.setIndex([0,2,1]);n2.computeVertexNormals();add(new THREE.Mesh(n2,netMat),1)}
+  // centre pod: a low faired cockpit with two small bubbles beside the mast, solar panels and a bright foredeck flash
+  {const pod=new THREE.Mesh(new THREE.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),paint);pod.scale.set(2.3,.62,6.6);pod.position.set(0,yC+.12,6.6);add(pod);for(const sd of[-1,1]){const g=new THREE.Mesh(new THREE.SphereGeometry(1,18,10,0,Math.PI*2,0,Math.PI/2),glass);g.scale.set(.52,.5,1.05);g.position.set(sd*1.25,yC+.55,ULT.mz+1.7);add(g,1)}
+    for(const z of[9.2,10.7])for(const sd of[-1,1])box(1.1,.03,1.25,dark,sd*.62,yC+.12+.62*Math.sqrt(Math.max(0,1-((z-6.6)/6.6)**2-(.62/2.3)**2))+.02,z,1);
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.0,4.6),M(acc,{roughness:.5,side:THREE.DoubleSide}));fl.rotation.x=-Math.PI/2;fl.position.set(0,dAt(-9)+.2,-9);add(fl,1);for(const sd of[-1,1]){const w=new THREE.Mesh(winchGeo(1.5),steel);w.position.set(sd*1.5,yC+.5,6.4);add(w,1)}}
+  // appendages: board and T-rudder on the centreline, cassette rudders on the floats
+  {const db=new THREE.Mesh(foilGeo(1.25,.9,4.6,.1,.15),dark);db.position.set(0,-.3,-.6);add(db);for(const h of[-1,1]){const e=new THREE.Mesh(foilGeo(.7,.35,1.7,.1,.1),dark);e.position.set(0,-4.75,-.45);e.rotation.z=h*Math.PI/2;add(e)}}
+  const tRud=(x,z,y0,span)=>{const g=new THREE.Group();g.position.set(x,y0,z);g.add(new THREE.Mesh(foilGeo(.72,.5,span,.11,.1),dark));for(const h of[-1,1]){const e=new THREE.Mesh(foilGeo(.5,.28,1.15,.1,.05),dark);e.position.set(0,-span+.1,.1);e.rotation.z=h*Math.PI/2;g.add(e)}add(g)};
+  tRud(0,L/2-.5,.1,3.3);for(const sd of[-1,1]){tRud(sd*off,fz+FL/2-.25,.1,3.4);box(.34,2.1,.75,paint,sd*off,fAt(15)+.75,fz+FL/2-.2);box(.36,.55,.78,dark,sd*off,fAt(15)+2.05,fz+FL/2-.2)}
+  // L-foils: leeward down, windward drawn up; either way the head shows above the deck beside the forward beam
+  o.lf=[];for(const sd of[-1,1]){const g=new THREE.Group();g.position.set(sd*off,0,1.4);add(g);g.add(new THREE.Mesh(foilGeo(1.15,.95,5.3,.1,.1),dark));const up=new THREE.Mesh(foilGeo(1.15,1.05,1.9,.1,0),dark);up.rotation.z=Math.PI;up.position.y=-.02;g.add(up);const tip=new THREE.Mesh(foilGeo(.95,.5,3.6,.1,.14),dark);tip.position.set(0,-5.2,.1);tip.rotation.z=-sd*(Math.PI/2-.16);g.add(tip);o.lf.push({g,sd,c:0})}
+  // rig
+  const mz=ULT.mz,mh=ULT.mh,mb=yC+.62,rk=ULT.rake,at=f=>[0,mb+mh*f*Math.cos(rk),mz+mh*f*Math.sin(rk)];o.mz=mz;o.mh=mh;o.boomY=mb+.42;o.bl=12.1;
+  const tilt=new THREE.Group();tilt.position.set(0,mb,mz);tilt.rotation.x=rk;add(tilt);o.mastG=new THREE.Group();tilt.add(o.mastG);const ms=new THREE.Mesh(new THREE.CylinderGeometry(.17,.27,mh,20),paint);ms.scale.z=2.7;ms.position.y=mh/2;o.mastG.add(ms);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.5,16),dark);cap.scale.z=2.7;cap.position.y=mh-.1;o.mastG.add(cap);
+  for(const sd of[-1,1]){wire(at(.80),[sd*off,fAt(8.2)+.05,8.2],.026);wire(at(.97),[sd*1.1,yC+.3,12.4],.016)}
+  const furl=(T,Hd,r)=>{const a=V3(...T),c=V3(...Hd),d=c.clone().sub(a),n=d.length(),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.35,r,n*.96,10,14),M('#23272b',{roughness:.75}));const p=m.geometry.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),k=1+.16*Math.sin(y*3.1+Math.atan2(p.getZ(i),p.getX(i)));p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}m.geometry.computeVertexNormals();m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V3(0,1,0),d.normalize());add(m);const dr=new THREE.Mesh(new THREE.CylinderGeometry(r*1.7,r*1.7,.22,14),steel);dr.position.copy(a).addScaledVector(d,.18);dr.quaternion.copy(m.quaternion);add(dr,1);wire(T,Hd,.014)};
+  furl([0,dAt(-7.3)+.25,-7.3],at(.74),.17);furl([0,dAt(-4.2)+.25,-4.2],at(.58),.15);
+  const tk=[0,dAt(-12.4)+.22,-12.4];o.jh=at(.815);o.jh[2]-=.45;wire(tk,o.jh,.02);add(tube(V3(0,dAt(-L/2+1)-.1,-L/2+1),V3(0,dAt(-L/2+1)+.2,-L/2-1.6),.09,carbon));
+  o.piv=new THREE.Group();o.piv.position.set(0,o.boomY,mz);add(o.piv);const bm=new THREE.Mesh(new THREE.BoxGeometry(.42,.5,o.bl),paint);bm.position.set(0,-.22,o.bl/2);o.piv.add(bm);
+  o.head=at(.992);o.fore=tk;o.hounds=at(.8);o.jl=mz-tk[2]-.7;o.sqTop=true;o.hdl=[0,o.head[1]-.12,o.head[2]+6];o.bsprit=[0,dAt(-L/2+1)+.2,-L/2-1.6];o.roach=v=>ultChord(v)/(12.1-6.1*v);
+  o.sailM=(q,j)=>ultSail(q,j);
+  addCrew({z:5.0,fixed:-1,seat:1.25,y:yC+.55,role:'helm'});addCrew({z:7.2,fixed:1,seat:1.3,y:yC+.62,role:'trim'});addCrew({z:8.4,fixed:-1,seat:1.2,y:yC+.55,role:'grind'})}
 /* ---- games/windward/boats3d.js ---- */
 /* windward/boats3d: Windward-only part */
 function acNumTex(b){const c=document.createElement('canvas');c.width=256;c.height=112;const g=c.getContext('2d');g.fillStyle='rgba(255,255,255,.95)';g.font='800 96px "Barlow Semi Condensed",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String((b.id||0)+1),128,60);
@@ -3154,36 +3219,7 @@ function makeBoat30(b){
     o.sailM=(b,j)=>darkSailMat(b,'#26292d',j?null:'#d23a2f',j);
     const rx=z=>hullX(H,z/L+.5,dAt(z))*.92;addCrew({z:11.6,seat:1.9,role:'helm'});addCrew({z:8.6,seat:2.4,role:'trim'});addCrew({z:5.4,seat:1.2,role:'trim'});
     for(const z of[-6,-3.5,-1,1.5])addCrew({z,rail:rx(z),role:'rail'});
-  }else if(ty==='tri'){   // Ultim foiling trimaran in the style of Gitana 17: slim main hull and floats, two arched beams, L-foils in the floats, T-foil rudders, rotating mast
-    const L=TT.len,pl=b.color==='#ffffff',hc=pl?'#1d2433':b.color,gold='#c8a050',off=10.6;o.pivot=off;
-    const strip=(H2)=>(y,t)=>y<.18?'#e4e7ea':(y>H2.sheer(t)-.55&&y<H2.sheer(t)-.42)?gold:hc;
-    const H={len:L,hw:t=>1.55*(t<.42?Math.pow(Math.sin(t/.42*Math.PI/2),.8):1-.38*((t-.42)/.58)**2),sheer:t=>2.3+.6*Math.pow(1-t,2)-.15*t,dp:t=>.85*Math.pow(Math.sin(Math.PI*Math.min(1,.03+t*.96)),.5)+.05,n:2.4,m:1.6,ns:120,nr:36};H.colorAt=strip(H);
-    const FL=29.5,F={len:FL,hw:t=>.82*(t<.38?Math.pow(Math.sin(t/.38*Math.PI/2),.8):1-.3*((t-.38)/.62)**2),sheer:t=>1.7+.55*Math.pow(1-t,2),dp:t=>.62*Math.pow(Math.sin(Math.PI*Math.min(1,.03+t*.96)),.5)+.05,n:2.4,m:1.6,ns:90,nr:28};F.colorAt=strip(F);
-    o.H=H;o.bw=1.55;o.draft=.85;o.sC=[-off,0,off];o.flyH=1.7;
-    const dkM=M('#c9ced3',{roughness:.8,side:THREE.DoubleSide});add(new THREE.Mesh(hullGeo2(H),hullSkin(b,H,hullMat)));add(new THREE.Mesh(deckGeo2(H,.08,.97),dkM));
-    for(const sd of[-1,1]){const fm=new THREE.Mesh(hullGeo2(F),hullSkin(b,F,hullMat,'f'));fm.position.set(sd*off,0,1);add(fm);const fd=new THREE.Mesh(deckGeo2(F,.06,.96),dkM);fd.position.set(sd*off,0,1);add(fd)}
-    const dAt=z=>H.sheer(z/L+.5),fAt=z=>F.sheer((z-1)/FL+.5),cb=M('#171b22',{roughness:.4,metalness:.2});
-    // two arched beams with a flattened, faired section; trampolines between them
-    for(const[z,r,rise] of[[-5.2,.5,1.6],[5,.42,1.1]]){for(const sd of[-1,1]){const c=new THREE.CatmullRomCurve3([V3(sd*.9,dAt(z)-.25,0),V3(sd*4.5,dAt(z)+rise,0),V3(sd*8.2,fAt(z)+rise*.7,0),V3(sd*off,fAt(z)-.1,0)]);
-      const g=new THREE.TubeGeometry(c,24,r,10,false);g.scale(1,.7,2.2);const m=new THREE.Mesh(g,M(hc,{roughness:.3}));m.position.z=z;add(m)}}
-    for(const sd of[-1,1]){const n=new THREE.Mesh(new THREE.PlaneGeometry(7.4,8.6),netMat);n.rotation.x=-Math.PI/2;n.position.set(sd*5.6,dAt(0)+.55,-.1);add(n,1)}
-    // cockpit pod with its canopy aft of the mast; central daggerboard; T-rudders on all three hulls
-    {const y=dAt(5);box(2,.55,5.5,M(hc,{roughness:.3}),0,y+.27,5.5);const cn=new THREE.Mesh(new THREE.SphereGeometry(1,20,10,0,Math.PI*2,0,Math.PI/2),glass);cn.scale.set(.95,.55,2.4);cn.position.set(0,y+.55,4.4);add(cn,1)}
-    {const db=new THREE.Mesh(foilGeo(1.1,.8,4.4,.1,.2),cb);db.position.set(0,-.4,-2.6);add(db)}
-    const tRud=(x,z,y0,span)=>{const g=new THREE.Group();g.position.set(x,y0,z);g.add(new THREE.Mesh(foilGeo(.7,.5,span,.11,.1),cb));for(const h of[-1,1]){const e=new THREE.Mesh(foilGeo(.5,.28,1.2,.1,.05),cb);e.position.set(0,-span+.1,.1);e.rotation.z=h*Math.PI/2;g.add(e)}add(g)};
-    tRud(0,L/2-.6,.1,3.2);for(const sd of[-1,1])tRud(sd*off,1+FL/2-.6,.1,3.4);
-    // L-foils through the floats: the leeward one down, the windward one raised clear
-    o.lf=[];for(const sd of[-1,1]){const g=new THREE.Group();g.position.set(sd*off,0,-3);add(g);const sh=new THREE.Mesh(foilGeo(1.1,.9,5.4,.1,.1),M(gold,{roughness:.3,metalness:.2}));g.add(sh);
-      const tip=new THREE.Mesh(foilGeo(.9,.5,2.6,.1,.12),M(gold,{roughness:.3,metalness:.2}));tip.position.set(0,-5.3,.1);tip.rotation.z=-sd*(Math.PI/2-.15);g.add(tip);o.lf.push({g,sd,c:0})}
-    // rotating mast stepped on the main hull, shrouds to the floats, forestay to the bow
-    const mz=-4.6,mh=TT.mast,mb=dAt(mz),mt=mb+mh;o.mz=mz;o.mh=mh;o.boomY=mb+1.6;o.bl=12.5;
-    o.mastG=new THREE.Group();o.mastG.position.set(0,mb,mz);add(o.mastG);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,mh,18),cb);mast.scale.z=2.2;mast.position.y=mh/2;o.mastG.add(mast);
-    for(const sd of[-1,1])wire([0,mb+mh*.88,mz],[sd*off,fAt(mz+.5),mz+.5],.025);wire([0,mb+mh*.9,mz],[0,dAt(-L/2+.4)+.1,-L/2+.4],.03);
-    add(tube(V3(0,dAt(-L/2)+.05,-L/2+.3),V3(0,dAt(-L/2)+.25,-L/2-2.2),.08,carbon));
-    o.piv=new THREE.Group();o.piv.position.set(0,o.boomY,mz);add(o.piv);const bm=new THREE.Mesh(new THREE.BoxGeometry(.3,.45,o.bl),cb);bm.position.z=o.bl/2;o.piv.add(bm);
-    o.head=[0,mt-.4,mz];o.fore=[0,dAt(-L/2+.4)+.15,-L/2+.4];o.hounds=[0,mb+mh*.88,mz];o.jh=[0,mb+mh*.86,mz-.4];o.jl=10.5;o.sqTop=true;o.bsprit=[0,dAt(-L/2)+.3,-L/2-2.2];
-    o.sailM=(b,j)=>darkSailMat(b,'#2a2f36',gold,j);
-    addCrew({z:4.2,fixed:-1,seat:.55,y:dAt(4.2)+.05,role:'helm'});addCrew({z:5.6,fixed:1,seat:.55,y:dAt(5.6)+.05,role:'trim'});addCrew({z:7,fixed:-1,seat:.55,y:dAt(7)+.05,role:'grind'});
+  }else if(ty==='tri'){ultimBuild({b,o,add,box,wire,hullMat,carbon,steel,glass,addCrew});
   }else if(ty==='f50'){f50Build({b,o,add,box,wire,hullMat,carbon,steel,glass,addCrew});
   }else if(ty==='imoca'){imocaBuild({b,o,add,box,wire,hullMat,carbon,steel,glass,addCrew});
   }else if(ty==='waszp'){   // Waszp: 3.35 m hull fine at the forefoot and full at the deck, aluminium wing bars with tramps (2.25 m), unstayed two-piece carbon mast,
@@ -3238,7 +3274,7 @@ function makeBoat30(b){
   o.jib=new THREE.Mesh(sailGeo3(),ty==='ac'?acSailMat(b,1):sm);
    
    o.jib.frustumCulled=false;add(o.jib);
-  if(o.sailM){o.main.material=o.sailM(b,0);o.jib.material=o.sailM(b,1)}if(TT.noJib)o.jib.visible=false;
+  if(o.sailM){o.main.material=o.sailM(b,0);o.jib.material=o.sailM(b,1)}if(TT.noJib)o.jib.visible=false;if(o.roach)o.main.userData.roach=o.roach;
   if(o.wing)o.main.visible=false;
   if(TT.kite){o.kite=new THREE.Mesh(sailGeo3(),new THREE.MeshStandardMaterial({color:b===S?0xff5b45:new THREE.Color(b.color).lerp(new THREE.Color('#ffffff'),.25),roughness:.7,side:THREE.DoubleSide}));if(o.kiteM)o.kite.material=o.kiteM;o.kite.frustumCulled=false;add(o.kite)}
   if(b===S){o.optLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0,0,0),V3(0,0,1)]),new THREE.LineDashedMaterial({color:0x6dfc9c,dashSize:.4,gapSize:.3,depthTest:false}));o.optLine.renderOrder=6;add(o.optLine)}
@@ -3277,7 +3313,7 @@ function updBoat3(o,rt,dt){
     else if(b.type==='ac'){const cl=[b.bs*Math.sin(a)*bl,bY+.05,mz+.5+Math.cos(a)*bl],hl=[head[0],head[1]-.35,head[2]+3.3],ox=Math.cos(a)*.2,oz=-Math.sin(a)*.2*b.bs;
       sailUpd(o.main,[side*ox,bY+.05,mz+.45+oz],[side*ox*.4,head[1],head[2]],cl,side,camb*1.05,fl,.12+.2*fl,1,0,rt,hl);
       sailUpd(o.main2,[-side*ox,bY+.05,mz+.45-oz],[-side*ox*.4,head[1],head[2]],cl,side,Math.max(.01,camb*.55),fl,.12+.2*fl,1,0,rt,hl)}
-    else{if(o.gaffG)o.gaffG.rotation.y=b.bs*a*.92;sailUpd(o.main,[0,bY+.05,mz],head,[b.bs*Math.sin(a)*bl,bY+.05,mz+Math.cos(a)*bl],side,camb,fl,.2+.3*fl,1,0,rt,o.gaff?[b.bs*Math.sin(a*.92)*o.gaff[1],head[1]+o.gaff[0],mz+Math.cos(a*.92)*o.gaff[1]]:sq?[head[0],head[1]-.3,head[2]+bl*.32]:null)}
+    else{if(o.gaffG)o.gaffG.rotation.y=b.bs*a*.92;sailUpd(o.main,[0,bY+.05,mz],head,[b.bs*Math.sin(a)*bl,bY+.05,mz+Math.cos(a)*bl],side,camb,fl,.2+.3*fl,1,0,rt,o.gaff?[b.bs*Math.sin(a*.92)*o.gaff[1],head[1]+o.gaff[0],mz+Math.cos(a*.92)*o.gaff[1]]:o.hdl?[o.hdl[0],o.hdl[1],o.hdl[2]]:sq?[head[0],head[1]-.3,head[2]+bl*.32]:null)}
     const jibOn=b.spin<.6&&!o.TT.noJib;o.jib.visible=jibOn;
     if(jibOn){const ja=clamp(a*.75,8*D,40*D),T0=o.fore,jl=o.jl||(b.type==='dinghy'?2:b.type==='cat'?2.8:b.type==='ac'?6.4:4.3),jh=o.jh||(b.type==='ac'?[0,o.hounds[1],mz-.45]:[0,head[1]*(b.type==='yacht'?.8:.75),mz-.3]);
       sailUpd(o.jib,T0,jh,[b.bs*Math.sin(ja)*jl,T0[1]+.35,T0[2]+Math.cos(ja)*jl],side,camb*.9,fl,.12,1,0,rt)}
@@ -3295,7 +3331,7 @@ function updBoat3(o,rt,dt){
 function hullMask(t3){const U=t3.seaU,cp=t3.cam.position,list=[];for(const [b,o] of t3.boatObj){if(!o.grp.visible||b.sunk||o.y===null)continue;list.push([Math.hypot(b.x-cp.x,b.y-cp.z),b,o])}list.sort((a,c)=>a[0]-c[0]);
   for(let i=0;i<8;i++){const e=list[i];if(!e){U.uHA.value[i].set(0,0,0,0);continue}const b=e[1],o=e[2],ty=b.type==='cat'?1:(b.type==='ac'?3:0),hb=b.type==='cat'?.36:(o.bw||1.7);
     let L2=o.maskL||o.TT.len*.5,ty2=ty,hb2=hb;    // warships: mask to the waterline, not the widest beam
-    U.uHA.value[i].set(b.x,b.y,b.h,1);U.uHB.value[i].set(L2,hb2*.94,o.grp.position.y,ty2);U.uHC.value[i].set(o.r+o.heel.rotation.z,o.p,o.heel.position.x,o.maskD===undefined?(b.type==='opti'||!o.H?Math.min(.05,o.draft||.6):-.5*o.H.sheer(.6)):o.maskD)}}
+    U.uHA.value[i].set(b.x,b.y,b.h,o.H?1+Math.max(.2,o.H.sheer(.55)+.12):1);U.uHB.value[i].set(L2,hb2*.94,o.grp.position.y,ty2);U.uHC.value[i].set(o.r+o.heel.rotation.z,o.p,o.heel.position.x,o.maskD===undefined?(b.type==='opti'||!o.H?Math.min(.05,o.draft||.6):-.5*o.H.sheer(.6)):o.maskD)}}
 function makeBoat3(b){return makeBoat30(b)}
 /* ---- shared/boats3d.js ---- */
 /* windward/boats3d: procedural 3D boats per class: hull lines (Engine.loft), keels and rudders as NACA
@@ -3395,6 +3431,7 @@ const SKINS=['#e3b08a','#c68e66','#8d5a3b','#f0c8a8','#b07850'];
 function sailUpd(m,T,Hd,Cl,side,camb,fl,tw,f,fwd,rt,HdL){const P=m.geometry.attributes.position.array,HL=HdL||Hd;let k=0;
   for(let j=0;j<=GH;j++){const v=j/GH,lx=T[0]+(Hd[0]-T[0])*v,ly=T[1]+(Hd[1]-T[1])*v,lz=T[2]+(Hd[2]-T[2])*v;
     let ex=Cl[0]+(HL[0]-Cl[0])*v,ey=Cl[1]+(HL[1]-Cl[1])*v,ez=Cl[2]+(HL[2]-Cl[2])*v;
+    if(m.userData.roach){const r=m.userData.roach(v);ex=lx+(ex-lx)*r;ez=lz+(ez-lz)*r}
     if(tw){const a=side*tw*v,dx=ex-lx,dz=ez-lz,c=Math.cos(a),s=Math.sin(a);ex=lx+dx*c+dz*s;ez=lz-dx*s+dz*c}
     const cx2=ex-lx,cz2=ez-lz,cl=Math.hypot(cx2,cz2)||1;let nx=side*cz2/cl,nz=-side*cx2/cl;if(fwd){nz-=fwd;const l=Math.hypot(nx,nz);nx/=l;nz/=l}
     const depth=camb*cl*(1-v*.3);
@@ -4085,9 +4122,9 @@ const SPEC={
   jclass:{t:'J Class',s:'Rainbow, JH2',loa:40,beam:6.37,draft:4.8,air:53.7,kg:175000,sa:[950,1500],top:15,topT:'about 15',crew:27,crewT:'25 to 28',by:'W. Starling Burgess 1934 · rebuilt by Dykstra 2012',
     d:'The 1934 America\'s Cup defender, rebuilt in aluminium to her original lines. 175 tonnes: slow to turn and slow to stop, but she keeps her way through a tack and reaches beautifully.',
     pf:{bow:5.6,st:7.3,fb:1.5,cd:1.35,keel:'long',mx:.4,boom:.49,sprit:.4}},
-  tri:{t:'Ultim trimaran',s:'In the style of Gitana 17',loa:32,beam:23,draft:5.4,draftT:'5.4 m foils',air:37,kg:15500,sa:[450,650],top:50.7,crew:6,crewT:'1 to 6',by:'Guillaume Verdier · 2017',
+  tri:{t:'Ultim trimaran',s:'Ultim 32/23 class',loa:32,beam:23,draft:5.4,draftT:'5.4 m foils',air:37,kg:15500,sa:[425,645],top:50.7,crew:6,crewT:'1 to 6',by:'Class proportions · 2017 to today',
     d:'The first ocean trimaran built to fly: L-foils in the floats and T-foil rudders lift 15.5 tonnes clear of the sea. Here she lifts off at about 17 knots and tacks slowly.',
-    pf:{fb:2.3,cd:.85,keel:'lfoil',mx:.36,boom:.39,sprit:2.2,multi:1}},
+    pf:{fb:2.3,cd:.85,keel:'lfoil',mx:.6,boom:.38,sprit:1.6,multi:1}},
   maxi:{t:'Maxi 88',s:'In the style of Rambler 88',loa:27,beam:7.1,draft:6,air:41.5,kg:22800,sa:[605,920],top:37,crew:20,crewT:'20',by:'Juan Kouyoumdjian · 2014',
     d:'A canting-keel super maxi built to beat 100-footers. The keel swings to windward for power, with twin daggerboards, twin rudders and chined topsides.',
     pf:{fb:1.9,cd:.95,keel:'cant',mx:.43,boom:.39,sprit:3}},
@@ -4207,10 +4244,10 @@ function compassPolar(c,m,r){const T=TYPES[S.type],R0=r*.86/polarTop(S),wf=S.wf,
   c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(tx,ty,6,0,7);c.stroke();c.fillStyle='#ffd23f';c.beginPath();c.arc(ux,uy,5,0,7);c.fill();c.restore()}
 function courseScale(ty){if(CSCALE[ty])return CSCALE[ty];const T=TYPES[ty]||TYPES.yacht; const a=vmgs(ty,14),y=vmgs('yacht',14),k=.5*(a.up/y.up+a.dn/y.dn);
   return CSCALE[ty]=Math.max(Math.pow(k,.6)*Math.pow(T.len/10,.25),10*T.len/210)}
-function tri2D(b,L,B,lw){const off=B/2-.85*PX,hwF=1.7*PX,hwM=3.1*PX;
-  cx.fillStyle='rgba(28,38,46,.7)';cx.fillRect(-off,-L*.16,off*2,L*.3);
-  cx.strokeStyle='#1d2b33';cx.lineWidth=lw*3.2;cx.beginPath();for(const yy of[-L*.16,L*.14]){cx.moveTo(-off,yy);cx.lineTo(off,yy)}cx.stroke();
-  for(const sd of[-1,1]){cx.save();cx.translate(sd*off,L*.03);hullPath(cx,L*.92,hwF);cx.fillStyle=b.color;cx.fill();cx.strokeStyle='#1d2b33';cx.lineWidth=lw;cx.stroke();cx.restore()}
+function tri2D(b,L,B,lw){const off=B/2-.85*PX,hwF=1.4*PX,hwM=2.6*PX;
+  cx.fillStyle='rgba(28,38,46,.7)';cx.fillRect(-off,-L*.03,off*2,L*.34);
+  cx.strokeStyle='#1d2b33';cx.lineWidth=lw*3.2;cx.beginPath();for(const yy of[-L*.03,L*.32]){cx.moveTo(-off,yy);cx.lineTo(off,yy)}cx.stroke();
+  for(const sd of[-1,1]){cx.save();cx.translate(sd*off,L*.015);hullPath(cx,L*.97,hwF);cx.fillStyle=b.color;cx.fill();cx.strokeStyle='#1d2b33';cx.lineWidth=lw;cx.stroke();cx.restore()}
   hullPath(cx,L,hwM);cx.fillStyle=b.color;cx.fill();cx.strokeStyle='#1d2b33';cx.lineWidth=lw;cx.stroke()}
 // Black 3Di-style racing sails with an optional accent and the sail number; the Waszp's clear film sail with its red division panel
 const DSAIL=new Map();
@@ -4841,9 +4878,9 @@ navLights=function(o,X){const TT=o.TT,g=new THREE.Group(),L=TT.len,H=o.H,sh=t=>H
 /* windward/staysail: the second headsail on the boats that really carry one inside the jib (the IMOCA has her own J3).
  *   J Class    the double-headed rig of the 1930s: jib and staysail together on every point of sail, and the staysail stays up under the kite
  *   Maxi 88    a staysail inside the headsail once she bears away, and under the spinnaker
- *   Ultim      J1 with the J3 inside it when reaching and running
+ * The Ultim sails with one headsail set and the smaller ones furled on their stays (ultim.js).
  * It is set and dropped by the crew; the speeds already allow for the full sail plan. */
-const STAYS={jclass:{at:.44,h:.60,f:.92,min:0},maxi:{at:.40,h:.62,f:.9,min:62},tri:{at:.42,h:.60,f:.9,min:62}};
+const STAYS={jclass:{at:.44,h:.60,f:.92,min:0},maxi:{at:.40,h:.62,f:.9,min:62}};
 const stayWant=b=>{const q=STAYS[b.type];return q&&!b.sunk&&(Math.abs(b.twa)/D>=q.min||(b.spin||0)>.3)?1:0};
 {const o0=makeBoat3;makeBoat3=function(b){const o=o0.apply(this,arguments),q=STAYS[b.type];if(!q||!o.fore||!o.head)return o;const L=o.TT.len,z=o.fore[2]+(o.mz-o.fore[2])*q.at,yd=o.H?o.H.sheer(clamp(z/L+.5,0,1))+.12:o.fore[1],mb=o.boomY-1.2,H=[0,mb+(o.head[1]-mb)*q.h,o.mz-.3];
   const m=new THREE.Mesh(sailGeo3(),o.jib.material.clone());if(b.type==='jclass')o.jl=9.4;m.material.color.setScalar(1.25);if(m.material.emissiveIntensity)m.material.emissiveIntensity*=1.9;   // the inner sail catches light through the slot, so the two read apart
@@ -4922,7 +4959,7 @@ void main(){
   float web=f1.r*.66+f2.r*.34,soft=.34+.5*smoothstep(.1,1.2,px);
   float fo=smoothstep(1.-cov-soft*.35,1.-cov+soft,web+.22*cov)*smoothstep(0.,.12,cov);
   vec2 sw=w+rs*1.2+vec2(r3.x*5.,0.);float str=texture2D(uFoam,vec2(sw.x/13.+n1*.8,sw.y/61.)).r*.6+texture2D(uFoam,vec2(sw.x/4.7+.4,sw.y/23.)).r*.4,stk=ws*smoothstep(.34,.92,str+.18*(n0-.5))*ptc*smoothstep(.12,.75,web)*(.30+.35*uSea)*(.5+.7*n1);
-  float wk=clamp(wf*.8,0.,1.),wfo=smoothstep(1.02-wk,1.30-wk,web+.30*wk+.12*f2.g)*smoothstep(0.,.1,wk);
+  float wk=clamp(wf*.8,0.,1.)*clamp(.25+1.25*(noise(p*.37)*.6+noise(p*1.1+7.)*.4),0.,1.),wfo=smoothstep(.98-wk,1.42-wk,web*.8+.30*wk+.24*f2.g+.10*f1.b)*smoothstep(0.,.1,wk);
   col=mix(col,vec3(.17,.36,.39)*uLight*uSeaT,clamp(wk*.55+brk*ws*.20*ptc,0.,.6));   // air carried under turns the water pale
   fo=clamp(max(fo*.9,wfo*.95),0.,1.)*mix(1.,.45+.62*f2.g,near)*(.72+.34*smoothstep(.2,.9,web));
   vec3 fc=mix(vec3(.80,.86,.89),vec3(.97),.35+.65*dl)*mix(vec3(1.),uSunC,.22)*(.28+.72*uLight)*mix(1.,.84,uCloud);
@@ -4938,7 +4975,7 @@ void main(){
 function waterInit(){const m=T3.sea.material,fs=m.fragmentShader,i=fs.indexOf('void main(){');if(i<0||m.userData.water)return;const t=waterTex();Object.assign(m.uniforms,{uRip:{value:t.r},uFoam:{value:t.f},uSd:{value:new THREE.Vector2(0,1)}});m.fragmentShader=fs.slice(0,i)+WATER_MAIN;m.userData.water=true;m.needsUpdate=true;
   // the churn astern: the same lace, dying away thread by thread, lit by the same light
   const f=T3.foamM.material;Object.assign(f.uniforms,{uFoam:{value:t.f},uLight:m.uniforms.uLight,uSunC:m.uniforms.uSunC,uCloud:m.uniforms.uCloud});
-  f.fragmentShader=`uniform sampler2D uFoam;uniform float uLight,uCloud;uniform vec3 uSunC;varying float vA;varying vec2 vU,vP;void main(){float d=length(vU-.5)*2.;if(d>1.)discard;float cov=clamp(vA*3.4,0.,1.)*(1.-d*d),w=texture2D(uFoam,vP/3.7).r*.62+texture2D(uFoam,vP.yx/1.45).r*.38;
+  f.fragmentShader=`uniform sampler2D uFoam;uniform float uLight,uCloud;uniform vec3 uSunC;varying float vA;varying vec2 vU,vP;void main(){float d=length(vU-.5)*2.;if(d>1.)discard;vec4 b1=texture2D(uFoam,vP/19.);vec2 q=vP+(b1.bb-.5)*.7;float cov=clamp(vA*3.4,0.,1.)*(1.-d*d)*(.55+.6*b1.b),w=texture2D(uFoam,q/3.7).r*.50+texture2D(uFoam,q.yx/1.45).r*.30+texture2D(uFoam,q/.9).g*.20;
     float a=smoothstep(.88-cov*.85,1.36-cov*.85,w+.42*cov);gl_FragColor=vec4(vec3(.93,.965,.985)*mix(vec3(1.),uSunC,.25)*(.28+.72*uLight)*mix(1.,.86,uCloud),a*.8);}`;f.needsUpdate=true}
 /* ---- games/windward/perf.js ---- */
 /* windward/perf: smooth on any computer, tablet or phone, with the boats always sharp.
