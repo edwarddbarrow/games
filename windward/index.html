@@ -1913,10 +1913,11 @@ function penaltyTrack(b,dt){if(b.pen<=0)return;b.penT+=dt;
 // Rule 15: a boat that has just tacked or gybed into the right of way must first give the others room to keep clear
 const FRESH=10,fresh=b=>b.turnT!==undefined&&Wd.t>=b.turnT&&Wd.t-b.turnT<FRESH;
 function turnTrack(b){const s=b.twa>=0?1:-1;if(b.sideT===undefined){b.sideT=s;return}if(Math.abs(b.twa)<30*D)return;if(s!==b.sideT){b.sideT=s;b.turnT=Wd.t}}
-function whyFresh(b,o,w){if(b.pen>0||o.pen>0)return w;const fb=fresh(b),fo=fresh(o);if(fb&&!fo)return w||'turned too close, Rule 15';if(fo&&!fb&&!/Rule 1[38]/.test(w))return'';return w}
+function whyFresh(b,o,w){if(b.pen>0||o.pen>0||b.ocs||o.ocs)return w;const fb=fresh(b),fo=fresh(o);if(fb&&!fo)return w||'turned too close, Rule 15';if(fo&&!fb&&!/Rule 1[38]/.test(w))return'';return w}
 // Returns the rule a boat breaks if it fails to keep clear of o, or '' if b has right of way
 function why(b,o){return whyFresh(b,o,whyBase(b,o))}
 function whyBase(b,o){
+  if(b.ocs&&!o.ocs&&R.state==='racing')return'returning to start, Rule 21';if(o.ocs&&!b.ocs&&R.state==='racing')return'';
   if(b.pen>0&&!o.pen)return'taking a penalty, Rule 21';if(o.pen>0&&!b.pen)return'';
   const bt=Math.abs(b.twa)<30*D,ot=Math.abs(o.twa)<30*D;
   if(bt&&!ot)return'tacking, Rule 13';if(ot&&!bt)return'';
@@ -1962,14 +1963,14 @@ function prog(b){if(b.sunk)return -3e6;if(b.fin!==null)return 1e9-b.fin;if(!cour
 /* windward/racing: game-only part */
 function raceBoat(b,px,py){
   if(b.sunk)return;
-  const {U:Uv,Rv,half}=course,l0=px*Uv.x+py*Uv.y,l1=b.x*Uv.x+b.y*Uv.y,inL=Math.abs(b.x*Rv.x+b.y*Rv.y)<half,up=l0<0&&l1>=0&&inL;
+  const {U:Uv,Rv,half}=course,L2=TYPES[b.type].len/2,l1=bowU(b),l0=b.bowT!==undefined&&Math.abs(Wd.t-b.bowT)<1?b.bowL:l1-(b.x-px)*Uv.x-(b.y-py)*Uv.y,inL=Math.abs((b.x+Math.sin(b.h)*L2)*Rv.x+(b.y-Math.cos(b.h)*L2)*Rv.y)<half,up=l0<0&&l1>=0&&inL;b.bowL=l1;b.bowT=Wd.t;   // the bow makes the crossing
   let HP=null;
   const rr=TYPES[b.type].len/2+3;
   for(const m of course.marks){if(Math.abs(m.x-b.x)>rr||Math.abs(m.y-b.y)>rr)continue;   // hull outline vs buoy
     HP=HP||hullPoly(b);const hit=buoyHit(HP,m,m.small?.8:1.1);
     if(hit){b.x+=hit.x;b.y+=hit.y;if(Wd.t>b.touchCd){b.touchCd=Wd.t+8;b.u*=.75;if(b.started&&b.fin===null)addPen(b,1,'touched mark '+m.n+' (Rule 31)')}}}
   if(R.state!=='racing')return;
-  if(!b.started){if(b.ocs){if(l1<-2){b.ocs=false;if(b===S)toast('Cleared. Now cross the line to start')}}else if(up){b.started=true;if(b===S)toast('Started! Beat to mark 1')}return}
+  if(!b.started){if(b.ocs){if(hullU(b)<-.5){b.ocs=false;toast(b===S?'Cleared. Now cross the line to start':b.name+' is back below the line')}}else if(up){b.started=true;if(b===S)toast('Started! Beat to mark 1')}return}
   if(b.fin!==null)return;
   const st=course.steps[b.seqI];
   if(st){const M=course.marks[st.m];
@@ -2017,9 +2018,9 @@ function ai(b,rd){
     if(b.ocs)tgtH=brg(b,{x:b.x-Uv.x*30,y:b.y-Uv.y*30});
     else{const lu=b.x*Uv.x+b.y*Uv.y,sl=b.x*Rv.x+b.y*Rv.y,hw=course.half,inside=Math.abs(sl)<hw-6,pre=R.state==='pre';
       // pre-start: aim for own slot. After the gun: if outside the line ends, get back below the line between them, then cross
-      const ts=pre?b.slot:clamp(sl,-hw+10,hw-10),u2=!inside?(lu>-3?-25:-10):(pre?6:12);
+      const ts=pre?b.slot:clamp(sl,-hw+10,hw-10),missed=!pre&&bowU(b)>0,u2=missed?-18-TT.len:!inside?(lu>-3?-25:-10):(pre?6:12);   // past the line without having started: go back below it
       tgtH=nav(b,{x:Uv.x*u2+Rv.x*ts,y:Uv.y*u2+Rv.y*ts},wfP,upA,sk);   // aim for own slot on the line
-      if(pre||(b.go&&-lu<startDepth(b.type)*1.5&&inside)){const p=startAI(b,wfP,sk);tgtH=p.h;if(p.sheet!==null)sheetT=Math.max(sheetT,p.sheet)}}
+      if(!missed&&(pre||(b.go&&-lu<startDepth(b.type)*1.5&&inside))){const p=startAI(b,wfP,sk);tgtH=p.h;if(p.sheet!==null)sheetT=Math.max(sheetT,p.sheet)}}
   }else{
     const wp=waypoint(b),rel=wrap(wfP-brg(b,wp));tgtH=nav(b,wp,wfP,upA,sk);
     wantKite=TT.kite&&Math.abs(rel)>105*D&&dist(b,wp)>(35+(1-sk)*25)&&Wd.t>b.kiteAt&&b.tws<15+sk*10&&env.rain<.6;
@@ -2071,7 +2072,7 @@ function waypoint(b){const st=course.steps[b.seqI];if(!st)return{x:course.U.x*12
 function tick(rd){rwSnap();
   const GM=GameModes.get(mode),dt=rd*C.timeScale,cen=course&&!course.long&&course.L<330?course.mid:course?S:MP.on?{x:0,y:0}:S;
   shiftTick();weather(Wd,dt,cen.x,cen.y);
-  if(Engine.race.startGun(R,Wd.t)){SND.horn(1.4,220);toast('GO!');for(const b of boats)if(b.x*course.U.x+b.y*course.U.y>0){b.ocs=true;if(b===S)toast('Over early! Dip back below the start line')}}
+  if(Engine.race.startGun(R,Wd.t)){SND.horn(1.4,220);toast('GO!');gunCall()}recallTick();
   if((O.auto||S.attract)&&!K.up&&!K.down)S.sheet=clamp(S.sheet+clamp(clamp((S.opt-5)/83,0,1)-S.sheet,-.45*rd,.45*rd),0,1);
   else S.sheet=clamp(S.sheet+((K.down?1:0)-(K.up?1:0))*.45*rd,0,1);
       // keys turn the wheel; let go and it eases back amidships
@@ -2372,7 +2373,7 @@ function hud(){lessonHud();
   const t=target();
   if(t){const d=dist(t,S)||1;$('vmg').textContent=((S.vx*(t.x-S.x)+S.vy*(t.y-S.y))/d/KT).toFixed(1)+' kn'}else $('vmg').textContent='-';
   { // right-of-way call: who gives way to whom, from the same rules the AI follows
-    const RW={'port tack':'you are on port tack','windward boat':'you are the windward boat','clear astern':'you are overtaking from astern','tacking':'you are tacking','turned too close':'you have only just turned','mark-room':'they are inside at the mark','taking a penalty':'you are doing penalty turns'};
+    const RW={'port tack':'you are on port tack','windward boat':'you are the windward boat','clear astern':'you are overtaking from astern','tacking':'you are tacking','returning to start':'you are going back to restart','turned too close':'you have only just turned','mark-room':'they are inside at the mark','taking a penalty':'you are doing penalty turns'};
     let msg='',cls='',best=1e9;
     if(((course&&mode==='fleet')||mode==='school')&&S.fin===null&&!S.sunk)for(const o of boats){if(o===S||o.sunk||o.fin!==null)continue;const dx=o.x-S.x,dy=o.y-S.y;if(dx*dx+dy*dy>6400)continue;
       const c=Engine.ai.cpa(dx,dy,o.vx-S.vx,o.vy-S.vy,15),t=c.t,cpa=c.d,near=dx*dx+dy*dy<900;
@@ -2385,10 +2386,10 @@ function hud(){lessonHud();
   if(GM.hud&&GM.hud(at))return;
   if(!course){$('raceLbl').textContent=mode==='school'&&SC?'Sailing school · lesson '+(SC.i+1)+' of '+SCH.length:'Free sail';$('timer').textContent='';cn.style.display='none';cn.className='';return}
   const st=course.steps[S.seqI];
-  $('raceLbl').textContent=R.state==='pre'?'Starting sequence: stay below the line':S.fin!==null?(isTrial()?'Finished':'Finished '+ord(R.rank.indexOf(S)+1)):S.ocs?'OCS: dip back below the line':!S.started?'Cross the start line':st?(course.laps===1?'Mark ':'Lap '+st.lap+'/2 · Mark ')+course.marks[st.m].n+' to port · '+Math.round(dist(course.marks[st.m],S))+' m':'Finish line · '+Math.round(Math.hypot(S.x,S.y))+' m';
+  $('raceLbl').textContent=R.state==='pre'?'Starting sequence: stay below the line':S.fin!==null?(isTrial()?'Finished':'Finished '+ord(R.rank.indexOf(S)+1)):R.recallAt?'General recall: new start coming':S.ocs?'Early start: go back below the line':!S.started?'Cross the start line':st?(course.laps===1?'Mark ':'Lap '+st.lap+'/2 · Mark ')+course.marks[st.m].n+' to port · '+Math.round(dist(course.marks[st.m],S))+' m':'Finish line · '+Math.round(Math.hypot(S.x,S.y))+' m';
   $('timer').textContent=fmt(Wd.t-R.t0);
   startPanel(cn);
-  if(mode==='fleet')$('board').innerHTML='<b>Race '+R.raceNo+' · '+course.type+'</b>'+R.rank.map((b,i)=>{const s2=b.fin!==null?fmt(b.fin):b.pen?'PEN':b.ocs?'OCS':!b.started?(R.state==='pre'?'':'start'):(()=>{const q=course.steps[b.seqI];return q?'L'+q.lap+' → '+course.marks[q.m].n:'→ finish'})();
+  if(mode==='fleet')$('board').innerHTML='<b>Race '+R.raceNo+' · '+course.type+'</b>'+R.rank.map((b,i)=>{const s2=b.fin!==null?fmt(b.fin):b.pen?'PEN':b.ocs?'EARLY':!b.started?(R.state==='pre'?'':'start'):(()=>{const q=course.steps[b.seqI];return q?'L'+q.lap+' → '+course.marks[q.m].n:'→ finish'})();
     return`<div class="lb${b===S?' me':''}"><span>${i+1}</span><i style="background:${b.color}"></i><span>${b.name}${b.ai?' <small style="opacity:.6">'+Math.round(b.skill*100)+'</small>':''}</span><em>${b.fin===null&&!b.pen&&!b.ocs?rlGapTxt(b,s2):s2}</em></div>`}).join('');
 }
 /* ---- shared/hud.js ---- */
@@ -3782,7 +3783,7 @@ function umpire(title,rule,act){const el=$('ump');el.innerHTML=`<b>${title}</b><
 /* ---- games/windward/startseq.js ---- */
 /* windward/startseq: game-only part */
 function startPanel(cn){if(R.state!=='pre'||!course){cn.style.display='none';cn.className='';document.body.classList.remove('prestart');return}
-  const left=Math.max(0,R.t0-Wd.t),U=course.U,d=-(S.x*U.x+S.y*U.y),vs=Math.max(.6,Math.max(S.u,TYPES[S.type].len>20?3:4.5)*KT*.7),ttl=Math.max(0,d)/vs,burn=left-ttl,bias=lineBias();
+  const left=Math.max(0,R.t0-Wd.t),U=course.U,d=-hullU(S),vs=Math.max(.6,Math.max(S.u,TYPES[S.type].len>20?3:4.5)*KT*.7),ttl=Math.max(0,d)/vs,burn=left-ttl,bias=lineBias();
   const fav=Math.abs(bias)<3?'Line square to the wind: no favoured end':(bias>0?'Boat end':'Pin end')+' favoured by '+Math.abs(bias)+'°';
   const lt=d<0?'<span class="bad">Over the line: get back below it before the gun</span>':'Line '+Math.round(d)+' m · ~'+Math.round(ttl)+' s away · '+(burn>=0?'burn '+Math.round(burn)+' s':'<span class="bad">late by '+Math.round(-burn)+' s</span>');
   cn.className='seq';cn.style.display='block';document.body.classList.add('prestart');cn.innerHTML=`<div class="fl"><i class="fP" title="P flag: preparatory signal"></i><b>${Math.ceil(left)}</b></div><small>${lt}</small><small>${fav}</small>`}
@@ -4262,13 +4263,15 @@ function startRun(ty,tws,d,u,foil){const T=TYPES[ty],a=startAng(ty),cu=Math.cos(
 function startDepth(ty){const T=TYPES[ty];let d=T.len*5;while(startRun(ty,C.tws,d,2)<(T.foil?30:20)&&d<900)d+=Math.max(3,d*.06);return d}
 // point on b's own lane, d metres below the line
 function lanePt(b,d){const a=startAng(b.type)*D,U=course.U,V=course.Rv,t=Math.tan(a);return{x:-U.x*d+V.x*(b.slot+d*t),y:-U.y*d+V.y*(b.slot+d*t)}}
-function startAI(b,wfP,sk){const U=course.U,V=course.Rv,ty=b.type,lu=b.x*U.x+b.y*U.y,sl=b.x*V.x+b.y*V.y,d=Math.max(0,-lu),T=R.t0-Wd.t,a=startAng(ty)*D,late=(1-sk)*5+(b.lag===undefined?(b.lag=.4+Math.random()*1.6):b.lag);
+function startAI(b,wfP,sk){const U=course.U,V=course.Rv,ty=b.type,lu=b.x*U.x+b.y*U.y,sl=b.x*V.x+b.y*V.y,dc=Math.max(0,-lu),d=Math.max(0,-hullU(b)-.5),T=R.t0-Wd.t,a=startAng(ty)*D,late=(1-sk)*5+(R.recalls||0)*1.5+(b.lag===undefined?(b.lag=.4+Math.random()*1.6):b.lag);
   const h0=wfP-a;let h=h0;   // starboard tack, everyone parallel
-  const off=sl-(b.slot+d*Math.tan(a));   // to the right (+) of her lane: sail a little lower; left of it: a little higher
+  const off=sl-(b.slot+dc*Math.tan(a));   // to the right (+) of her lane: sail a little lower; left of it: a little higher
   h=h0-clamp(off/Math.max(12,TYPES[ty].len*2.5),-1,1)*14*D;
   const lo=(TYPES[ty].up+(b.u<TYPES[ty].len*.05+2?12:2))*D;if(wfP-h<lo)h=wfP-lo;   // never so high that a slow boat stops dead
   const run=startRun(ty,b.tws,d,b.u);
   if(!b.go){if(T<=run-late*.45-(TYPES[ty].foil?1.2:0))b.go=1;else return{h:wfP-(TYPES[ty].up+(b.u<2?16:6))*D,sheet:b.u>2.2?1:.72}}   // waiting: jogging on her lane with sails eased
+  // at this speed her bow would be there before the gun: luff hard and spill everything
+  const vc=b.vx*U.x+b.vy*U.y;if(T>0&&vc>0&&d<vc*(T+.5)&&d<Math.max(vc*7,TYPES[ty].len*1.5))return{h:wfP-(TYPES[ty].up-(TYPES[ty].tackDrag?5:16))*D,sheet:1};
   // on her way: too early and she eases, right up to luffing just short of the line
   const early=T-startRun(ty,b.tws,d,b.u),stop=b.u*KT*2.2;
   if(T>0&&d<Math.max(TYPES[ty].len*.6,stop)&&early>1)return{h:wfP-(TYPES[ty].up-14)*D,sheet:1};
@@ -4598,6 +4601,23 @@ function shiftTick(){if(course&&BSH.plan.length&&(R.state==='racing'||R.state===
  *   auto-trim off (turn it on in Settings while you sail; it goes off again at the next start), foils out and set, spinnaker stowed. */
 {const o=setupRace;setupRace=function(){const r=o.apply(this,arguments);if(mode!=='school'&&O.auto){O.auto=false;syncOpts();saveOpts()}
   for(const b of boats){const T=TYPES[b.type]||{};b.spinOn=false;b.spin=0;if(T.foil){b.foilDown=true;b.foil=1}}return r}}
+/* ---- games/windward/recall.js ---- */
+/* windward/recall: who is over at the gun, and what happens next.
+ *   bowU(b), hullU(b)   metres past the line (+ is the course side) of the bow, and of whichever end of the hull is furthest over
+ *   gunCall()           at the gun: any part of the hull over the line is an early start (Rule 29.1). She must get her whole hull back
+ *                       below the line and start again, keeping clear of everyone else while she does (Rule 21.1). If about four in ten of the
+ *                       fleet are over (three boats or more) it is a general recall instead (Rule 29.2): two horns and a new sequence.
+ *   recallTick()        restarts the sequence a few seconds after a general recall. After two of them the third start always stands. */
+const bowU=b=>b.x*course.U.x+b.y*course.U.y+(Math.sin(b.h)*course.U.x-Math.cos(b.h)*course.U.y)*TYPES[b.type].len/2;
+const hullU=b=>b.x*course.U.x+b.y*course.U.y+Math.abs(Math.sin(b.h)*course.U.x-Math.cos(b.h)*course.U.y)*TYPES[b.type].len/2;
+const RECALL_MAX=2;
+function gunCall(){const over=boats.filter(b=>!b.net&&!b.sunk&&hullU(b)>0);for(const b of over)b.ocs=true;if(!over.length)return;const n=boats.length,list=over.map(b=>b===S?'you':b.name),names=list.length>1?list.slice(0,-1).join(', ')+' and '+list[list.length-1]:list[0];
+  if(mode==='fleet'&&!MP.on&&over.length>=Math.max(3,Math.ceil(n*.4))&&(R.recalls||0)<RECALL_MAX){R.recallAt=Wd.t+C.timeScale*3.5;setTimeout(()=>SND.horn(1.4,220),900);umpire('GENERAL RECALL',over.length+' of '+n+' boats over early','Everyone goes back for a new start');return}
+  setTimeout(()=>SND.horn(.5,330),700);const me=over.includes(S);
+  if(me)umpire('EARLY START','You were over the line at the gun'+(over.length>1?', with '+list.filter(x=>x!=='you').join(', '):''),'Get your whole boat back below the line, then start again');
+  else toast('Early start: '+names+' must go back and start again')}
+function recallTick(){if(!R.recallAt)return;if(R.state!=='racing'){R.recallAt=0;return}if(Wd.t<R.recallAt)return;R.recallAt=0;const k=(R.recalls||0)+1,a=O.auto;R.recalling=true;setupRace(true);R.recalling=false;R.recalls=k;if(a){O.auto=true;syncOpts();saveOpts()}toast('General recall: new start'+(k>=RECALL_MAX?'. No more recalls: anyone early must go back':''))}
+{const o=setupRace;setupRace=function(){R.recallAt=0;if(!R.recalling)R.recalls=0;return o.apply(this,arguments)}}
 /* ---- games/windward/racelines.js ---- */
 /* windward/racelines: broadcast-style race graphics drawn on the water (after the way TV coverage of SailGP explains a race). L turns them on and off.
  *   ladder lines   square to the wind (to the leg, when it is a reach), a fixed distance apart: whoever is on the higher rung is ahead, wherever
@@ -4686,10 +4706,10 @@ function rlDraw3(rt){const m=RL.mesh||rlMesh(),P=m.geometry.attributes.position.
 // ---- words over the picture ----
 const rlFont=(w,s)=>w+' '+s+'px "Barlow Semi Condensed",sans-serif';
 function rlTags(P){const L=[];for(const b of boats){if(b.sunk||(b===S&&view!=='top')||b.fin!==null&&dist(b,S)>400)continue;const TT=TYPES[b.type],p=P(b.x,TT.mast+(TT.len>20?6:2.5),b.y);if(!p.on||p.x<-60||p.x>W+60||p.y<-20||p.y>H+20)continue;L.push({b,p,d:dist(b,S)})}L.sort((a,c)=>a.d-c.d);const box=[],tg=target();if(tg){const p=P(tg.x,20,tg.y);if(p.on)box.push({x:p.x-75,y:p.y-26,w:150,h:24})}cx.textBaseline='alphabetic';
-  for(const{b,p,d} of L){const near=d<course.L*.7||L.length<4,gp=RL.gaps.get(b),i=R.rank.indexOf(b)+1,l1=(mode==='fleet'?i+'  ':'')+b.name,l2=b.pen?'PENALTY':b.ocs?'EARLY':b.fin!==null?'Finished':b.u.toFixed(0)+' kn'+(gp===undefined?'':gp<.5?' · leader':' · +'+Math.round(gp)+' m');cx.font=rlFont(700,13);const w1=cx.measureText(l1).width;cx.font=rlFont(600,12);const w=Math.max(w1,near?cx.measureText(l2).width:0)+20,h=near?35:20;let x=clamp(p.x-w/2,4,W-w-4),y=clamp(p.y-h-6,4,H-h);
+  for(const{b,p,d} of L){const near=d<course.L*.7||L.length<4,gp=RL.gaps.get(b),i=R.rank.indexOf(b)+1,l1=(mode==='fleet'?i+'  ':'')+b.name,l2=R.state==='pre'&&hullU(b)>0?'OVER THE LINE':b.pen?'PENALTY':b.ocs?'EARLY':b.fin!==null?'Finished':b.u.toFixed(0)+' kn'+(gp===undefined?'':gp<.5?' · leader':' · +'+Math.round(gp)+' m');cx.font=rlFont(700,13);const w1=cx.measureText(l1).width;cx.font=rlFont(600,12);const w=Math.max(w1,near?cx.measureText(l2).width:0)+20,h=near?35:20;let x=clamp(p.x-w/2,4,W-w-4),y=clamp(p.y-h-6,4,H-h);
     for(let k=0;k<5;k++){const hit=box.find(q=>x<q.x+q.w+3&&x+w+3>q.x&&y<q.y+q.h+3&&y+h+3>q.y);if(!hit)break;y=hit.y-h-4}if(y<0)continue;box.push({x,y,w,h});
     cx.strokeStyle='rgba(255,255,255,.45)';cx.lineWidth=1;cx.beginPath();cx.moveTo(p.x,y+h);cx.lineTo(p.x,p.y+4);cx.stroke();cx.fillStyle='rgba(6,24,38,.86)';cx.beginPath();cx.roundRect(x,y,w,h,5);cx.fill();cx.fillStyle=b===S?'#ff5b45':b.color;cx.fillRect(x,y+3,4,h-6);
-    cx.textAlign='left';cx.fillStyle='#fff';cx.font=rlFont(700,13);cx.fillText(l1,x+11,y+15);if(near){cx.fillStyle=b.pen||b.ocs?'#ff8a78':gp<.5?'#ffc93c':'#b9d6e6';cx.font=rlFont(600,12);cx.fillText(l2,x+11,y+29)}}cx.textAlign='center'}
+    cx.textAlign='left';cx.fillStyle='#fff';cx.font=rlFont(700,13);cx.fillText(l1,x+11,y+15);if(near){cx.fillStyle=b.pen||b.ocs||R.state==='pre'&&hullU(b)>0?'#ff8a78':gp<.5?'#ffc93c':'#b9d6e6';cx.font=rlFont(600,12);cx.fillText(l2,x+11,y+29)}}cx.textAlign='center'}
 function rlWords(P){const mx=view==='top'?1e9:clamp(course.L*.55,120,700),used=[];for(const t of [...RL.labels].sort((a,b)=>(b.b||0)-(a.b||0)||Math.hypot(a.x-S.x,a.y-S.y)-Math.hypot(b.x-S.x,b.y-S.y))){const d=Math.hypot(t.x-S.x,t.y-S.y);if(!t.b&&d>mx)continue;const p=P(t.x,t.h||1,t.y);if(!p.on||p.x<20||p.x>W-20||p.y<50||p.y>H-20||used.some(q=>Math.abs(q.x-p.x)<70&&Math.abs(q.y-p.y)<17))continue;used.push(p);cx.globalAlpha=t.b?1:clamp(1.3-d/mx,.15,1);cx.font=rlFont(t.s?600:700,t.s?11:12);cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='rgba(4,22,34,.7)';cx.strokeText(t.t,p.x,p.y);cx.fillStyle=t.c;cx.fillText(t.t,p.x,p.y)}cx.globalAlpha=1;}
 {const o=overlay3D;overlay3D=function(rt){if(!rlOn())return o(rt);const bs=boats;boats=[];try{o(rt)}finally{boats=bs}const cam=T3.cam,v=new THREE.Vector3(),P=(x,h,y)=>{v.set(x,h,y).project(cam);return{x:(v.x+1)/2*W,y:(1-v.y)/2*H,on:v.z<1&&v.z>-1}};rlWords(P);rlTags(P)}}
 {const o=extra2D;extra2D=function(sx,sy,rt){if(rlOn()){rlBuild();cx.save();cx.lineCap='round';cx.lineJoin='round';for(const l of RL.list){cx.strokeStyle=l.col;cx.lineWidth=Math.max(1.3,l.w*PX);const n=l.pts.length;if(l.fade){for(let i=1;i<n;i++){cx.globalAlpha=l.a*Math.pow(i/(n-1),1.1);cx.beginPath();cx.moveTo(sx(l.pts[i-1].x),sy(l.pts[i-1].y));cx.lineTo(sx(l.pts[i].x),sy(l.pts[i].y));cx.stroke()}continue}cx.globalAlpha=l.a*.85;cx.beginPath();l.pts.forEach((p,i)=>i?cx.lineTo(sx(p.x),sy(p.y)):cx.moveTo(sx(p.x),sy(p.y)));cx.stroke()}cx.globalAlpha=1;rlWords((x,h,y)=>({x:sx(x),y:sy(y)-4,on:true}));cx.restore()}o(sx,sy,rt)}}
