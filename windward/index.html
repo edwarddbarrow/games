@@ -2461,24 +2461,59 @@ ${NOISE}${CLOUDS}${WORLEY}${COAST_GL}
 // Kelvin wake of a moving hull: divergent waves feathering along the 19.5 degree cusp lines, transverse waves across the track,
 // churned water directly astern and a bow wave alongside the forward hull. Returns height; adds foam to fm.
 float gPx=.05;   // pixel footprint (m), set in main(): wake ripples finer than a pixel fade out instead of drawing moire rings
+#ifdef NOLAND
+// the bow wave: water piled up at the stem that peels off along the curve of the hull and spreads aft on both sides, highest just behind
+// the bow, breaking along its crest with a hollow behind it, and melting into the wake by the stern. Multihulls make one at each outer hull.
+float bowWave(vec2 p,vec4 a,vec4 b,inout float fm){vec2 f=vec2(sin(a.z),-cos(a.z)),r=vec2(cos(a.z),sin(a.z)),d=p-a.xy;float L=b.x,U=a.w,sb=L*.475-dot(d,f),ax=abs(dot(d,r)),hb=b.y*.5;
+  if(b.y>L*.4){sb-=L*.055;ax=abs(ax-b.y*.46);hb=L*.035;}if(sb<-.04*L||sb>L*1.5)return 0.;
+  float q=max(sb,0.),t=q/L,hull=hb*pow(min(1.,t/.55),.72),ed=hull+q*(.055+.16*t)+.012*L*smoothstep(0.,.08,t);if(ax>ed+L*.25)return 0.;
+  float w=.12+.013*L+.05*q,x=(ax-ed)/w,k=clamp(U/6.,0.,1.),H=min(.045*L*.5+.12,.011*U*U)*b.z,run=smoothstep(0.,.05,t)*exp(-t*2.6)*(1.-smoothstep(.9,1.5,t));
+  // uWk2.w: how far the bow is out of the water (0..1); for a multihull, the lift of her windward hull, signed towards the leeward side
+  float dry=abs(b.w);if(b.y>L*.4&&dot(d,r)*b.w>0.)dry=0.;run*=1.-dry;
+  float wob=.72+.56*noise(vec2(q*2.2/(1.+L*.06)+a.x*.35,sign(dot(d,r))*3.7+a.y*.35));
+  float crest=exp(-x*x*(x>0.?2.6:1.1)),hol=exp(-(x+1.9)*(x+1.9)*.9);
+  float fk=k*k*b.z*run*1.5,lip=exp(-pow((x-.15)*1.5,2.))*wob,sheet=smoothstep(-2.6,-.2,x)*(1.-smoothstep(-.2,.5,x))*.42*wob;   // white along the lip, thin lacy foam sliding back from it
+  fm+=clamp(fk*(lip*1.25+sheet),0.,1.2);
+  return H*run*(crest-.42*hol)*(1.-smoothstep(.25,.8,gPx/w));}
+#endif
 float kelvin(vec2 p,out float fm){fm=0.;float h=0.;
   #ifdef LOWQ
   for(int i=0;i<2;i++){
   #else
   for(int i=0;i<4;i++){
   #endif
-  vec4 a=uWk[i];if(a.w<.3)continue;vec4 b=uWk2[i];vec2 f=vec2(sin(a.z),-cos(a.z)),r=vec2(cos(a.z),sin(a.z)),d=p-a.xy;float al=dot(d,f),ax=abs(dot(d,r));
+  vec4 a=uWk[i];if(a.w<.3)continue;vec4 b=uWk2[i];
+  #ifdef NOLAND
+  h+=bowWave(p,a,b,fm);
+  #endif
+  vec2 f=vec2(sin(a.z),-cos(a.z)),r=vec2(cos(a.z),sin(a.z)),d=p-a.xy;float al=dot(d,f),ax=abs(dot(d,r));
     float Lh=b.x,U=a.w,s=-al-Lh*.42;if(s<-Lh*1.1||s>Lh*12.+U*40.||ax>s*.5+b.y*2.+4.)continue;
     float sp=max(s,0.),bw=b.y*.45,lam=6.2832*U*U/9.81,k=6.2832/max(lam,1.),sc=min(1.,U/3.)*b.z,env=exp(-sp/(Lh*4.+U*9.))*sc;
     float edge=sp*.354+bw,dl=ax-edge;
     float dv=cos(k*1.7*(ax*.94+sp*.34))*smoothstep(-sp*.3-1.,0.,dl)*(1.-smoothstep(0.,1.2+sp*.05,dl))*smoothstep(-Lh*.93,-Lh*.55,s);   // the side ridges grow from the bow, never ahead of it
     float tv=cos(k*sp)*(1.-smoothstep(edge*.55,edge,ax))*smoothstep(0.,Lh*.6,sp)*.55;
+    #ifdef NOLAND
+    dv*=smoothstep(-Lh*.12,Lh*.7,s)*(1.-.6*smoothstep(0.,Lh*2.5,sp));   // alongside the hull the bow wave takes over
+    #endif
     h+=(dv+tv)*env*min(.35,.012*U*U+.03)*min(1.,Lh/8.)*(1.-smoothstep(.1,.28,gPx*k*1.7/6.2832));
-    float tk=b.w,bwt=bw*(1.+tk*1.6);   // uWk2.w: turn whitening, 0 = straight-line wake (Windward always 0)
+    
+    #ifdef NOLAND
+    float tk=0.;
+    #else
+    float tk=b.w;
+    #endif
+    float bwt=bw*(1.+tk*1.6);   // uWk2.w: turn whitening, 0 = straight-line wake (Windward always 0)
     float tw=(1.-smoothstep(bwt*.7+sp*.035*(1.+tk),bwt*1.4+sp*.08*(1.+tk),ax))*smoothstep(-Lh*.45,-Lh*.1,s)*exp(-sp/(Lh*2.5+U*7.+tk*Lh*2.));
     float arm=exp(-dl*dl/(.5+sp*.04))*smoothstep(0.,3.,sp)*exp(-sp/(Lh*2.+U*5.))*.55;
+    #ifdef NOLAND
+    arm*=smoothstep(.45,.85,noise(p*.7)*.6+noise(p*2.1)*.5)*1.1;   // the arms are broken crests, not smooth bands
+    #endif
     float bow=smoothstep(-Lh*.2,Lh*.25,al)*(1.-smoothstep(Lh*.44,Lh*.53,al))*exp(-pow(max(ax-bw*1.,0.)/(.25+.06*U),2.))*smoothstep(bw*.5,bw*1.05,ax);
-    float sk=clamp(U/7.,0.,1.);fm+=(tw*(.3*sk*sk+tk*(.12+.12*sk))+arm*sk*(.8+tk*.3)+bow*.9*sqrt(sk))*b.z;}
+    float sk=clamp(U/7.,0.,1.);fm+=(tw*(.3*sk*sk+tk*(.12+.12*sk))+arm*sk*(.8+tk*.3)
+    #ifndef NOLAND
+    +bow*.9*sqrt(sk)
+    #endif
+    )*b.z;}
   return h;}
 // the wake a hull leaves along the path she actually sailed: a smoothed lane (small ripples damped), aerated pale water close astern,
 // and thin foam streaks drawn out along the track. uTr: 16 points per trail, newest first (x, z, metres astern, age in s; age<0 unused);
@@ -2604,6 +2639,9 @@ void main(){
   // foam is made of bubbles: cellular breakup, denser in the middle of a patch
   if(fo>.01&&nd>.02){float bub=smoothstep(.12,.42,worley(p*5.5+uT*.15))*.6+smoothstep(.1,.5,worley(p*13.))*.4;fo*=mix(1.,.55+.75*bub,nd)*(1.+.3*smoothstep(.5,1.,fo));}
   float sk=smoothstep(.6-.1*uSea,.82-.08*uSea,fbm(vec2(dot(p,wd)*.045,dot(p,pa)*.5)))*wc*(.15+.45*ptc)*(.3+.7*nd+.3);
+  #ifdef NOLAND
+  sk*=.12+1.1*smoothstep(.42,.72,noise(p*.8)*.55+noise(p*2.7)*.5);   // broken, lacy streaks
+  #endif
   vec3 fc=vec3(.93,.96,.98)*mix(vec3(1.),uSunC,.25)*(.3+.7*uLight)*(.75+.25*max(dot(N,Ls),0.));
   col=mix(col,fc,clamp(fo,0.,1.));col=mix(col,fc*.85,clamp(sk*.45,0.,.5));
   // DEPTH HOOK (for the depth / reef / shoal system): extDepth(p) returns water depth in metres at world point p, or a negative
@@ -2651,7 +2689,7 @@ function init3D(){
   // WW_GRADE: ACES filmic, then a gentle film grade (a touch more colour, cool shadows, warm highlights, soft S-curve). It runs in each
   // material's own tone-mapping step, so it costs a few ALU ops and no extra pass.
   {const K='vec3 CustomToneMapping( vec3 color ) { return color; }';if(THREE.ShaderChunk.tonemapping_pars_fragment.includes(K))THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace(K,
-    'vec3 CustomToneMapping( vec3 color ) { vec3 c=ACESFilmicToneMapping(color);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.1),0.);c+=vec3(.008,-.002,-.012)*(1.-l)*(1.-l)+vec3(.012,.004,-.012)*l*l;c=saturate(c);return mix(c,c*c*(3.-2.*c),.16); }');
+    'vec3 CustomToneMapping( vec3 color ) { vec3 c=ACESFilmicToneMapping(color);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.1),0.);c+='+(document.documentElement.dataset.game==='broadside'?'vec3(.008,-.002,-.012)':'vec3(-.004,.001,.006)')+'*(1.-l)*(1.-l)+vec3(.012,.004,-.012)*l*l;c=saturate(c);return mix(c,c*c*(3.-2.*c),.16); }');
    r.toneMapping=THREE.CustomToneMapping}
 
   // reflection environment: the same sky above the horizon, dark sea below it; re-captured every few seconds as light and weather change
@@ -3318,6 +3356,12 @@ function camUpdate(rt,dt){const b=S,vw=S.attract&&menuOpen()?'orbit':view,o=vw==
  * assists (laylines, zone, rounding arrow, gust rings, wind vectors), gunnery, clouds and squall/fog cells,
  * then a 2D overlay (labels, next-mark tag or edge pointer, rain). */
 /* --- frame --- */
+// rain falling under a squall: soft at the sides and top and streaked, so it never shows the edge of the shape it is drawn on
+function curtainMat(){const m=new THREE.MeshBasicMaterial({color:0x56626b,transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide});
+  m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vCn;varying vec3 vCv;varying vec2 vCu;void main() {vCn=normalize(normalMatrix*vec3(position.x,0.,position.z));vCv=(modelViewMatrix*vec4(position,1.)).xyz;vCu=uv;');
+    s.fragmentShader=s.fragmentShader.replace('void main() {','varying vec3 vCn;varying vec3 vCv;varying vec2 vCu;void main() {').replace('#include <opaque_fragment>','{vec3 v=normalize(vec3(vCv.x,0.,vCv.z));float rim=abs(dot(normalize(vCn),v));diffuseColor.a*=1.7*smoothstep(.12,.95,rim)*(1.-smoothstep(.45,.98,vCu.y))*(.8+.2*sin(vCu.x*210.)*sin(vCu.x*77.));}\n#include <opaque_fragment>')};return m}
+// how much of the bow wave is missing: a bow clear of the water makes none, nor does a multihull's lifted windward hull
+function bowDry(b,o,TT,rt){if(TT.beam>TT.len*.4)return(b.bs>=0?1:-1)*clamp((b.heel-3)/6,0,1);if(o.y===null)return 0;const a=TT.len*.4;return clamp((o.y+Math.tan(o.p)*a-waveAt(T3.WV,b.x+Math.sin(b.h)*a,b.y-Math.cos(b.h)*a,rt)-.012*TT.len)/(.045*TT.len),0,1)}
 function render3D(rt){
   const dt=Math.max(0,Math.min(.1,rt-(lastR3||rt)));lastR3=rt;const t3=T3;
   if(t3.courseRef!==course)buildCourse3();
@@ -3340,7 +3384,7 @@ function render3D(rt){
   const U=t3.seaU,WV=t3.WV;U.uSeaT.value.setRGB(...SEA_TINT.sea);U.uShT.value.setRGB(...SEA_TINT.sh);U.uT.value=rt;for(let i=0;i<NWV;i++){U.uWa.value[i].fromArray(WV.a,i*4);U.uWb.value[i].fromArray(WV.b,i*4)}for(let j=0;j<NDW;j++)U.uDw.value[j].fromArray(WV.dw,j*4);U.uQt.value=WV.Qt;
   {const cp=t3.cam.position,Lw=[];for(const [b,o] of t3.boatObj){if(!o.grp.visible||b.sunk)continue;Lw.push([Math.hypot(b.x-cp.x,b.y-cp.z),b,o])}Lw.sort((a,c)=>a[0]-c[0]);
    for(let i=0;i<4;i++){const e=Lw[i];if(!e||e[0]>700){U.uWk.value[i].set(0,0,0,0);continue}const b=e[1],o=e[2],TT=TYPES[b.type]||TYPES.yacht;   // boats leave Kelvin wakes; a flying foiler barely touches the water
-     U.uWk.value[i].set(b.x,b.y,b.h,Math.max(0,b.u||0)*.5144);U.uWk2.value[i].set(TT.len,TT.beam,1-.85*(o.fly||0),0)}}U.uOff.value.set(WV.cx,WV.cz);
+     U.uWk.value[i].set(b.x,b.y,b.h,Math.max(0,b.u||0)*.5144);U.uWk2.value[i].set(b.type==='jclass'?TT.len*.72:TT.len,TT.beam,1-.85*(o.fly||0)*(o.flyK?.35:1),bowDry(b,o,TT,rt))}}U.uOff.value.set(WV.cx,WV.cz);
   U.uTws.value=C.tws;U.uSea.value=C.sea||0;U.uCloud.value=cl;U.uFogDen.value=den;U.uAmp.value=WV.amp;U.uFogCol.value.set(...horF);U.uSkyTop.value.set(...topF);U.uSkyHor.value.set(...horF);U.uWd2.value.set(-Math.sin(Wd.mwf),Math.cos(Wd.mwf));
   let i=0;for(const p of Wd.puffs){if(i>8)break;U.uPuff.value[i++].set(p.x,p.y,p.r,p.s*p.e)}for(const c of Wd.cells){if(i>11)break;U.uPuff.value[i++].set(c.x,c.y,c.r*.8,c.type==='fog'?-.12*c.e:c.s*1.2*c.e)}for(;i<12;i++)U.uPuff.value[i].set(0,0,1,0);
   // foam lying on the water
@@ -3366,7 +3410,7 @@ function render3D(rt){
   for(const [c,o] of t3.cellObj)if(!live.has(c)){t3.sc.remove(o);t3.cellObj.delete(c)}
   for(const c of Wd.cells){let o=t3.cellObj.get(c);
     if(!o){o=new THREE.Group();if(c.type==='squall'){for(let j=0;j<4;j++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t3.texD[j%5],transparent:true,depthWrite:false}));s.position.set(Math.cos(j*1.7+c.id*9)*c.r*.4,120+j*8,Math.sin(j*1.7+c.id*9)*c.r*.4);s.scale.set(c.r*2.4,c.r*1.2,1);o.add(s)}
-        const cur=new THREE.Mesh(new THREE.CylinderGeometry(c.r*.6,c.r*.8,120,28,1,true),new THREE.MeshBasicMaterial({color:0x56626b,transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide}));cur.position.y=60;o.add(cur)}
+        const cur=new THREE.Mesh(new THREE.CylinderGeometry(c.r*.6,c.r*.8,120,28,1,true),curtainMat());cur.position.y=60;o.add(cur)}
       else for(let j=0;j<6;j++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t3.texW[j%5],transparent:true,depthWrite:false,color:0xdfe5e8}));s.position.set(Math.cos(j*1.05)*c.r*.5,8+j*3,Math.sin(j*1.05)*c.r*.5);s.scale.set(c.r*1.8,c.r*.5,1);o.add(s)}
       t3.sc.add(o);t3.cellObj.set(c,o)}
     o.position.set(c.x,0,c.y);o.children.forEach(ch=>{ch.material.opacity=(ch.isSprite?.85:.25)*c.e})}
