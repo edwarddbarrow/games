@@ -447,7 +447,7 @@ body.inmenu #ump,body.inmenu #lesson,body.inmenu #rwTag{display:none!important}
       <li><b>Racing</b>: two laps, all marks to port. Port tack gives way to starboard; the windward boat and a boat overtaking from astern keep clear; the inside boat gets room at a mark. A foul costs two turns, touching a mark one.</li>
 
       <li><b>Reading the wind</b>: dark patches on the water are gusts, wind streaks show direction, and the compass shows shifts. Squalls bring big shifts; fog hides marks.</li>
-      <li><b>Race lines</b>: L shows ladder lines (gold is the leader, white is you), gaps, trails, wind arrows and who must give way. <b>Look behind</b>: hold R. <b>Rewind</b>: hold Z (or ⟲ on a touch screen) to wind back up to 15 seconds. <b>M</b> mutes.</li>
+      <li><b>Race lines</b>: L shows ladder lines (gold is the leader, white is you), gaps, trails, wind arrows, dirty air and who must give way. <b>Dirty air</b>: boats leave slower, bent wind behind them (the violet haze). Sail in it and you lose speed and point lower, so tack or gybe out of it, and put yours on the boats behind. <b>Look behind</b>: hold R. <b>Rewind</b>: hold Z (or ⟲ on a touch screen) to wind back up to 15 seconds. <b>M</b> mutes.</li>
       <li><b>Pause</b> with Space, Esc or the Pause button. Drag on the water to look around in 3D views; V changes the view.</li>
     </ul></div>
   </div>
@@ -1580,7 +1580,8 @@ function weather(W,dt,cx,cy){F.step(W,dt,cx,cy);
   W.rt-=dt;if(W.rt<=0){W.rt=200+rnd(W)*260;if(C.rogue>0&&C.tws>=11&&!W.rogue&&rnd(W)<C.rogue){const L=60+rnd(W)*25;W.rogue={dx:wx,dy:wy,cx,cy,s:-480,c:Math.sqrt(9.81*L/6.2832),L,A:(.5+C.tws*.075)*(.8+rnd(W)*.4),k:rnd(W)}}}
   if(W.rogue){W.rogue.s+=W.rogue.c*dt;if(W.rogue.s>480)W.rogue=null}
 }
-function windAt(W,x,y,boats,self){const f=F.at(W,x,y,boats,self);return{wf:f.dir,tws:f.mag}}
+function windAt(W,x,y,boats,self){let f=F.at(W,x,y,windAt.shade?null:boats,self);if(boats&&windAt.shade)f=windAt.shade(f,x,y,self);   // a game can bring its own wind shadows
+  return{wf:f.dir,tws:f.mag}}
 // Coordinates: x right, y down (metres). Heading 0 = up, clockwise positive. u forward / v starboard speed in knots.
 function step(S,I,dt,W,boats){if(S.moorLock){S.u=0;S.v=0;S.vx=0;S.vy=0;S.dh=0;return S}
   const T=TYPES[S.type]||TYPES.yacht,h0=S.h,w=windAt(W,S.x,S.y,boats,S);S.wf=w.wf;S.tws=w.tws;
@@ -1984,12 +1985,12 @@ function raceBoat(b,px,py){
 // Navigate to a point: beat with VMG-based tacks (laylines, headers), reach direct, gybe downwind under spinnaker
 function nav(b,wp,wfP,upA,sk){const desired=brg(b,wp),rel=wrap(wfP-desired),dw=dist(b,wp);
   if(Math.abs(rel)<upA){b.gk=0;if(!b.tk)b.tk=b.twa>=0?1:-1;
-    const slowTack=TYPES[b.type].tackDrag,hS=wfP-upA,hP=wfP+upA,vS=Math.cos(wrap(hS-desired)),vP=Math.cos(wrap(hP-desired)),thr=.3+(1-sk)*.35+(slowTack?.25:0);
+    const slowTack=TYPES[b.type].tackDrag,hS=wfP-upA,hP=wfP+upA,vS=Math.cos(wrap(hS-desired)),vP=Math.cos(wrap(hP-desired)),thr0=.3+(1-sk)*.35+(slowTack?.25:0);
     const SZ=aiSize(b.type),nh=b.tk>0?hP:hS,crowd=dw>=40*SZ&&boats.some(o=>{if(o===b||o.fin!==null)return false;const dx=o.x-b.x,dy=o.y-b.y,d2=dx*dx+dy*dy;if(d2>900*SZ*SZ)return false;if(d2<200*SZ*SZ)return true;const sp=Math.max(b.u,3)*KT;return Engine.ai.cpa(dx,dy,o.vx-Math.sin(nh)*sp,o.vy+Math.cos(nh)*sp,12).d<10*SZ});   // don't tack into a neighbour
-    if(!crowd&&Wd.t-b.lastTack>(slowTack?(dw<35?14:22):dw<35?5:12)){if(b.tk>0&&vP>vS+thr){b.tk=-1;b.lastTack=Wd.t}else if(b.tk<0&&vS>vP+thr){b.tk=1;b.lastTack=Wd.t}}
+    if(!crowd&&Wd.t-b.lastTack>(slowTack?(dw<35?14:22):dw<35?5:12)){const thr=thr0-(dw>45*SZ&&b.started?airBias(b,b.tk>0?hS:hP,nh,sk):0);if(b.tk>0&&vP>vS+thr){b.tk=-1;b.lastTack=Wd.t}else if(b.tk<0&&vS>vP+thr){b.tk=1;b.lastTack=Wd.t}}
     return b.tk>0?hS:hP}
   b.tk=0;
-  if((b.spin>.5||TYPES[b.type].vmgDn)&&Math.abs(rel)>140*D){const dn=(vmgAng(b.type,b.tws)[1]-(1-sk)*5)*D,hS=wfP-dn,hP=wfP+dn,vS=Math.cos(wrap(hS-desired)),vP=Math.cos(wrap(hP-desired)),thr=.15+(1-sk)*.25;
+  if((b.spin>.5||TYPES[b.type].vmgDn)&&Math.abs(rel)>140*D){const dn=(vmgAng(b.type,b.tws)[1]-(1-sk)*5)*D,hS=wfP-dn,hP=wfP+dn,vS=Math.cos(wrap(hS-desired)),vP=Math.cos(wrap(hP-desired)),thr=.15+(1-sk)*.25-(Wd.t-b.lastTack>12&&b.gk&&b.started&&dw>45*aiSize(b.type)?airBias(b,b.gk>0?hS:hP,b.gk>0?hP:hS,sk):0);
     if(!b.gk)b.gk=b.twa>=0?1:-1;
     if(Wd.t-b.lastTack>12){if(b.gk>0&&vP>vS+thr){b.gk=-1;b.lastTack=Wd.t}else if(b.gk<0&&vS>vP+thr){b.gk=1;b.lastTack=Wd.t}}
     return b.gk>0?hS:hP}
@@ -2359,7 +2360,7 @@ function hud(){lessonHud();
   $('pos').textContent=pos(at);
   $('mini').textContent=Math.round(at)+'° '+(S.twa>0?'stbd':'port')+' · '+pos(at)+(S.spin>.5?' · kite':'');
   const gst=S.tws/C.tws;
-  $('winds').textContent=S.tws.toFixed(1)+(gst>1.1?' (gust)':gst<.9?' (lull)':'')+' / '+S.aws.toFixed(1)+' kn';
+  $('winds').textContent=S.tws.toFixed(1)+((S.dirt||0)>.05?' (dirty -'+Math.round(S.dirt*100)+'%)':gst>1.1?' (gust)':gst<.9?' (lull)':'')+' / '+S.aws.toFixed(1)+' kn';
   const sh=wrap(Wd.mwf-C.windDir*D)/D;$('shiftV').textContent=Math.abs(sh)<1?'on mean':Math.round(Math.abs(sh))+'° '+(sh>0?'right (veer)':'left (back)');
   $('visV').textContent=envP.vis>1500?'Good':(envP.fog>envP.rain?'Fog, ':'Rain, ')+Math.round(envP.vis)+' m';
   $('heelV').textContent=Math.round(S.heel)+'°'+(S.capT>0?' CAPSIZED':S.broach>0?' BROACH':S.heel>TYPES[S.type].heelMax?' (too much)':'');
@@ -4601,6 +4602,35 @@ function shiftTick(){if(course&&BSH.plan.length&&(R.state==='racing'||R.state===
  *   auto-trim off (turn it on in Settings while you sail; it goes off again at the next start), foils out and set, spinnaker stowed. */
 {const o=setupRace;setupRace=function(){const r=o.apply(this,arguments);if(mode!=='school'&&O.auto){O.auto=false;syncOpts();saveOpts()}
   for(const b of boats){const T=TYPES[b.type]||{};b.spinOn=false;b.spin=0;if(T.foil){b.foilDown=true;b.foil=1}}return r}}
+/* ---- games/windward/dirtyair.js ---- */
+/* windward/dirtyair: wind shadow, dirty air and backwind from the other boats, and an AI that sails for clear air.
+ * The disturbed air a moving boat sheds is carried off by the wind while she sails on, so it lies in a cone down her APPARENT wind:
+ * out over the leeward quarter on a beat, nearly dead astern of a fast foiler, ahead of her on a run (which is how you blanket the leader).
+ *   cone       six or so rig heights long, widening. Wind is down by a third or so close to her, fading to nothing at the end; a spinnaker
+ *              blankets harder, a clean wing less, and flogging sails hardly at all.
+ *   header     her sails bend the air aft, so in the cone a boat on the same tack is headed by a few degrees (one on the other tack is lifted)
+ *   backwind   close on her windward quarter the air comes off her sails: slower and a header. That is the safe leeward (lee-bow) position
+ *   dirtAt(x,y,self)    -> { k: wind left (1 = clean), d: twist in radians, from: the boat doing most of it }
+ * Every boat keeps b.dirt, the share of wind she is losing just now, smoothed over a couple of seconds. */
+function airCone(o){const T=TYPES[o.type]||TYPES.yacht,wf=o.wf||Wd.mwf,ws=C.tws*KT,ax=-Math.sin(wf)*ws-o.vx,ay=Math.cos(wf)*ws-o.vy,a=Math.hypot(ax,ay)||1,kite=T.kite?(o.spin||0):0,run=clamp((Math.abs(o.twa)/D-100)/50,0,1);
+  return{x:ax/a,y:ay/a,R:Math.min(T.mast*6.5,T.len*7.5),w0:T.mast*.3+T.beam*.3,sp:.15,K:((T.foil&&!T.kite?.3:.36)+.06*run+.08*kite)*(.35+.65*(1-clamp(o.luff||0,0,1))),s:o.twa>=0?1:-1,L:T.len}}
+function dirtAt(x,y,self,wf){let k=1,d=0,from=null,worst=0;for(const o of boats){if(o===self||o.sunk)continue;const dx=x-o.x,dy=y-o.y,q=TYPES[o.type]||TYPES.yacht,far=q.len*7.5;if(dx*dx+dy*dy>far*far)continue;const c=airCone(o),al=dx*c.x+dy*c.y;let loss=0;
+    if(al>c.L*.15&&al<c.R){const lat=dx*c.y-dy*c.x,w=c.w0+al*c.sp,f=Math.exp(-(lat*lat)/(w*w))*(1-al/c.R)*Math.min(1,al/(c.L*.5));loss=c.K*f;d-=c.s*6*D*f}
+    // backwind: just behind and to windward of a boat that is sailing upwind
+    if(Math.abs(o.twa)<75*D){const aft=-(dx*Math.sin(o.h)-dy*Math.cos(o.h)),up=(dx*Math.cos(o.h)+dy*Math.sin(o.h))*c.s;if(aft>-c.L*.1&&aft<c.L*2.4&&up>c.L*.1&&up<c.L*1.5){const g=(1-Math.max(0,aft)/(c.L*2.4))*(1-up/(c.L*1.5));loss+=.12*g;d-=c.s*5*D*g}}
+    if(loss>0){k*=1-loss;if(loss>worst){worst=loss;from=o}}}
+  return{k:Math.max(.5,k),d:clamp(d,-9*D,9*D),from}}
+windAt.shade=(f,x,y,self)=>{if(!course&&boats.length<2)return f;const q=dirtAt(x,y,self);if(self){self.dirtN=1-q.k;self.dirtBy=q.from?q.from.id:-1}return{dir:f.dir+q.d,mag:f.mag*q.k}};
+function dirtTick(dt){for(const b of boats){const n=b.dirtN||0;b.dirt=(b.dirt||0)+(n-(b.dirt||0))*Math.min(1,dt*.35)}}
+// how dirty would the air be if she sailed off on heading h for the next while? (the others hold their courses)
+function dirtAhead(b,h,T0,T1){const sp=Math.max(b.u,3)*KT*.8;let s=0,n=0;const keep=boats.map(o=>[o.x,o.y]);for(let t=T0;t<=T1;t+=(T1-T0)/3){boats.forEach((o,i)=>{if(o!==b){o.x=keep[i][0]+o.vx*t;o.y=keep[i][1]+o.vy*t}});s+=1-dirtAt(keep[boats.indexOf(b)][0]+Math.sin(h)*sp*t,keep[boats.indexOf(b)][1]-Math.cos(h)*sp*t,b).k;n++}boats.forEach((o,i)=>{o.x=keep[i][0];o.y=keep[i][1]});return s/n}
+/* What clear air is worth when choosing a tack or gybe: lowers the bar for leaving when she is in dirt and the other side is clean, raises it when
+ * the other side is worse. Better sailors feel it sooner. The laylines still rule: nobody sails off past one just to find clear air. */
+function airBias(b,hNow,hNew,sk){const here=b.dirt||0;if(here<.05&&boats.length<3)return 0;if(b.airT!==undefined&&Wd.t>=b.airT&&Wd.t-b.airT<1)return b.airV;b.airT=Wd.t;const stay=here<.03?dirtAhead(b,hNow,2,14):Math.max(here*.6,dirtAhead(b,hNow,0,14)),go=dirtAhead(b,hNew,8,22),g=stay-go;
+  return b.airV=g>0?(here>.05?clamp(g*10,0,1.15)*(.4+.6*sk):0):clamp(g*3,-.4,0)}
+let dirtTold=-99,dirtHi=0;
+function dirtHud(rd){if(!S||S.attract||!started){dirtHi=0;return}const v=S.dirt||0;dirtHi=v>.1&&S.fin===null?dirtHi+rd:0;if(dirtHi>1.5&&Wd.t-dirtTold>C.timeScale*25||Wd.t<dirtTold-1){if(dirtHi>1.5){const o=boats.find(b=>b.id===S.dirtBy),up=Math.abs(S.twa)<70*D;dirtTold=Wd.t;toast('Dirty air'+(o?' from '+o.name:'')+': '+Math.round(v*100)+'% less wind. '+(up?'Tack away for clear air':Math.abs(S.twa)>120*D?'Gybe or move sideways for clear air':'Move out of the line of her wind'))}else dirtTold=-99}}
+{const o=tickHook;tickHook=function(rd,dt){o(rd,dt);dirtTick(dt);dirtHud(rd)}}
 /* ---- games/windward/recall.js ---- */
 /* windward/recall: who is over at the gun, and what happens next.
  *   bowU(b), hullU(b)   metres past the line (+ is the course side) of the bow, and of whichever end of the hull is furthest over
@@ -4627,6 +4657,7 @@ function recallTick(){if(!R.recallAt)return;if(R.state!=='racing'){R.recallAt=0;
  *   give way       a red ring round the boat that must keep clear, a green one round the boat with rights, as they close
  *   the rounding   a bold arrow sweeping round the next mark the way you must go, in from your approach and out towards the next one
  *   the course     its edge as a low wall of light, the zone at the next mark, and full-length laylines for this class in this wind
+ *   dirty air      a violet haze down each nearby boat's apparent wind, thickest where it costs most; yours is white, so you can see who you are covering
  *   wind           arrows lying on the water, longer and warmer in a gust, short and blue in a lull, turning with every shift
  *   the start      the line changes colour with the clock, and its favoured end is ringed with the metres it is worth
  * Everything is built once a frame as a list of polylines in world metres (RL.list), then drawn as ribbons in 3D or strokes in the top view. */
@@ -4680,6 +4711,9 @@ function rlBuild(){const L=RL.list=[],T=RL.labels=[],c=course,TT=TYPES[S.type],s
     if(Math.abs(fav)>TT.len*.5){add(rlRing(E.x,E.y,size*1.2,28),'#4be08a',.8,w0*1.4);T.push({x:E.x,y:E.y,t:(fav>0?'Pin':'Boat')+' end favoured by '+Math.round(Math.abs(fav))+' m',c:'#7df0ae',h:size*.7+3,b:1})}}
   // trails
   for(const b of boats){const tr=RL.trail.get(b);if(!tr||tr.length<2||b.sunk)continue;add([...tr,{x:b.x-Math.sin(b.h)*TYPES[b.type].len*.45,y:b.y+Math.cos(b.h)*TYPES[b.type].len*.45}],b===S?'#ffffff':b.color,b===S?.5:.62,Math.max(.14,TYPES[b.type].len*.022),{fade:1})}
+  // dirty air
+  if(mode==='fleet'&&R.state!=='done')for(const b of live.map(b=>[b===S?0:dist(b,S),b]).filter(q=>q[0]<size*14).sort((a,c)=>a[0]-c[0]).slice(0,6).map(q=>q[1])){const q=airCone(b);if(q.K<.12)continue;L.push({cone:q,x:b.x,y:b.y,col:b===S?'#ffffff':'#b58cff',a:(b===S?.2:.42)*q.K/.36*(b.id===S.dirtBy&&S.dirt>.05?1.5:1),pts:[]})}
+  if((S.dirt||0)>.06&&S.fin===null)T.push({x:S.x,y:S.y,t:'Dirty air: -'+Math.round(S.dirt*100)+'% wind',c:'#d3b8ff',h:.2,b:1});
   // who gives way
   if(mode==='fleet'&&R.state!=='done'){const seen=new Set();let n=0;const pairs=[];for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],b=live[j],d=dist(a,b),k=Engine.ai.cpa(b.x-a.x,b.y-a.y,b.vx-a.vx,b.vy-a.vy,12);if(d<size*1.7||(d<size*8&&k.d<size*1.3))pairs.push([d,a,b])}
     pairs.sort((p,q)=>p[0]-q[0]);for(const[,a,b] of pairs){if(n>=3)break;if(seen.has(a)||seen.has(b))continue;const wa=SailingRules.giveWay(a,b),wb=SailingRules.giveWay(b,a),gw=wa?a:wb?b:null;if(!gw)continue;seen.add(a);seen.add(b);n++;const ow=gw===a?b:a,r=x=>Math.max(TYPES[x.type].len,TYPES[x.type].beam)*.72;
@@ -4700,7 +4734,10 @@ function rlDraw3(rt){const m=RL.mesh||rlMesh(),P=m.geometry.attributes.position.
       if(wall){P[o]=p.x;P[o+1]=y-.3;P[o+2]=p.y;P[o+3]=p.x;P[o+4]=y+l.wall+d*.004;P[o+5]=p.y;al*=.42}else{P[o]=p.x+dy*sd*w*.5;P[o+1]=y;P[o+2]=p.y-dx*sd*w*.5;P[o+3]=p.x-dy*sd*w*.5;P[o+4]=y+w*.95;P[o+5]=p.y+dx*sd*w*.5}
       for(const h of[0,1]){Q[k+h*4]=r;Q[k+h*4+1]=g;Q[k+h*4+2]=b;Q[k+h*4+3]=wall&&h?0:al}
       if(i){I[q++]=v-2;I[q++]=v-1;I[q++]=v;I[q++]=v-1;I[q++]=v+1;I[q++]=v}v+=2}};
-  for(const l of RL.list){if(l.wall)strip(l,true);strip(l,false)}
+  // the cones: a small grid laid on the waves, transparent at the edges and the far end
+  const cone=l=>{const c=l.cone,NA=14,NW=6,v0=v;if(v+(NA+1)*(NW+1)>RL.MAXP*2)return;const[r,g,b]=rlRGB(l.col);for(let i=0;i<=NA;i++){const al=c.L*.3+(c.R-c.L*.3)*i/NA,w=(c.w0+al*c.sp)*1.5;for(let j=0;j<=NW;j++){const z=(j/NW*2-1)*w,x=l.x+c.x*al+c.y*z,y=l.y+c.y*al-c.x*z,o=v*3,k=v*4;P[o]=x;P[o+1]=waveAt(WV,x,y,rt,0)+.3;P[o+2]=y;Q[k]=r;Q[k+1]=g;Q[k+2]=b;Q[k+3]=l.a*Math.pow(Math.max(0,1-(z/w)**2),1.5)*(1-i/NA)*Math.min(1,.4+i/2);if(i&&j){const p=v-NW-1;I[q++]=p-1;I[q++]=p;I[q++]=v;I[q++]=p-1;I[q++]=v;I[q++]=v-1}v++}}};
+  for(const l of RL.list)if(l.cone)cone(l);
+  for(const l of RL.list){if(l.cone)continue;if(l.wall)strip(l,true);strip(l,false)}
   m.geometry.setDrawRange(0,q);for(const a of[m.geometry.attributes.position,m.geometry.attributes.color,m.geometry.index])a.needsUpdate=true;m.visible=true}
 {const o=assists3D;assists3D=function(rt){o(rt);const t3=T3;if(!rlOn()){if(RL.mesh)RL.mesh.visible=false;return}t3.lay.forEach(l=>l.visible=false);t3.zone.visible=t3.arc.visible=t3.arcHead.visible=false;rlBuild();rlDraw3(rt)}}
 // ---- words over the picture ----
@@ -4712,11 +4749,11 @@ function rlTags(P){const L=[];for(const b of boats){if(b.sunk||(b===S&&view!=='t
     cx.textAlign='left';cx.fillStyle='#fff';cx.font=rlFont(700,13);cx.fillText(l1,x+11,y+15);if(near){cx.fillStyle=b.pen||b.ocs||R.state==='pre'&&hullU(b)>0?'#ff8a78':gp<.5?'#ffc93c':'#b9d6e6';cx.font=rlFont(600,12);cx.fillText(l2,x+11,y+29)}}cx.textAlign='center'}
 function rlWords(P){const mx=view==='top'?1e9:clamp(course.L*.55,120,700),used=[];for(const t of [...RL.labels].sort((a,b)=>(b.b||0)-(a.b||0)||Math.hypot(a.x-S.x,a.y-S.y)-Math.hypot(b.x-S.x,b.y-S.y))){const d=Math.hypot(t.x-S.x,t.y-S.y);if(!t.b&&d>mx)continue;const p=P(t.x,t.h||1,t.y);if(!p.on||p.x<20||p.x>W-20||p.y<50||p.y>H-20||used.some(q=>Math.abs(q.x-p.x)<70&&Math.abs(q.y-p.y)<17))continue;used.push(p);cx.globalAlpha=t.b?1:clamp(1.3-d/mx,.15,1);cx.font=rlFont(t.s?600:700,t.s?11:12);cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='rgba(4,22,34,.7)';cx.strokeText(t.t,p.x,p.y);cx.fillStyle=t.c;cx.fillText(t.t,p.x,p.y)}cx.globalAlpha=1;}
 {const o=overlay3D;overlay3D=function(rt){if(!rlOn())return o(rt);const bs=boats;boats=[];try{o(rt)}finally{boats=bs}const cam=T3.cam,v=new THREE.Vector3(),P=(x,h,y)=>{v.set(x,h,y).project(cam);return{x:(v.x+1)/2*W,y:(1-v.y)/2*H,on:v.z<1&&v.z>-1}};rlWords(P);rlTags(P)}}
-{const o=extra2D;extra2D=function(sx,sy,rt){if(rlOn()){rlBuild();cx.save();cx.lineCap='round';cx.lineJoin='round';for(const l of RL.list){cx.strokeStyle=l.col;cx.lineWidth=Math.max(1.3,l.w*PX);const n=l.pts.length;if(l.fade){for(let i=1;i<n;i++){cx.globalAlpha=l.a*Math.pow(i/(n-1),1.1);cx.beginPath();cx.moveTo(sx(l.pts[i-1].x),sy(l.pts[i-1].y));cx.lineTo(sx(l.pts[i].x),sy(l.pts[i].y));cx.stroke()}continue}cx.globalAlpha=l.a*.85;cx.beginPath();l.pts.forEach((p,i)=>i?cx.lineTo(sx(p.x),sy(p.y)):cx.moveTo(sx(p.x),sy(p.y)));cx.stroke()}cx.globalAlpha=1;rlWords((x,h,y)=>({x:sx(x),y:sy(y)-4,on:true}));cx.restore()}o(sx,sy,rt)}}
+{const o=extra2D;extra2D=function(sx,sy,rt){if(rlOn()){rlBuild();cx.save();cx.lineCap='round';cx.lineJoin='round';for(const l of RL.list){if(l.cone){const c=l.cone,X=sx(l.x),Y=sy(l.y);for(const m of[1.35,.9,.5]){const P2=(al,z)=>[sx(l.x+c.x*al+c.y*z),sy(l.y+c.y*al-c.x*z)],g=cx.createLinearGradient(X,Y,sx(l.x+c.x*c.R),sy(l.y+c.y*c.R)),[r,gg,b]=rlRGB(l.col).map(v=>Math.round(v*255));g.addColorStop(0,`rgba(${r},${gg},${b},${l.a*.5})`);g.addColorStop(1,`rgba(${r},${gg},${b},0)`);cx.fillStyle=g;cx.beginPath();[[c.L*.3,-1],[c.R,-1],[c.R,1],[c.L*.3,1]].forEach(([al,s],i)=>{const q=P2(al,s*(c.w0+al*c.sp)*m);i?cx.lineTo(...q):cx.moveTo(...q)});cx.fill()}continue}cx.strokeStyle=l.col;cx.lineWidth=Math.max(1.3,l.w*PX);const n=l.pts.length;if(l.fade){for(let i=1;i<n;i++){cx.globalAlpha=l.a*Math.pow(i/(n-1),1.1);cx.beginPath();cx.moveTo(sx(l.pts[i-1].x),sy(l.pts[i-1].y));cx.lineTo(sx(l.pts[i].x),sy(l.pts[i].y));cx.stroke()}continue}cx.globalAlpha=l.a*.85;cx.beginPath();l.pts.forEach((p,i)=>i?cx.lineTo(sx(p.x),sy(p.y)):cx.moveTo(sx(p.x),sy(p.y)));cx.stroke()}cx.globalAlpha=1;rlWords((x,h,y)=>({x:sx(x),y:sy(y)-4,on:true}));cx.restore()}o(sx,sy,rt)}}
 // the leaderboard's right-hand column shows the gap
 function rlGapTxt(b,t){if(!rlOn()||!RL.gaps.has(b))return t;const g=RL.gaps.get(b);return g<.5?'leader':'+'+(g>=1000?(g/1000).toFixed(2)+' km':Math.round(g)+' m')}
 function setLines(v){O.lines=v;const e=$('o_lines');if(e)e.checked=v;saveOpts();toast(v?'Race lines on: gold rung is the leader, white is you':'Race lines off')}
-{const h=$('o_lay').closest('label'),l=document.createElement('label');l.className='tg';l.innerHTML='<input type="checkbox" id="o_lines"> Race lines: ladder, gaps, trails, wind and give-way rings (L)';h.before(l);const e=$('o_lines');e.checked=O.lines;e.onchange=()=>setLines(e.checked)}
+{const h=$('o_lay').closest('label'),l=document.createElement('label');l.className='tg';l.innerHTML='<input type="checkbox" id="o_lines"> Race lines: ladder, gaps, trails, wind, dirty air and give-way rings (L)';h.before(l);const e=$('o_lines');e.checked=O.lines;e.onchange=()=>setLines(e.checked)}
 addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||e.ctrlKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName)||!started||menuOpen())return;setLines(!O.lines)});
 /* ---- games/windward/perf.js ---- */
 /* windward/perf: smooth on any computer, tablet or phone, with the boats always sharp.
