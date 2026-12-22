@@ -1549,7 +1549,7 @@ const TYPES={
  yacht:{name:'Yacht',P,SP,kite:true,ng:[18,28],acc:1,drg:1,rud:1,heel:1,heelMax:22,cap:36,capKind:'broach',lee:1,len:10,beam:3.5,mast:13,up:45,dn:145,opt:[20,.55]},
  dinghy:{name:'49er skiff',P:[[0,0],[30,0],[38,.36],[45,.62],[60,.86],[90,1.05],[110,1.15],[135,1.08],[150,.95],[180,.7]],SP:[[0,.4],[85,.6],[95,1],[110,1.25],[130,1.42],[150,1.38],[170,1.15],[180,1]],kite:true,ng:[16,26],acc:2.6,drg:1.8,rud:2,heel:.85,heelMax:20,cap:40,capKind:'capsize',lee:1.3,len:4.9,beam:1.9,mast:8.1,up:42,dn:140,opt:[18,.55],crewMom:16},
  cat:{name:'Catamaran',P:[[0,0],[34,0],[42,.38],[50,.62],[60,.82],[90,1.12],[110,1.18],[135,1],[150,.82],[180,.58]],kite:false,ng:[20,30],acc:1.6,drg:1.2,rud:1,heel:.5,heelMax:16,cap:30,capKind:'capsize',lee:.7,len:8.5,beam:4.6,mast:12,up:48,dn:140,opt:[20,.5],tackDrag:true},
- ac:{name:'AC 2026 foiler',P:[[0,0],[36,0],[42,.4],[50,.66],[62,.9],[90,1.18],[110,1.26],[135,1.14],[150,.98],[180,.72]],kite:false,foil:true,ng:[22,30],acc:2.2,drg:1.1,rud:1.5,heel:.95,heelMax:26,cap:44,capKind:'capsize',lee:.9,len:20,beam:5,mast:26.5,up:44,dn:140,opt:[20,.55]},
+ ac:{name:'AC 2026 foiler',P:[[0,0],[36,0],[42,.4],[50,.66],[62,.9],[90,1.18],[110,1.26],[135,1.14],[150,.98],[180,.72]],kite:false,foil:true,foilDef:true,ng:[22,30],acc:2.2,drg:1.1,rud:1.5,heel:.95,heelMax:26,cap:44,capKind:'capsize',lee:.9,len:20,beam:5,mast:26.5,up:44,dn:140,opt:[20,.55]},
  // Four boats researched from their published figures (see SPEC). P = boat speed / true wind speed before the speed
  // cap VM (knots, by true wind angle), which stands for hull speed, drag and the limits the crew sail to.
  jclass:{name:'J Class',P:[[0,0],[30,0],[36,.8],[40,1.02],[45,1.1],[60,1.18],[90,1.25],[110,1.2],[135,1.06],[150,.96],[180,.8]],SP:[[0,.5],[85,.6],[95,1],[110,1.12],[130,1.2],[150,1.16],[170,1.06],[180,1]],VM:[[0,10.8],[45,11],[60,12.5],[90,14],[120,15],[150,14],[180,13]],kite:true,ng:[15,22],acc:.42,drg:.32,rud:.45,heel:.62,heelMax:24,cap:42,capKind:'broach',lee:.55,len:40,beam:6.37,mast:51,up:40,dn:150,opt:[18,.55]},
@@ -4510,6 +4510,11 @@ function offTick(rd){if(!C.sea||!T3||view==='top'||!S||paused)return;const WV=T3
   while(OFF.sp>1){OFF.sp--;if(spray.length>520)continue;const a=Math.random()*6.283,r=12+Math.random()*110,x=S.x+Math.cos(a)*r,y=S.y+Math.sin(a)*r;if(waveAt(WV,x,y,rt,1)<WV.Hs*.42)continue;
     for(let i=0;i<3;i++){const v=C.tws*KT*(.7+.7*Math.random());sprayAdd(x+Math.random()*3,y+Math.random()*3,.3,dx*v,dy*v,1.2+Math.random()*2.6,.8+Math.random()*.7,0)}}}
 {const o=frameHook;frameHook=function(rd){o(rd);offTick(rd)}}
+/* ---- games/windward/startstate.js ---- */
+/* windward/startstate: every start (race, restart, free sail, daily, online) begins the same way, whatever was left on last time:
+ *   auto-trim off (turn it on in Settings while you sail; it goes off again at the next start), foils out and set, spinnaker stowed. */
+{const o=setupRace;setupRace=function(){const r=o.apply(this,arguments);if(mode!=='school'&&O.auto){O.auto=false;syncOpts();saveOpts()}
+  for(const b of boats){const T=TYPES[b.type]||{};b.spinOn=false;b.spin=0;if(T.foil){b.foilDown=true;b.foil=1}}return r}}
 /* ---- games/windward/perf.js ---- */
 /* windward/perf: smooth on any computer, tablet or phone, with the boats always sharp.
  *   Split drawing   boats, marks and everything on the water are drawn at the screen's full sharpness (up to 2x). The sea and sky,
