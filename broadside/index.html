@@ -129,8 +129,8 @@ header .btns{display:flex;gap:8px;align-items:center}
 #trim.warn{background:#a8741a}
 .heel{height:6px;background:rgba(255,255,255,.18);border-radius:3px;margin-top:3px;overflow:hidden}
 .heel i{display:block;height:100%;width:0;background:var(--gold)}
-#kiteBtn,#stbdBtn{width:100%;margin-top:6px;min-height:34px;font-size:14px;border-color:rgba(255,255,255,.5);color:#fff}
-#kiteBtn.on,#tKite.on,#stbdBtn.on,#tStbd.on{background:var(--coral);border-color:var(--coral)}
+#kiteBtn,#foilBtn,#stbdBtn{width:100%;margin-top:6px;min-height:34px;font-size:14px;border-color:rgba(255,255,255,.5);color:#fff}
+#kiteBtn.on,#tKite.on,#foilBtn.on,#tFoil.on,#stbdBtn.on,#tStbd.on{background:var(--coral);border-color:var(--coral)}
 #race{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.2);font-weight:600}
 #race b{font-size:22px;display:block}
 #inst{top:12px;right:12px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
@@ -1361,6 +1361,7 @@ Engine.race = (function () {
  *           terrain), mount: Object3D to ride for 'helm', seat: [x, y, z] in the mount's frame,
  *           seatSide: lateral offset added to the seat's x (helm view moves to one side of the boat),
  *           shiftLook: 0..1 (moves the subject off-centre, e.g. behind a menu card),
+ *           baseY: height of the target above datum (big seas, hills),
  *           override(cam): optional last word on the pose (debug cameras, cut scenes) }
  *   dragLook(el, rig, { active: () => bool, ignore: 'css selector' })
  *                                            drag to look around, double-click to reset
@@ -1377,23 +1378,24 @@ Engine.camera = (function () {
     helm: { fov: 72 }
   };
   function update3D(c, R, o) {
-    const k = o.k, P = VIEWS[o.view] || VIEWS.chase;
+    const k = o.k, P = VIEWS[o.view] || VIEWS.chase, bk = R.back ? Math.PI : 0;   // R.back: look the other way while it is held
     if (R.yaw === null) R.yaw = o.h; R.yaw += wrap(o.h - R.yaw) * Math.min(1, o.dt * 1.8);
     if (o.view === 'helm') {
       c.fov = P.fov * (o.helmZoom || 1);
       if (o.mount) {
         o.mount.updateMatrixWorld(); const hp = o.seat, p = new THREE.Vector3(hp[0] + (o.seatSide || 0), hp[1], hp[2]); (o.seatFrame || o.mount).localToWorld(p); c.position.copy(p);
-        const tg = new THREE.Vector3(Math.sin(R.dYaw) * 30 * k, hp[1] - 1.4 - R.dH * 8, -Math.cos(R.dYaw) * 30 * k); (o.seatFrame || o.mount).localToWorld(tg); c.lookAt(tg);
+        const tg = new THREE.Vector3(Math.sin(R.dYaw + bk) * 30 * k, hp[1] - 1.4 - R.dH * 8, -Math.cos(R.dYaw + bk) * 30 * k); (o.seatFrame || o.mount).localToWorld(tg); c.lookAt(tg);
       }
     } else {
       // o.zoom(view) -> { z, fov, look }: lets a game pull the camera back (e.g. on a phone) without new views
       const Z = o.zoom ? o.zoom(o.view) : null, zm = Z ? Z.z : 1;
-      c.fov = P.fov + (Z ? Z.fov || 0 : 0); let yaw = P.spin ? o.rt * P.spin + R.dYaw : R.yaw + R.dYaw; const dist = P.dist * k * zm; let ht = P.ht * k * zm;
-      ht = Math.max(1.8, ht * (1 + R.dH)); const fx = Math.sin(yaw), fz = -Math.cos(yaw), cxp = o.x - fx * dist, czp = o.y - fz * dist;
+      c.fov = P.fov + (Z ? Z.fov || 0 : 0); if (P.spin) R.spin = (R.spin === undefined ? o.rt * P.spin : R.spin) + (R.hold ? 0 : o.dt * P.spin);   // R.hold stops the turntable
+      let yaw = P.spin ? R.spin + R.dYaw : R.yaw + R.dYaw + bk; const dist = P.dist * k * zm; let ht = P.ht * k * zm;
+      ht = Math.max(1.8, ht * (1 + R.dH)) + (o.baseY || 0); const fx = Math.sin(yaw), fz = -Math.cos(yaw), cxp = o.x - fx * dist, czp = o.y - fz * dist;
       c.position.set(cxp, Math.max(ht, (o.groundAt ? o.groundAt(cxp, czp) : 0) + 1.2), czp);
       const lk = P.look ? P.look * k * zm * (Z ? Z.look || 1 : 1) : 0; let lx = o.x + fx * lk, lz = o.y + fz * lk;
       if (o.shiftLook) { const dx = o.x - cxp, dz = o.y - czp, dl = Math.hypot(dx, dz) || 1, off = dl * o.shiftLook; lx += dz / dl * off; lz -= dx / dl * off; }
-      c.lookAt(lx, 2.2 * k, lz);
+      c.lookAt(lx, 2.2 * k + (o.baseY || 0), lz);
     }
     if (o.override) o.override(c);
     c.updateProjectionMatrix();
@@ -1538,7 +1540,12 @@ function hull(o){const NS=o.ns||110,NR=o.nr||40,pos=[],cols=[],idx=[],uvs=[],col
       if(o.tumble){const k=clamp((y-o.tumble[0])/(sh-o.tumble[0]),0,1);x*=1-o.tumble[1]*k*k}
       pos.push(x,y,z);uvs.push(t,j/NR);col.set(o.colorAt(y,t));cols.push(col.r,col.g,col.b)}}
   for(let i=0;i<NS;i++)for(let j=0;j<NR;j++){const a=i*(NR+1)+j,b=a+1,c=a+NR+1,d=c+1;idx.push(a,b,c,b,d,c)}
-  const ti=NS*(NR+1),cen=pos.length/3,ty=(o.sheer(1)-o.dp(1))/2;pos.push(0,ty,o.len/2);uvs.push(1,.5);col.set(o.colorAt(ty,1));cols.push(col.r,col.g,col.b);for(let j=0;j<NR;j++)idx.push(cen,ti+j,ti+j+1);
+  let ti=NS*(NR+1);const flat=Engine.loft.flatTransom;if(flat){const t0=ti;ti=pos.length/3;for(let j=0;j<=NR;j++){const q=(t0+j)*3;pos.push(pos[q],pos[q+1],pos[q+2]);uvs.push(1,Math.min(j,NR-j)/NR);cols.push(cols[q],cols[q+1],cols[q+2])}}   // the transom as its own flat panel: a crisp edge, and painted by height on both sides
+  const cen=pos.length/3,ty=(o.sheer(1)-o.dp(1))/2;pos.push(0,ty,o.len/2);uvs.push(1,flat?Math.asin(Math.pow(.5,1/ey))/Math.PI:.5);col.set(o.colorAt(ty,1));cols.push(col.r,col.g,col.b);for(let j=0;j<NR;j++)idx.push(cen,ti+j,ti+j+1);
+  // close the top of the transom up to the crown of the deck, and the blunt end of the stem, so nothing shows through from astern or ahead
+  if(o.closed!==false){const V=(x,y,z,u)=>{pos.push(x,y,z);uvs.push(u,.02);col.set(o.colorAt(y,u));cols.push(col.r,col.g,col.b);return pos.length/3-1},x1=pos[(ti+NR)*3],x0=pos[ti*3],sh=o.sheer(1),cr=(o.crown===undefined?.05:o.crown)*Math.abs(x1-x0)/2,K=10;let p=ti+NR;
+    for(let k=1;k<=K;k++){const f=1-2*k/K,q=k===K?ti:V(f*Math.abs(x1),sh+cr*(1-f*f),o.len/2,1);idx.push(cen,p,q);p=q}
+    const b0=V(0,(o.sheer(0)-o.dp(0))/2,-o.len/2,0);for(let j=0;j<NR;j++)idx.push(b0,j+1,j);idx.push(b0,0,NR)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.setIndex(idx);g.computeVertexNormals();return g}
 // half-breadth of the hull at station t and height y
 function halfBreadth(o,t,y){const w=o.hw(t),sh=o.sheer(t),dp=o.dp(t),ex=2/(o.n||2.4),ey=2/(o.m||1.6),s=Math.pow(clamp((sh-y)/(sh+dp),0,1),1/ey),c=Math.sqrt(Math.max(0,1-s*s));let x=w*Math.pow(c,ex);
@@ -1842,12 +1849,13 @@ Engine.tutorial = (function () {
  */
 var Sim=(function(){
 const {D,KT,clamp,wrap,sstep,n1,tab}=Engine.math,rnd=Engine.rng.next;
-const DEF={tws:13,windDir:0,gust:.25,gustFreq:1.5,shift:10,shiftPeriod:240,clouds:.35,rain:0,squalls:.25,fog:.15,spouts:0,rogue:.3,accel:.12,drag:.08,rudder:14,leeway:1,heelSens:1,timeScale:4,fleet:5,skill:.6,spread:.3};
-const PRESETS={'Light sea breeze':{tws:8,gust:.2,gustFreq:1,shift:6,shiftPeriod:300,clouds:.15,rain:0,squalls:0,fog:.25,spouts:0,rogue:0},
- 'Moderate':{tws:13,gust:.25,gustFreq:1.5,shift:10,shiftPeriod:240,clouds:.35,rain:0,squalls:.25,fog:.15,spouts:0,rogue:.3},
- 'Fresh and gusty':{tws:18,gust:.35,gustFreq:2,shift:14,shiftPeriod:180,clouds:.5,rain:0,squalls:.45,fog:0,spouts:.05,rogue:.7},
- 'Squally':{tws:19,gust:.45,gustFreq:2.5,shift:18,shiftPeriod:120,clouds:.85,rain:.3,squalls:1,fog:0,spouts:.35,rogue:1},
- 'Fog':{tws:9,gust:.15,gustFreq:1,shift:8,shiftPeriod:300,clouds:.6,rain:0,squalls:0,fog:1,spouts:0,rogue:0}};
+const DEF={tws:13,windDir:0,gust:.25,gustFreq:1.5,shift:10,shiftPeriod:240,clouds:.35,rain:0,squalls:.25,fog:.15,spouts:0,rogue:.3,sea:0,accel:.12,drag:.08,rudder:14,leeway:1,heelSens:1,timeScale:4,fleet:5,skill:.6,spread:.3};
+const PRESETS={'Light sea breeze':{tws:8,gust:.2,gustFreq:1,shift:6,shiftPeriod:300,clouds:.15,rain:0,squalls:0,fog:.25,spouts:0,rogue:0,sea:0},
+ 'Moderate':{tws:13,gust:.25,gustFreq:1.5,shift:10,shiftPeriod:240,clouds:.35,rain:0,squalls:.25,fog:.15,spouts:0,rogue:.3,sea:0},
+ 'Fresh and gusty':{tws:18,gust:.35,gustFreq:2,shift:14,shiftPeriod:180,clouds:.5,rain:0,squalls:.45,fog:0,spouts:.05,rogue:.7,sea:0},
+ 'Squally':{tws:19,gust:.45,gustFreq:2.5,shift:18,shiftPeriod:120,clouds:.85,rain:.3,squalls:1,fog:0,spouts:.35,rogue:1,sea:0},
+ 'Offshore':{tws:20,gust:.28,gustFreq:1.2,shift:9,shiftPeriod:300,clouds:.55,rain:0,squalls:.25,fog:0,spouts:0,rogue:.4,sea:1},
+ 'Fog':{tws:9,gust:.15,gustFreq:1,shift:8,shiftPeriod:300,clouds:.6,rain:0,squalls:0,fog:1,spouts:0,rogue:0,sea:0}};
 const C=Object.assign({},DEF);
 // The wind is the engine's environment field, read from C.tws (knots) and C.windDir (degrees).
 const F=Engine.env.field(C,{mag:'tws',dir:'windDir',unit:KT});
@@ -1860,12 +1868,14 @@ const TYPES={
  yacht:{name:'Yacht',P,SP,kite:true,ng:[18,28],acc:1,drg:1,rud:1,heel:1,heelMax:22,cap:36,capKind:'broach',lee:1,len:10,beam:3.5,mast:13,up:45,dn:145,opt:[20,.55]},
  dinghy:{name:'49er skiff',P:[[0,0],[30,0],[38,.36],[45,.62],[60,.86],[90,1.05],[110,1.15],[135,1.08],[150,.95],[180,.7]],SP:[[0,.4],[85,.6],[95,1],[110,1.25],[130,1.42],[150,1.38],[170,1.15],[180,1]],kite:true,ng:[16,26],acc:2.6,drg:1.8,rud:2,heel:.85,heelMax:20,cap:40,capKind:'capsize',lee:1.3,len:4.9,beam:1.9,mast:8.1,up:42,dn:140,opt:[18,.55],crewMom:16},
  cat:{name:'Catamaran',P:[[0,0],[34,0],[42,.38],[50,.62],[60,.82],[90,1.12],[110,1.18],[135,1],[150,.82],[180,.58]],kite:false,ng:[20,30],acc:1.6,drg:1.2,rud:1,heel:.5,heelMax:16,cap:30,capKind:'capsize',lee:.7,len:8.5,beam:4.6,mast:12,up:48,dn:140,opt:[20,.5],tackDrag:true},
- ac:{name:'AC 2026 foiler',P:[[0,0],[36,0],[42,.4],[50,.66],[62,.9],[90,1.18],[110,1.26],[135,1.14],[150,.98],[180,.72]],kite:false,foil:true,ng:[22,30],acc:2.2,drg:1.1,rud:1.5,heel:.95,heelMax:26,cap:44,capKind:'capsize',lee:.9,len:20,beam:5,mast:26.5,up:44,dn:140,opt:[20,.55]},
+ ac:{name:'AC 2026 foiler',P:[[0,0],[36,0],[42,.4],[50,.66],[62,.9],[90,1.18],[110,1.26],[135,1.14],[150,.98],[180,.72]],kite:false,foil:true,foilDef:true,ng:[22,30],acc:2.2,drg:1.1,rud:1.5,heel:.95,heelMax:26,cap:44,capKind:'capsize',lee:.9,len:20,beam:5,mast:26.5,up:44,dn:140,opt:[20,.55]},
  // Four boats researched from their published figures (see SPEC). P = boat speed / true wind speed before the speed
  // cap VM (knots, by true wind angle), which stands for hull speed, drag and the limits the crew sail to.
  jclass:{name:'J Class',P:[[0,0],[30,0],[36,.8],[40,1.02],[45,1.1],[60,1.18],[90,1.25],[110,1.2],[135,1.06],[150,.96],[180,.8]],SP:[[0,.5],[85,.6],[95,1],[110,1.12],[130,1.2],[150,1.16],[170,1.06],[180,1]],VM:[[0,10.8],[45,11],[60,12.5],[90,14],[120,15],[150,14],[180,13]],kite:true,ng:[15,22],acc:.42,drg:.32,rud:.45,heel:.62,heelMax:24,cap:42,capKind:'broach',lee:.55,len:40,beam:6.37,mast:51,up:40,dn:150,opt:[18,.55]},
  maxi:{name:'Maxi 88',P:[[0,0],[30,0],[35,.6],[40,.84],[45,.9],[60,1.02],[90,1.22],[110,1.3],[135,1.12],[150,.98],[180,.78]],SP:[[0,.5],[85,.6],[95,1],[110,1.1],[130,1.22],[150,1.22],[170,1.08],[180,1]],VM:[[0,14],[45,14.5],[60,19],[90,30],[120,36],[150,28],[180,20]],kite:true,ng:[15,22],acc:.75,drg:.55,rud:.7,heel:.42,heelMax:22,cap:40,capKind:'broach',lee:.6,len:27,beam:7.1,mast:39,up:40,dn:145,opt:[18,.55]},
- tri:{name:'Ultim trimaran',P:[[0,0],[30,0],[38,.6],[45,1],[55,1.18],[70,1.36],[90,1.55],[110,1.6],[130,1.45],[145,1.25],[160,1],[180,.75]],VM:[[0,30],[60,44],[100,50],[180,40]],kite:false,foil:true,foilDef:true,foilV:[17,27],foilK:.42,ng:[11,17],acc:1,drg:.55,rud:.55,heel:.18,heelMax:14,cap:28,capKind:'capsize',lee:.5,len:32,beam:23,mast:33,up:46,dn:145,opt:[14,.6],tackDrag:true,vmgDn:true,upAuto:true},
+ tri:{name:'Ultim trimaran',P:[[0,0],[30,0],[38,.6],[45,1],[55,1.18],[70,1.36],[90,1.55],[110,1.6],[130,1.45],[145,1.25],[160,1],[180,.75]],VM:[[0,30],[60,44],[100,50],[180,40]],kite:false,foil:true,foilDef:true,foilV:[17,27],foilK:.42,ng:[11,17],acc:1,drg:.55,rud:.55,heel:.18,heelMax:14,cap:28,capKind:'capsize',lee:.5,len:32,beam:23,mast:34,up:46,dn:145,opt:[14,.6],tackDrag:true,vmgDn:true,upAuto:true},
+ f50:{name:'SailGP F50',P:[[0,0],[28,0],[36,.5],[42,.78],[48,.94],[55,1.12],[70,1.6],[90,1.9],[110,2],[130,1.85],[145,1.45],[160,1.05],[180,.7]],VM:[[0,26],[42,31],[50,35],[60,43],[90,58],[120,68],[140,62],[160,46],[180,30]],kite:false,foil:true,foilDef:true,foilV:[11,16],foilK:1,foilDr:.08,ng:[6,11],acc:1.5,drg:.75,rud:1.5,heel:.1,heelMax:11,cap:26,capKind:'capsize',lee:.5,len:15,beam:8.8,mast:24,up:48,dn:138,opt:[8,.6],vmgDn:true,upAuto:true},
+ imoca:{name:'IMOCA 60',P:[[0,0],[28,0],[36,.55],[42,.78],[50,.92],[60,1.05],[75,1.15],[90,1.22],[110,1.25],[130,1.02],[150,.8],[180,.58]],SP:[[0,.4],[85,.6],[95,.92],[110,1.05],[130,1.2],[150,1.3],[170,1.18],[180,1.05]],VM:[[0,12.5],[45,13.5],[60,19],[75,27],[90,33],[110,36],[130,33],[150,28],[180,19]],kite:true,foil:true,foilDef:true,foilV:[13,19],foilK:.35,foilDr:.12,foilAws:12,ng:[14,21],acc:1.05,drg:.6,rud:.8,heel:.36,heelMax:22,cap:40,capKind:'broach',lee:.6,len:18.28,beam:5.7,mast:27.24,up:44,dn:142,opt:[16,.56],vmgDn:true,upAuto:true},
  waszp:{name:'Waszp',P:[[0,0],[30,0],[38,.34],[45,.55],[60,.64],[90,.78],[110,.82],[135,.72],[150,.6],[180,.45]],VM:[[0,20],[60,25],[110,28],[150,26],[180,20]],kite:false,foil:true,foilFix:true,foilV:[6,10],foilK:1.15,ng:[13,20],acc:3.2,drg:2.4,rud:2.2,heel:.8,heelMax:16,cap:36,capKind:'capsize',lee:1.2,len:3.35,beam:2.25,mast:5.1,up:44,dn:140,opt:[16,.55],crewMom:12,noJib:true,vmgDn:true,upAuto:true},
  opti:{name:'Optimist',P:[[0,0],[32,0],[40,.26],[45,.36],[60,.44],[90,.5],[110,.5],[135,.46],[150,.44],[180,.42]],VM:[[0,4.6],[60,5.4],[110,7],[150,6.8],[180,6]],kite:false,ng:[20,30],acc:2,drg:1.6,rud:1.8,heel:.9,heelMax:18,cap:40,capKind:'capsize',lee:1.3,len:2.36,beam:1.12,mast:2.1,up:45,dn:165,opt:[22,.55],crewMom:5,noJib:true},
  ship:{name:'Ship of the line',P:[[0,0],[30,0],[40,.3],[50,.5],[65,.66],[90,.74],[120,.8],[150,.78],[180,.7]],kite:false,ng:[34,44],acc:.8,drg:.5,rud:.6,heel:.3,heelMax:14,cap:99,capKind:'none',lee:.5,len:40,beam:11,mast:50,up:52,dn:150,opt:[30,.45],trimW:2.2,guns:15,hull:100,hp:5,crew:550},
@@ -1885,7 +1895,8 @@ function weather(W,dt,cx,cy){F.step(W,dt,cx,cy);
   W.rt-=dt;if(W.rt<=0){W.rt=200+rnd(W)*260;if(C.rogue>0&&C.tws>=11&&!W.rogue&&rnd(W)<C.rogue){const L=60+rnd(W)*25;W.rogue={dx:wx,dy:wy,cx,cy,s:-480,c:Math.sqrt(9.81*L/6.2832),L,A:(.5+C.tws*.075)*(.8+rnd(W)*.4),k:rnd(W)}}}
   if(W.rogue){W.rogue.s+=W.rogue.c*dt;if(W.rogue.s>480)W.rogue=null}
 }
-function windAt(W,x,y,boats,self){const f=F.at(W,x,y,boats,self);return{wf:f.dir,tws:f.mag}}
+function windAt(W,x,y,boats,self){let f=F.at(W,x,y,windAt.shade?null:boats,self);if(windAt.map)f=windAt.map(f,x,y);if(boats&&windAt.shade)f=windAt.shade(f,x,y,self);   // a game can bring its own wind shadows
+  return{wf:f.dir,tws:f.mag}}
 // Coordinates: x right, y down (metres). Heading 0 = up, clockwise positive. u forward / v starboard speed in knots.
 function step(S,I,dt,W,boats){if(S.moorLock){S.u=0;S.v=0;S.vx=0;S.vy=0;S.dh=0;return S}
   const T=TYPES[S.type]||TYPES.yacht,h0=S.h,w=windAt(W,S.x,S.y,boats,S);S.wf=w.wf;S.tws=w.tws;
@@ -1907,14 +1918,15 @@ function step(S,I,dt,W,boats){if(S.moorLock){S.u=0;S.v=0;S.vx=0;S.vy=0;S.dh=0;re
   S.luff=clamp(Math.max(1-nf,(e-4)/20),0,1);
   S.trim=nf<.3?'In irons':e>8?'Luffing: sheet in':e<-10?'Stalled: ease sheet':'Good trim';
   if(!T.kite)S.spinOn=false;S.spin=clamp(S.spin+(S.spinOn?1:-1)*dt/6,0,1);                          // hoist / drop takes ~6 s
-  if(T.foil){const want=T.foilFix?1:S.ai?S.aws>7:(S.foilDown??!!T.foilDef);S.foil=(S.foil||0)+((want?1:0)-(S.foil||0))*Math.min(1,dt*.7)}
+  if(T.foil){const want=T.foilFix?1:S.ai?S.aws>(T.foilAws||7):(S.foilDown??!!T.foilDef);S.foil=(S.foil||0)+((want?1:0)-(S.foil||0))*Math.min(1,dt*.7)}
   const FV=T.foilV||[2,6],fL=T.foil?(S.foil||0)*clamp((S.u-FV[0])/(FV[1]-FV[0]),0,1):0;   // foils carry the hull once it has speed
   if(T.crewMom){const wS=S.bs>=0?-1:1;if(S.crewP===undefined)S.crewP=wS;const tg=wS*(atwa>115?.35:1);S.crewP+=(tg-S.crewP)*Math.min(1,dt*1.6);S.crewDisp=S.crewP*wS}   // crew cross on each tack
   const stall=e<0?1+(-e)/30:1;
   const ht=T.heel*C.heelSens*(S.aws/14)**2*(17*Math.cos(S.boom*D)*nf*stall+S.spin*14*Math.sin(atwa*D))*(1-.75*fL)-(T.crewMom||0)*(S.crewDisp||0);
   if(S.capT>0){S.capT-=dt;S.heel+=(85-S.heel)*Math.min(1,dt*3);if(S.capT<=0)S.heel=10}else S.heel+=(ht-S.heel)*Math.min(1,dt*1.5);if(S.heel>90)S.heel=90;
   const hp=S.heel>T.heelMax?Math.max(.4,1-(S.heel-T.heelMax)/35):1;
-  S.target=S.capT>0?0:w.tws*tab(T.P,atwa)*(T.kite?1+S.spin*(tab(T.SP,atwa)-1):1)*S.eff*hp*(S.rigK===undefined?1:S.rigK)*(1+(T.foilK||.3)*fL)*(S.stun>0?1.32:1)*(S.navy||S.fleet?1-.28*(S.dmg||0):1)*(S.dmgK===undefined?1:S.dmgK);if(S.oars&&S.target<S.oars)S.target=S.oars;
+  S.target=S.capT>0?0:w.tws*tab(T.P,atwa)*(T.kite?1+S.spin*(tab(T.SP,atwa)-1):1)*S.eff*hp*(S.rigK===undefined?1:S.rigK)*(1+(T.foilK||.3)*fL)*(S.stun>0?1.32:1)*(S.navy||S.fleet?1-.28*(S.dmg||0):1)*(S.dmgK===undefined?1:S.dmgK);if(T.foilDr)S.target*=1-T.foilDr*(S.foil||0)*(1-clamp(S.u/FV[0],0,1));   // foils out below take-off speed are only drag
+  if(S.oars&&S.target<S.oars)S.target=S.oars;
   if(T.VM){const vm=tab(T.VM,atwa);S.target/=Math.pow(1+Math.pow(S.target/vm,4),.25)}   // hull speed, drag and loads: speed saturates
   S.u+=(S.target-S.u)*(S.target>S.u?C.accel*T.acc:C.drag*T.drg)*dt;
   if(T.tackDrag&&nf<1)S.u-=S.u*(1-nf)*.06*dt;    // cats stall when tacking
@@ -1994,7 +2006,7 @@ const SPR=[0,1,2,3,4].map(v=>{const mk=()=>{const c=document.createElement('canv
 /* ----- WebGL sea ----- */
 const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const FS=`precision highp float;
-uniform vec2 uRes,uCam;uniform float uPX,uT,uWd,uTws,uCloud,uDpr;uniform vec4 uPuff[12];uniform vec3 uTint;
+uniform vec2 uRes,uCam;uniform float uSea,uPX,uT,uWd,uTws,uCloud,uDpr;uniform vec4 uPuff[12];uniform vec3 uTint;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
@@ -2019,6 +2031,7 @@ void main(){
     float ph=k*dot(dir,p)-w*uT+hash(vec2(fi,7.))*6.28;
     h+=a*sin(ph);hm+=a;g+=a*k*cos(ph)*dir;
   }
+  float sw=0.;if(uSea>0.)for(int j=0;j<3;j++){float fj=float(j),an=(fj-1.)*.3,lam=j==0?122.:j==1?90.:58.;vec2 dr=vec2(wd.x*cos(an)-wd.y*sin(an),wd.x*sin(an)+wd.y*cos(an));float k=6.2832/lam,ph=k*dot(dr,p)-sqrt(9.81*k)*uT+fj*2.1;sw+=sin(ph)*(j==1?.45:.28);g+=dr*cos(ph)*.17*uSea;}
   vec2 q=p*1.1-wd*uT*1.6;
   float e=.06,n0=fbm(q);
   g+=vec2(fbm(q+vec2(e,0.))-n0,fbm(q+vec2(0.,e))-n0)/e*.05*rough;
@@ -2038,6 +2051,7 @@ void main(){
   col+=vec3(1.,.96,.88)*sp*(1.-uCloud*.8);
   float wc=smoothstep(12.,24.,wl);
   float fo=smoothstep(.7,.92,hn*.5+.5+(fbm(p*.7+wd*uT*.9)-.5)*.6)*wc;
+  fo=max(fo,uSea*smoothstep(.5,.95,sw+.5*(fbm(p*.12+wd*uT*.2)-.5))*smoothstep(.35,.65,fbm(p*.6+wd*uT*.5)));col=mix(col,col*(1.+.35*sw),uSea);
   fo*=.5+.5*noise(p*3.);
   col=mix(col,vec3(.88,.93,.95),fo*.6);
   vec2 uv=fc/uRes-.5;col*=1.-dot(uv,uv)*.55;
@@ -2051,7 +2065,7 @@ try{
   if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw gl.getProgramInfoLog(pr);
   gl.useProgram(pr);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
-  for(const u of ['uRes','uCam','uPX','uT','uWd','uTws','uCloud','uDpr','uPuff','uTint'])U[u]=gl.getUniformLocation(pr,u);
+  for(const u of ['uRes','uCam','uPX','uT','uWd','uTws','uSea','uCloud','uDpr','uPuff','uTint'])U[u]=gl.getUniformLocation(pr,u);
 }catch(err){console.warn('WebGL sea unavailable',err);gl=null}
 const puffBuf=new Float32Array(48);
 function drawSea(rt,camX,camY){
@@ -2061,7 +2075,7 @@ function drawSea(rt,camX,camY){
   for(const c of Wd.cells){if(i>11)break;puffBuf.set([c.x,c.y,c.r*.8,c.type==='fog'?-.12*c.e:c.s*1.2*c.e],i*4);i++}
   gl.viewport(0,0,glc.width,glc.height);
   gl.uniform2f(U.uRes,W,H);gl.uniform2f(U.uCam,camX,camY);gl.uniform1f(U.uPX,PX);gl.uniform1f(U.uT,rt);
-  gl.uniform1f(U.uWd,Wd.mwf);gl.uniform1f(U.uTws,C.tws);gl.uniform1f(U.uCloud,Math.min(1,C.clouds+envP.rain*.5));gl.uniform1f(U.uDpr,gdpr);gl.uniform4fv(U.uPuff,puffBuf);gl.uniform3f(U.uTint,...seaTint());
+  gl.uniform1f(U.uWd,Wd.mwf);gl.uniform1f(U.uTws,C.tws);gl.uniform1f(U.uSea,C.sea||0);gl.uniform1f(U.uCloud,Math.min(1,C.clouds+envP.rain*.5));gl.uniform1f(U.uDpr,gdpr);gl.uniform4fv(U.uPuff,puffBuf);gl.uniform3f(U.uTint,...seaTint());
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 /* ---- shared/screen.js ---- */
@@ -2074,7 +2088,7 @@ Engine.render2d.observe(stage,resize);
  * physics, fleet); presets load Sim.PRESETS; checkboxes set the display/assist options O. */
 const SL={sFleet:[['fleet','Competitors','',0,7,1],['skill','Average skill','',0,1,.05],['spread','Skill spread','±',0,.5,.05]],
  sWind:[['tws','Mean wind speed','kn',4,25,.5],['windDir','Mean wind direction','°',0,359,1],['gust','Gust strength','±',0,.6,.01],['gustFreq','Gust frequency','×',.2,4,.1],['shift','Wind shift range','±°',0,30,1],['shiftPeriod','Shift period','s',60,600,10]],
- sWx:[['clouds','Cloud cover','',0,1,.05],['rain','Background rain','',0,1,.05],['squalls','Squall chance','',0,1,.05],['fog','Fog chance','',0,1,.05],['spouts','Waterspouts','',0,1,.05],['rogue','Rogue waves','',0,1,.05]],
+ sWx:[['clouds','Cloud cover','',0,1,.05],['rain','Background rain','',0,1,.05],['squalls','Squall chance','',0,1,.05],['fog','Fog chance','',0,1,.05],['spouts','Waterspouts','',0,1,.05],['rogue','Rogue waves','',0,1,.05],...(document.documentElement.dataset.game==='broadside'?[]:[['sea','Ocean swell','',0,1,.05]])],
  sBoat:[['accel','Acceleration','',.03,.4,.01],['drag','Drag (deceleration)','',.02,.3,.01],['rudder','Rudder authority','°/s',4,40,1],['leeway','Leeway','×',0,3,.1],['heelSens','Heel sensitivity','×',0,3,.1],['timeScale','Time scale','×',1,8,.5]]};
 const SLIDERS=Engine.ui.sliders(SL,C),syncSliders=SLIDERS.sync;
 syncSliders();
@@ -2205,8 +2219,14 @@ function addPen(b,n,txt){
  *   SailingRules     { id, name, giveWay: why, obstacle } (used by the AI and the HUD's right-of-way call)
  *   addPen(b, turns, reason), penaltyTrack(b, dt)   360-degree penalty turns (Engine.race.spinTurn)
  */
+// Rule 15: a boat that has just tacked or gybed into the right of way must first give the others room to keep clear
+const FRESH=10,fresh=b=>b.turnT!==undefined&&Wd.t>=b.turnT&&Wd.t-b.turnT<FRESH;
+function turnTrack(b){const s=b.twa>=0?1:-1;if(b.sideT===undefined){b.sideT=s;return}if(Math.abs(b.twa)<30*D)return;if(s!==b.sideT){b.sideT=s;b.turnT=Wd.t}}
+function whyFresh(b,o,w){if(b.pen>0||o.pen>0||b.ocs||o.ocs)return w;const fb=fresh(b),fo=fresh(o);if(fb&&!fo)return w||'turned too close, Rule 15';if(fo&&!fb&&!/Rule 1[38]/.test(w))return'';return w}
 // Returns the rule a boat breaks if it fails to keep clear of o, or '' if b has right of way
-function why(b,o){
+function why(b,o){return whyFresh(b,o,whyBase(b,o))}
+function whyBase(b,o){
+  if(b.ocs&&!o.ocs&&R.state==='racing')return'returning to start, Rule 21';if(o.ocs&&!b.ocs&&R.state==='racing')return'';
   if(b.pen>0&&!o.pen)return'taking a penalty, Rule 21';if(o.pen>0&&!b.pen)return'';
   const bt=Math.abs(b.twa)<30*D,ot=Math.abs(o.twa)<30*D;
   if(bt&&!ot)return'tacking, Rule 13';if(ot&&!bt)return'';
@@ -2321,8 +2341,8 @@ function ai(b,rd){
  *                 Engine.ai.threat / staticThreat / bestHeading with the SailingRules RuleSet
  */
 function waypoint(b){const st=course.steps[b.seqI];if(!st)return{x:course.U.x*12,y:course.U.y*12};
-  const M=course.marks[st.m],RR=Math.max(10,TYPES[b.type].len*1.3);   // rounding circle scales with the boat (big turning circles)
-  if(b.sub===0&&(dist(b,st.A)<Math.max(10,TYPES[b.type].len*1.2)||dist(b,M)<RR*1.2))b.sub=1;
+  const M=course.marks[st.m],RR=Math.max(10,TYPES[b.type].len*1.3,typeof turnR==='function'?turnR(b.type):0);   // rounding circle scales with the boat (big turning circles)
+  if(b.sub===0&&(dist(b,st.A)<Math.max(10,TYPES[b.type].len*1.2,RR*.7)||dist(b,M)<RR*1.2))b.sub=1;
   if(b.sub===1){if(dist(b,M)>RR*4){b.sub=0;return st.A}
     const th=Math.atan2(b.y-M.y,b.x-M.x)-70*D;return{x:M.x+Math.cos(th)*RR,y:M.y+Math.sin(th)*RR}}   // orbit anticlockwise = leave to port
   return st.A}
@@ -2573,7 +2593,7 @@ function drawCourse(sx,sy,rt){
 }
 function hullPath(c,L,B){c.beginPath();c.moveTo(0,-L/2);c.bezierCurveTo(B*.4,-L*.34,B*.52,-L*.05,B*.5,L*.18);c.bezierCurveTo(B*.49,L*.34,B*.45,L*.46,B*.4,L/2);c.lineTo(-B*.4,L/2);c.bezierCurveTo(-B*.45,L*.46,-B*.49,L*.34,-B*.5,L*.18);c.bezierCurveTo(-B*.52,-L*.05,-B*.4,-L*.34,0,-L/2);c.closePath()}
 function sailGeo(b,L,B,rt){
-  const side=b.bs>=0?1:-1,lean=Math.sin(b.heel*D)*side,mastH=TYPES[b.type].mast*PX,my=-L*.1,bl=L*.45,a=b.boom*D;
+  const side=b.bs>=0?1:-1,lean=Math.sin(b.heel*D)*side,mastH=TYPES[b.type].mast*PX,my=b.type==='tri'?L*.1:-L*.1,bl=L*(b.type==='tri'?.38:.45),a=b.boom*D;
   const fl=b.luff*Math.sin(rt*36+b.id),camb=bl*(.07+.11*b.eff)*(1-b.luff*.6);
   const tw=a+.28,M={tx:0,ty:my,hx:lean*mastH+b.bs*Math.sin(tw)*bl*.25,hy:my+Math.cos(tw)*bl*.22,ex:b.bs*Math.sin(a)*bl,ey:my+Math.cos(a)*bl,nx:Math.cos(a)*b.bs,ny:-Math.sin(a)};
   const ja=clamp(a*.75,8*D,40*D),jl=L*.42,J={tx:0,ty:-L*.47,hx:lean*mastH*.82,hy:my-L*.04,ex:b.bs*Math.sin(ja)*jl,ey:-L*.47+Math.cos(ja)*jl,nx:Math.cos(ja)*b.bs,ny:-Math.sin(ja)};
@@ -2656,20 +2676,22 @@ const {V3,radialGrid,unitCircle}=Engine.render3d,sRGB=(r,g,b)=>new THREE.Vector3
 // The GPU surface and waveAt() use the same numbers and the same distance fade, so boats ride exactly the water that is drawn.
 const NWV=12,NDW=10;let WVC=null;
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-function waveSet(){const key=C.windDir+'|'+Math.round(C.tws);if(WVC&&WVC.course===course&&WVC.key===key)return WVC;
-  const g=9.81,U=Math.max(3,C.tws),wf=C.windDir*D,R=Math.random,Hs=Math.min(2.4,.15+.0038*U*U),Lp=5+1.55*U,wp=Math.sqrt(g*6.2832/Lp),C0=[],NS=9,r0=.8,r1=3.1;
+// the sea keeps running the way it was when the race began: a wind shift does not swing the waves round
+const seaDir=()=>C.seaDir===undefined||C.seaDir===null?C.windDir:C.seaDir;
+function waveSet(){const SE=C.sea||0,key=seaDir()+'|'+Math.round(C.tws)+'|'+SE;if(WVC&&WVC.course===course&&WVC.key===key)return WVC;
+  const g=9.81,U=Math.max(3,C.tws),wf=seaDir()*D,R=Math.random,Hs=Math.min(2.4,.15+.0038*U*U)*(1+.45*SE),Lp=(5+1.55*U)*(1+.45*SE),wp=Math.sqrt(g*6.2832/Lp),C0=[],NS=9,r0=.8,r1=3.1;
   for(let i=0;i<NS;i++){const r=r0*Math.pow(r1/r0,i/(NS-1)),w=wp*r,dr=Math.pow(r1/r0,.5/(NS-1)),dw=w*(dr-1/dr),sg=w<=wp?.07:.09,
       gam=Math.pow(3.3,Math.exp(-((w-wp)**2)/(2*sg*sg*wp*wp))),Sw=Math.pow(w,-5)*Math.exp(-1.25*Math.pow(wp/w,4))*gam,spread=.2+.65*i/(NS-1);
     C0.push([(i%2?1:-1)*spread*(.35+.65*R()),w,Math.sqrt(2*Sw*dw)])}
   const e=C0.reduce((t,c)=>t+c[2]*c[2],0),sc=Hs/(4*Math.sqrt(e/2));C0.forEach(c=>c[2]*=sc);
-  const sw=(R()<.5?-1:1)*(.45+.4*R());   // swell from off the breeze, and a little cross chop
-  C0.push([sw,Math.sqrt(g*6.2832/(64+20*R())),.1+.0088*U],[sw+.15,Math.sqrt(g*6.2832/(42+10*R())),.06+.005*U],[(R()<.5?-1:1)*(1+.3*R()),wp*1.7,Hs*.06]);
+  const sw=(R()<.5?-1:1)*(SE?.12+.22*R():.45+.4*R());   // swell from off the breeze, and a little cross chop
+  C0.push([sw,Math.sqrt(g*6.2832/(64+20*R()+SE*38)),.1+.0088*U+SE*1.8],[SE?-sw*.8:sw+.15,Math.sqrt(g*6.2832/(42+10*R()+SE*24)),.06+.005*U+SE*1.35],[(R()<.5?-1:1)*(1+.3*R()),wp*1.7,Hs*.06]);
   const Qt=.44+.5*clamp((U-6)/18,0,1),a=new Float32Array(NWV*4),bb=new Float32Array(NWV*4);let st=0;
   C0.forEach(([an,w,A])=>{st+=w*w/g*A});
   C0.forEach(([an,w,A],i)=>{const k=w*w/g,dx=-Math.sin(wf+an),dz=Math.cos(wf+an);a.set([dx,dz,k,A],i*4);bb.set([w,R()*6.2832,Qt*(k*A/st)/k,6.2832/k],i*4)});
   const dwv=new Float32Array(NDW*4),L0=Math.min(4.5,Lp/6);
   for(let j=0;j<NDW;j++){const L=L0*Math.pow(.22/L0,j/(NDW-1)),an=(j%2?1:-1)*(.25+1.35*R()),k=6.2832/L;dwv.set([-Math.sin(wf+an),Math.cos(wf+an),k,.05+.06*R()],j*4)}
-  WVC={course,key,n:NWV,a,b:bb,dw:dwv,Qt,Hs,amp:C0.reduce((t,c)=>t+c[2],0),f0:4.2,f1:6.5,cx:undefined,cz:undefined,fa:new Float32Array(NWV)};
+  WVC={course,key,n:NWV,a,b:bb,dw:dwv,Qt,Hs:Hs+SE*4,amp:C0.reduce((t,c)=>t+c[2],0),f0:4.2,f1:6.5,cx:undefined,cz:undefined,fa:new Float32Array(NWV)};
   if(T3)Object.assign(WVC,T3.wvF);return WVC}
 function wvFade(WV,x,z){const fa=WV.fa,b=WV.b;if(WV.cx===undefined){fa.fill(1);return}const d=Math.hypot(x-WV.cx,z-WV.cz);for(let i=0;i<WV.n;i++){const L=b[i*4+3];fa[i]=1-sstep(WV.f0*L,WV.f1*L,d)}}
 // Height of the sea at world point (x,z): undo the Gerstner horizontal shift by fixed-point iteration, then sum the heights there
@@ -2680,7 +2702,13 @@ function waveAt(WV,x,z,t,it){const a=WV.a,b=WV.b,n=WV.n,fa=WV.fa;let x0=x,z0=z;c
   if(typeof coastRefl==='function')h+=coastRefl(WV,x0,z0,t);
   const rg=Wd&&Wd.rogue;if(rg){const p=(x-rg.cx)*rg.dx+(z-rg.cy)*rg.dy-rg.s,w=rg.L*.55;if(Math.abs(p)<w*3)h+=rg.A*Math.exp(-((p/w)**2))*Math.cos(6.2832*p/rg.L)}return h}
 const NOISE=`float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+#ifdef NZT
+// the same lattice noise read from a 256 x 256 texture: one filtered fetch instead of four hashes (set up by windward/perf)
+uniform sampler2D uNz;
+float noise(vec2 p){vec2 i=floor(p),f=p-i,u=f*f*(3.-2.*f);return texture2D(uNz,(mod(i,256.)+u+.5)/256.).r;}
+#else
 float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
+#endif
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}`;
 // Procedural cloud deck: projected onto a plane overhead, drifting with the wind. Used by the sky, its reflection in the sea and the hull reflections.
 const CLOUDS=`float cloudAt(vec3 d,float cov,vec2 w,float t){if(d.y<.01)return 0.;vec2 q=d.xz/(d.y+.1)*1.5+w*t*.0035;
@@ -2716,30 +2744,65 @@ void main(){vec3 p=position;float d=length(p.xz);vec2 x0=p.xz+uOff;vec3 q=vec3(x
   if(ca.a>.01){vec4 a=uWa[9],b=uWb[9];vec2 n=cb.rg*2.-1.,rd=a.xy-2.*dot(a.xy,n)*n;q.y+=a.w*ca.a*sin(a.z*dot(rd,x0)-b.x*uT+b.y*1.7);}
   vRg=vec2(0.);if(uRg.w>0.){float pp=dot(q.xz-uRg2.xy,uRg.xy)-uRg.z,ww=uRg2.z*.55,e=exp(-pp*pp/(ww*ww)),kk=6.2832/uRg2.z,cs=cos(kk*pp);q.y+=uRg.w*e*cs;float dh=uRg.w*e*(-2.*pp/(ww*ww)*cs-kk*sin(kk*pp));vRg=uRg.xy*dh;}
   vW=q;vP0=x0;vH=q.y;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`;
-const SEA_FS=`uniform vec3 uSunC,uSeaT,uShT;uniform float uT,uTws,uCloud,uFogDen,uAmp,uLight,uSpec,uQt;uniform vec4 uWa[12],uWb[12],uDw[10],uWk[4],uWk2[4];uniform vec4 uHA[8],uHB[8],uHC[8];uniform vec3 uFogCol,uSun,uSkyTop,uSkyHor;uniform vec4 uPuff[12];uniform vec4 uIsl[12];uniform vec2 uWd2;uniform float uGust;
+const SEA_FS=`uniform vec4 uMap;uniform vec3 uSunC,uSeaT,uShT;uniform float uSea,uT,uTws,uCloud,uFogDen,uAmp,uLight,uSpec,uQt;uniform vec4 uWa[12],uWb[12],uDw[10],uWk[4],uWk2[4];uniform vec4 uHA[8],uHB[8],uHC[8];uniform vec3 uFogCol,uSun,uSkyTop,uSkyHor;uniform vec4 uPuff[12];uniform vec4 uIsl[12];uniform vec2 uWd2;uniform float uGust;
 varying vec3 vW;varying vec2 vP0;varying vec2 vRg;varying float vH;
 ${NOISE}${CLOUDS}${WORLEY}${COAST_GL}
 // Kelvin wake of a moving hull: divergent waves feathering along the 19.5 degree cusp lines, transverse waves across the track,
 // churned water directly astern and a bow wave alongside the forward hull. Returns height; adds foam to fm.
 float gPx=.05;   // pixel footprint (m), set in main(): wake ripples finer than a pixel fade out instead of drawing moire rings
+#ifdef NOLAND
+// the bow wave: water piled up at the stem that peels off along the curve of the hull and spreads aft on both sides, highest just behind
+// the bow, breaking along its crest with a hollow behind it, and melting into the wake by the stern. Multihulls make one at each outer hull.
+float bowWave(vec2 p,vec4 a,vec4 b,inout float fm){vec2 f=vec2(sin(a.z),-cos(a.z)),r=vec2(cos(a.z),sin(a.z)),d=p-a.xy;float L=b.x,U=a.w,sb=L*.475-dot(d,f),ax=abs(dot(d,r)),hb=b.y*.5;
+  if(b.y>L*.4){sb-=L*.055;ax=abs(ax-b.y*.46);hb=L*.035;}if(sb<-.04*L||sb>L*1.5)return 0.;
+  float q=max(sb,0.),t=q/L,hull=hb*pow(min(1.,t/.55),.72),ed=hull+q*(.055+.16*t)+.012*L*smoothstep(0.,.08,t);if(ax>ed+L*.25)return 0.;
+  float w=.12+.013*L+.05*q,x=(ax-ed)/w,k=clamp(U/6.,0.,1.),H=min(.045*L*.5+.12,.011*U*U)*b.z,run=smoothstep(0.,.05,t)*exp(-t*2.6)*(1.-smoothstep(.9,1.5,t));
+  // uWk2.w: how far the bow is out of the water (0..1); for a multihull, the lift of her windward hull, signed towards the leeward side
+  float dry=abs(b.w);if(b.y>L*.4&&dot(d,r)*b.w>0.)dry=0.;run*=1.-dry;
+  float wob=.72+.56*noise(vec2(q*2.2/(1.+L*.06)+a.x*.35,sign(dot(d,r))*3.7+a.y*.35));
+  float crest=exp(-x*x*(x>0.?2.6:1.1)),hol=exp(-(x+1.9)*(x+1.9)*.9);
+  float fk=k*k*b.z*run*1.5,lip=exp(-pow((x-.15)*1.5,2.))*wob,sheet=smoothstep(-2.6,-.2,x)*(1.-smoothstep(-.2,.5,x))*.42*wob;   // white along the lip, thin lacy foam sliding back from it
+  fm+=clamp(fk*(lip*1.25+sheet),0.,1.2);
+  return H*run*(crest-.42*hol)*(1.-smoothstep(.25,.8,gPx/w));}
+#endif
 float kelvin(vec2 p,out float fm){fm=0.;float h=0.;
   #ifdef LOWQ
   for(int i=0;i<2;i++){
   #else
   for(int i=0;i<4;i++){
   #endif
-  vec4 a=uWk[i];if(a.w<.3)continue;vec4 b=uWk2[i];vec2 f=vec2(sin(a.z),-cos(a.z)),r=vec2(cos(a.z),sin(a.z)),d=p-a.xy;float al=dot(d,f),ax=abs(dot(d,r));
+  vec4 a=uWk[i];if(a.w<.3)continue;vec4 b=uWk2[i];
+  #ifdef NOLAND
+  h+=bowWave(p,a,b,fm);
+  #endif
+  vec2 f=vec2(sin(a.z),-cos(a.z)),r=vec2(cos(a.z),sin(a.z)),d=p-a.xy;float al=dot(d,f),ax=abs(dot(d,r));
     float Lh=b.x,U=a.w,s=-al-Lh*.42;if(s<-Lh*1.1||s>Lh*12.+U*40.||ax>s*.5+b.y*2.+4.)continue;
     float sp=max(s,0.),bw=b.y*.45,lam=6.2832*U*U/9.81,k=6.2832/max(lam,1.),sc=min(1.,U/3.)*b.z,env=exp(-sp/(Lh*4.+U*9.))*sc;
     float edge=sp*.354+bw,dl=ax-edge;
-    float dv=cos(k*1.7*(ax*.94+sp*.34))*smoothstep(-sp*.3-1.,0.,dl)*(1.-smoothstep(0.,1.2+sp*.05,dl));
+    float dv=cos(k*1.7*(ax*.94+sp*.34))*smoothstep(-sp*.3-1.,0.,dl)*(1.-smoothstep(0.,1.2+sp*.05,dl))*smoothstep(-Lh*.93,-Lh*.55,s);   // the side ridges grow from the bow, never ahead of it
     float tv=cos(k*sp)*(1.-smoothstep(edge*.55,edge,ax))*smoothstep(0.,Lh*.6,sp)*.55;
+    #ifdef NOLAND
+    dv*=smoothstep(-Lh*.12,Lh*.7,s)*(1.-.6*smoothstep(0.,Lh*2.5,sp));   // alongside the hull the bow wave takes over
+    #endif
     h+=(dv+tv)*env*min(.35,.012*U*U+.03)*min(1.,Lh/8.)*(1.-smoothstep(.1,.28,gPx*k*1.7/6.2832));
-    float tk=b.w,bwt=bw*(1.+tk*1.6);   // uWk2.w: turn whitening, 0 = straight-line wake (Windward always 0)
+    
+    #ifdef NOLAND
+    float tk=0.;
+    #else
+    float tk=b.w;
+    #endif
+    float bwt=bw*(1.+tk*1.6);   // uWk2.w: turn whitening, 0 = straight-line wake (Windward always 0)
     float tw=(1.-smoothstep(bwt*.7+sp*.035*(1.+tk),bwt*1.4+sp*.08*(1.+tk),ax))*smoothstep(-Lh*.45,-Lh*.1,s)*exp(-sp/(Lh*2.5+U*7.+tk*Lh*2.));
     float arm=exp(-dl*dl/(.5+sp*.04))*smoothstep(0.,3.,sp)*exp(-sp/(Lh*2.+U*5.))*.55;
+    #ifdef NOLAND
+    arm*=smoothstep(.45,.85,noise(p*.7)*.6+noise(p*2.1)*.5)*1.1;   // the arms are broken crests, not smooth bands
+    #endif
     float bow=smoothstep(-Lh*.2,Lh*.25,al)*(1.-smoothstep(Lh*.44,Lh*.53,al))*exp(-pow(max(ax-bw*1.,0.)/(.25+.06*U),2.))*smoothstep(bw*.5,bw*1.05,ax);
-    float sk=clamp(U/7.,0.,1.);fm+=(tw*(.3*sk*sk+tk*(.12+.12*sk))+arm*sk*(.8+tk*.3)+bow*.9*sqrt(sk))*b.z;}
+    float sk=clamp(U/7.,0.,1.);fm+=(tw*(.3*sk*sk+tk*(.12+.12*sk))+arm*sk*(.8+tk*.3)
+    #ifndef NOLAND
+    +bow*.9*sqrt(sk)
+    #endif
+    )*b.z;}
   return h;}
 // the wake a hull leaves along the path she actually sailed: a smoothed lane (small ripples damped), aerated pale water close astern,
 // and thin foam streaks drawn out along the track. uTr: 16 points per trail, newest first (x, z, metres astern, age in s; age<0 unused);
@@ -2766,7 +2829,8 @@ float reefK(vec2 p){float k=0.;for(int i=0;i<16;i++){if(float(i)>=uRfN)break;vec
 bool inHull(vec3 w){for(int i=0;i<8;i++){vec4 A=uHA[i];if(A.w<.5)continue;vec4 B=uHB[i],Q=uHC[i];
   vec2 d=w.xz-A.xy;float rr=B.x*1.15+B.y*2.+2.;if(dot(d,d)>rr*rr)continue;vec2 f=vec2(sin(A.z),-cos(A.z)),r=vec2(cos(A.z),sin(A.z));float al=dot(d,f),ac=dot(d,r),ly=w.y-B.z;
   float al0=al*cos(Q.y)+ly*sin(Q.y),ly1=-al*sin(Q.y)+ly*cos(Q.y),acp=ac-Q.z,ac0=acp*cos(Q.x)+ly1*sin(Q.x)+Q.z,ly0=-acp*sin(Q.x)+ly1*cos(Q.x);
-  if(ly0<-Q.w)continue;float u=.5-al0/(2.*B.x);if(u<0.||u>1.)continue;float wd;
+  if(ly0<-Q.w||(A.w>1.01&&ly0>A.w-1.))continue;   // A.w above 1 carries the deck height: water lying over a submerged rail is still drawn
+  float u=.5-al0/(2.*B.x);if(u<0.||u>1.)continue;float wd;
   if(B.w>3.5)wd=(u<.3?pow(sin(u/.3*1.5708),.6):1.-.15*pow((u-.3)/.7,2.))*mix(1.,(B.w-4.)/.9,smoothstep(.62,.97,u));
   else if(B.w>2.5)wd=u<.45?pow(sin(u/.45*1.5708),.85):1.-.08*pow((u-.45)/.55,2.);
   else if(B.w>1.5)wd=u<.3?pow(sin(u/.3*1.5708),.6):1.-.12*pow((u-.3)/.7,2.);
@@ -2779,7 +2843,8 @@ void main(){
   gl_FragColor=vec4(0.);return;   // the full-resolution depth of the sea, so ships drawn sharp on top still sink into it
   #endif
   vec2 p=vP0,wd=uWd2,pa=vec2(-wd.y,wd.x);float pf=0.;
-  for(int i=0;i<12;i++){vec4 q=uPuff[i];vec2 d=p-q.xy;float r=max(q.z,1.);pf+=q.w*exp(-dot(d,d)/(r*r));}
+  if(uMap.w!=0.){float mv=dot(p,uMap.xy);pf+=uMap.w*1.45*mv/(1.+abs(mv)*.9);}
+  for(int i=0;i<12;i++){vec4 q=uPuff[i];if(q.w==0.)continue;vec2 d=p-q.xy;float r=max(q.z,1.);pf+=q.w*exp(-dot(d,d)/(r*r));}
   pf*=.8+.4*fbm(p*.05+uT*.03);
   float wl=uTws*(1.+pf);
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist;
@@ -2788,7 +2853,11 @@ void main(){
   if(hzm<.985){
   vec2 fw=fwidth(p);float px=max(max(fw.x,fw.y),1e-4);
   // the swell and wind waves, shaded per pixel (Gerstner normal and surface compression)
+  #ifdef NOLAND
+  const vec4 ca=vec4(1.,0.,0.,0.),cb=vec4(.5);const float cg=1.;
+  #else
   vec4 ca,cb;coastAt(p,ca,cb);float cg=ca.r*(1.+.55*ca.b)*(1.+.4*ca.g);
+  #endif
   vec2 gs=vRg;float ny=1.,J=1.,hh=0.;
   for(int i=0;i<12;i++){vec4 a=uWa[i],b=uWb[i];float aa=(1.-smoothstep(.12,.3,px/b.w))*cg,f=a.z*dot(a.xy,p)-b.x*uT+b.y,c=cos(f),s=sin(f);
     gs+=a.xy*(a.z*a.w*c*aa);float qk=b.z*a.z*aa*s;ny-=qk;J-=qk;hh+=a.w*s*aa;}
@@ -2809,7 +2878,12 @@ void main(){
   {vec2 q=p*.85+uT*vec2(.11,-.07);float n0=noise(q),nx=noise(q+vec2(.08,0.)),nz=noise(q+vec2(0.,.08));gs+=vec2(nx-n0,nz-n0)/.08*.03*rough*nd;}
   #endif
   // boat wakes: shaded as extra slope from the Kelvin pattern (finite differences)
-  float wsh=0.,wfo=0.,wsl=wakeTrail(p,wsh,wfo);gs*=1.-.6*wsl;   // the wake lane lies smooth and glassy long after she has passed
+  #ifdef NOLAND
+  float wsh=0.,wfo=0.,wsl=0.;
+  #else
+  float wsh=0.,wfo=0.,wsl=wakeTrail(p,wsh,wfo);
+  #endif
+  gs*=1.-.6*wsl;   // the wake lane lies smooth and glassy long after she has passed
   gPx=px;float wf=0.,wf1,wf2,kh=kelvin(p,wf);if(wf>0.||kh!=0.){float e=.3,k1=kelvin(p+vec2(e,0.),wf1),k2=kelvin(p+vec2(0.,e),wf2);gs+=vec2(k1-kh,k2-kh)/e;}
   vec3 N=normalize(vec3(-gs.x,max(ny,.25),-gs.y));
   float fres=.02+.98*pow(1.-max(dot(N,V),0.),5.);
@@ -2839,25 +2913,32 @@ void main(){
   // whitecaps where crests pile up (surface compression), in patches, with ragged edges; old foam lies in streaks down the wind
   float wc=smoothstep(8.,21.,wl),comp=smoothstep(1.-uQt*(.42-.14*wc),1.-uQt*(.7-.14*wc),J),hi=smoothstep(-.1,.6,hh/max(uAmp*.4,.05));
   float ptc=smoothstep(.25,.6,fbm(p*.04+wd*uT*.05));
+  ptc=mix(ptc,1.,.45*uSea);
   float tex=smoothstep(.22,.55,fbm(p*1.1+wd*uT*.25+vec2(0.,uT*.1))*.8+fbm(p*4.3-uT*.2)*.2);
   wc=max(wc*ca.r,ca.g*.55);
   float fo=wc*comp*(.5+.5*hi)*(.35+.65*ptc)*smoothstep(.05,.6,tex*(.6+.6*comp));
   fo=max(fo,smoothstep(.45,.9,ca.b)*smoothstep(.25,.6,ca.r)*smoothstep(.6,.95,sin(f9)*.5+.5)*smoothstep(.2,.55,tex)*.85);   // the swell breaks as it runs into shoal water
+  // offshore: the big crests break and spill down their faces
+  if(uSea>0.){float br=smoothstep(.27,.6,hh/max(uAmp,.05)+.3*(fbm(p*.055+wd*uT*.07)-.5)),pw=smoothstep(.34,.58,fbm(p*.021-wd*uT*.04+3.7));fo=max(fo*(1.+.5*uSea),uSea*br*pw*(.12+.88*tex)*.92);}
   #ifndef LOWQ
   // trailing foam: the crest that just broke is now a little downwind, so sample the surface compression there and let it fade, thinner and lacier
-  float J2=1.;{vec2 q=p+wd*(1.2+1.4*fbm(p*.3));for(int i=0;i<6;i++){vec4 a=uWa[i],b=uWb[i];J2-=b.z*a.z*sin(a.z*dot(a.xy,q)-b.x*uT+b.y);}}
-  fo=max(fo,wc*smoothstep(1.-uQt*(.36-.14*wc),1.-uQt*(.66-.14*wc),J2)*(.35+.65*ptc)*.55*smoothstep(.35,.7,tex));
+  if(px<.6){float J2=1.;{vec2 q=p+wd*(1.2+1.4*fbm(p*.3));for(int i=0;i<6;i++){vec4 a=uWa[i],b=uWb[i];J2-=b.z*a.z*sin(a.z*dot(a.xy,q)-b.x*uT+b.y);}}
+  fo=max(fo,wc*smoothstep(1.-uQt*(.36-.14*wc),1.-uQt*(.66-.14*wc),J2)*(.35+.65*ptc)*.55*smoothstep(.35,.7,tex)*(1.-smoothstep(.35,.6,px)));}
   #endif
   // churned water from the hulls
   fo=max(fo,clamp(wf*.6,0.,1.)*smoothstep(.3,.75,tex*.7+fbm(p*2.3+uT*.6)*.5));fo=max(fo,wfo);
   // foam is made of bubbles: cellular breakup, denser in the middle of a patch
   if(fo>.01&&nd>.02){float bub=smoothstep(.12,.42,worley(p*5.5+uT*.15))*.6+smoothstep(.1,.5,worley(p*13.))*.4;fo*=mix(1.,.55+.75*bub,nd)*(1.+.3*smoothstep(.5,1.,fo));}
-  float sk=smoothstep(.6,.82,fbm(vec2(dot(p,wd)*.045,dot(p,pa)*.5)))*wc*(.15+.45*ptc)*(.3+.7*nd+.3);
+  float sk=smoothstep(.6-.1*uSea,.82-.08*uSea,fbm(vec2(dot(p,wd)*.045,dot(p,pa)*.5)))*wc*(.15+.45*ptc)*(.3+.7*nd+.3);
+  #ifdef NOLAND
+  sk*=.12+1.1*smoothstep(.42,.72,noise(p*.8)*.55+noise(p*2.7)*.5);   // broken, lacy streaks
+  #endif
   vec3 fc=vec3(.93,.96,.98)*mix(vec3(1.),uSunC,.25)*(.3+.7*uLight)*(.75+.25*max(dot(N,Ls),0.));
   col=mix(col,fc,clamp(fo,0.,1.));col=mix(col,fc*.85,clamp(sk*.45,0.,.5));
   // DEPTH HOOK (for the depth / reef / shoal system): extDepth(p) returns water depth in metres at world point p, or a negative
   // number when unknown. Replace its body (e.g. sample a depth texture uniform) and the sea tints itself: shoals turn turquoise over
   // sand, very shallow water shows the sand, deep water darkens. Default: unknown everywhere, so nothing changes.
+  #ifndef NOLAND   // open water only (Windward): no reefs, wrecks or islands to look for
   {float dd=extDepth(p);if(dd>=0.){float shw=1.-smoothstep(1.,18.,dd);vec3 sc0=mix(vec3(.05,.56,.6),vec3(.58,.86,.76),1.-smoothstep(.4,5.,dd))*(.3+.7*uLight)*uShT;col=mix(col,sc0,shw*.68*(1.-fres*.6));col*=mix(1.,.82,smoothstep(40.,140.,dd));col=mix(col,fc,(1.-smoothstep(.3,1.7,dd))*.42*(.55+.45*sin(uT*1.4+p.x*.21+p.y*.17)));float rk=reefK(p);if(rk>0.){float w1=worley(p*.32),w2=worley(p*1.1+7.3),hh=hash(floor(p*.32));vec3 cc=hh<.25?vec3(.9,.42,.5):hh<.5?vec3(.96,.66,.3):hh<.75?vec3(.6,.48,.85):vec3(.75,.85,.45);float blob=smoothstep(.5,.18,w1)*(.65+.35*smoothstep(.55,.25,w2));col=mix(col,cc*(.35+.75*uLight),rk*blob*(1.-smoothstep(.4,8.,dd))*.95*(1.-fres*.4));}}}
   {for(int i=0;i<6;i++){if(float(i)>=uWrN)break;vec4 Wk=uWr[i];vec2 q=p-Wk.xy;float L=Wk.w*.5;if(dot(q,q)>L*L*1.6)continue;vec2 f=vec2(sin(Wk.z),-cos(Wk.z)),r=vec2(cos(Wk.z),sin(Wk.z));float u=dot(q,f),v=dot(q,r),hw=L*.27*sqrt(max(0.,1.-u*u/(L*L)));float wd=uWrD[i];float ins=1.-smoothstep(hw-.4,hw+.4,abs(v));if(ins<=0.)continue;float vis=(1.-smoothstep(2.,12.,wd))*(1.-fres*.6);float pl=smoothstep(.08,0.,abs(fract(v*.9)-.5)-.38),rib=smoothstep(.12,0.,abs(fract(u*.55)-.5)-.4),hole=step(.62,noise(vec2(u,v)*.35+Wk.xy*.01));vec3 wc=mix(vec3(.38,.33,.24),vec3(.2,.16,.11),pl*.6+rib*.5);wc=mix(wc,vec3(.32,.42,.3),hole*.6);wc=mix(wc,vec3(.55,.5,.38),smoothstep(hw-1.1,hw-.3,abs(v)));col=mix(col,wc*(.3+.7*uLight)*mix(vec3(1.),vec3(.55,.85,.9),.5),ins*vis*.78);}}
    float shl=0.,srf=0.;{float dS=1e5;for(int i=0;i<12;i++){vec4 q=uIsl[i];if(q.w<.5)continue;vec2 dv=p-q.xy;float dl=length(dv);if(dl>q.z*1.25+260.)continue;float cd=q.w-1.,c1=mod(cd,64.),c2=mod(floor(cd/64.),64.),c3=mod(floor(cd/4096.),64.),c4=floor(cd/262144.),th=atan(dv.y,dv.x);float rr=q.z*(1.+(.08+mod(c4,8.)/7.*.06)*sin(2.*th+c1/64.*6.2832)+(.05+floor(c4/8.)/7.*.05)*sin(3.*th+c2/64.*6.2832)+.03*sin(5.*th+c3/64.*6.2832));dS=min(dS,dl-rr);}
@@ -2870,6 +2951,7 @@ void main(){
     float rb=smoothstep(.62,.8,fbm(p*.04+7.3))*smoothstep(.15,.25,dep)*(1.-smoothstep(.3,.4,dep))*smoothstep(.55,.75,sin(dS*.5+uT*1.6)*.5+.5);
     col=mix(col,vec3(.96,.98,1.)*(.3+.7*uLight),clamp(max(lines*(.45+.55*fz),wash)+rb*.5,0.,.95));}}
   col=mix(col,vec3(.2,.68,.66)*(.8+.3*crest),shl*.6);col=mix(col,vec3(.95,.98,1.)*(.25+.75*uLight),srf*.45*(.45+.55*noise(p*.6+uT*.7)));
+  #endif
   col*=1.-uGust*clamp(pf,0.,1.)*(.75+.5*noise(p*.9+uT*1.3));   // cat's paws: a gust darkens the water as it comes (uGust 0 = off)
   }
   col=mix(col,uSkyHor*.94+uSunC*pow(max(dot(-V,Ls),0.),5.)*.22*uSpec,smoothstep(220.,2600.,dist)*.52);   // aerial perspective: the far sea fades into the horizon haze
@@ -2898,7 +2980,7 @@ function init3D(){
   // WW_GRADE: ACES filmic, then a gentle film grade (a touch more colour, cool shadows, warm highlights, soft S-curve). It runs in each
   // material's own tone-mapping step, so it costs a few ALU ops and no extra pass.
   {const K='vec3 CustomToneMapping( vec3 color ) { return color; }';if(THREE.ShaderChunk.tonemapping_pars_fragment.includes(K))THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace(K,
-    'vec3 CustomToneMapping( vec3 color ) { vec3 c=ACESFilmicToneMapping(color);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.1),0.);c+=vec3(.008,-.002,-.012)*(1.-l)*(1.-l)+vec3(.012,.004,-.012)*l*l;c=saturate(c);return mix(c,c*c*(3.-2.*c),.16); }');
+    'vec3 CustomToneMapping( vec3 color ) { vec3 c=ACESFilmicToneMapping(color);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.1),0.);c+='+(document.documentElement.dataset.game==='broadside'?'vec3(.008,-.002,-.012)':'vec3(-.004,.001,.006)')+'*(1.-l)*(1.-l)+vec3(.012,.004,-.012)*l*l;c=saturate(c);return mix(c,c*c*(3.-2.*c),.16); }');
    r.toneMapping=THREE.CustomToneMapping}
 
   // reflection environment: the same sky above the horizon, dark sea below it; re-captured every few seconds as light and weather change
@@ -2909,10 +2991,10 @@ function init3D(){
       if(vP.y<0.)c=mix(uHor*.55,vec3(.015,.05,.09)*uL,smoothstep(0.,-.25,vP.y));gl_FragColor=vec4(c,1.);}`})));
   r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;const sm2=SMALL.matches?1024:2048;sun.shadow.mapSize.set(sm2,sm2);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.camera.near=1;sun.shadow.camera.far=900;sc.add(sun.target);
   const coT=new THREE.DataTexture(new Uint8Array([255,0,0,0]),1,1);coT.needsUpdate=true;
-  const seaU={uHzN:{value:0},uHzF:{value:0},uTr:{value:[...Array(48)].map(()=>new THREE.Vector4(0,0,0,-1))},uTrB:{value:[...Array(3)].map(()=>new THREE.Vector4())},uCoA:{value:coT},uCoB:{value:coT},uCoR:{value:new THREE.Vector4(0,0,0,0)},uWr:{value:[...Array(6)].map(()=>new THREE.Vector4())},uWrD:{value:[0,0,0,0,0,0]},uWrN:{value:0},uSeaT:{value:new THREE.Color(1,1,1)},uShT:{value:new THREE.Color(1,1,1)},uRfA:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfB:{value:[...Array(16)].map(()=>new THREE.Vector4())},uRfN:{value:0},uT:{value:0},uWa:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uWb:{value:[...Array(NWV)].map(()=>new THREE.Vector4())},uDw:{value:[...Array(NDW)].map(()=>new THREE.Vector4())},uFd:{value:new THREE.Vector2(4.2,6.5)},uQt:{value:.5},uWk:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uWk2:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uOff:{value:new THREE.Vector2()},uTws:{value:13},uCloud:{value:0},uFogDen:{value:.001},uAmp:{value:.4},
-    uFogCol:{value:sRGB(.75,.82,.86)},uSun:{value:SUN},uSkyTop:{value:sRGB(.3,.52,.8)},uSkyHor:{value:sRGB(.72,.83,.9)},uPuff:{value:[...Array(12)].map(()=>new THREE.Vector4())},uGust:{value:0},uIsl:{value:[...Array(12)].map(()=>new THREE.Vector4())},uWd2:{value:new THREE.Vector2()},uRg:{value:new THREE.Vector4()},uRg2:{value:new THREE.Vector3(0,0,60)},uLight:{value:1},uSpec:{value:1},uSunC:{value:new THREE.Color(1,.94,.86)},uHA:{value:[...Array(8)].map(()=>new THREE.Vector4())},uHB:{value:[...Array(8)].map(()=>new THREE.Vector4())},uHC:{value:[...Array(8)].map(()=>new THREE.Vector4())}};
+  const seaU={uSea:{value:0},uHzN:{value:0},uHzF:{value:0},uTr:{value:[...Array(48)].map(()=>new THREE.Vector4(0,0,0,-1))},uTrB:{value:[...Array(3)].map(()=>new THREE.Vector4(0,0,0,0))},uCoA:{value:coT},uCoB:{value:coT},uCoR:{value:new THREE.Vector4(0,0,0,0)},uWr:{value:[...Array(6)].map(()=>new THREE.Vector4(0,0,0,0))},uWrD:{value:[0,0,0,0,0,0]},uWrN:{value:0},uSeaT:{value:new THREE.Color(1,1,1)},uShT:{value:new THREE.Color(1,1,1)},uRfA:{value:[...Array(16)].map(()=>new THREE.Vector4(0,0,0,0))},uRfB:{value:[...Array(16)].map(()=>new THREE.Vector4(0,0,0,0))},uRfN:{value:0},uT:{value:0},uWa:{value:[...Array(NWV)].map(()=>new THREE.Vector4(0,0,0,0))},uWb:{value:[...Array(NWV)].map(()=>new THREE.Vector4(0,0,0,0))},uDw:{value:[...Array(NDW)].map(()=>new THREE.Vector4(0,0,0,0))},uFd:{value:new THREE.Vector2(4.2,6.5)},uQt:{value:.5},uWk:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0))},uWk2:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0))},uOff:{value:new THREE.Vector2()},uTws:{value:13},uCloud:{value:0},uFogDen:{value:.001},uAmp:{value:.4},
+    uFogCol:{value:sRGB(.75,.82,.86)},uSun:{value:SUN},uSkyTop:{value:sRGB(.3,.52,.8)},uSkyHor:{value:sRGB(.72,.83,.9)},uPuff:{value:[...Array(12)].map(()=>new THREE.Vector4(0,0,0,0))},uMap:{value:new THREE.Vector4(0,0,0,0)},uGust:{value:0},uIsl:{value:[...Array(12)].map(()=>new THREE.Vector4(0,0,0,0))},uWd2:{value:new THREE.Vector2()},uRg:{value:new THREE.Vector4(0,0,0,0)},uRg2:{value:new THREE.Vector3(0,0,60)},uLight:{value:1},uSpec:{value:1},uSunC:{value:new THREE.Color(1,.94,.86)},uHA:{value:[...Array(8)].map(()=>new THREE.Vector4(0,0,0,0))},uHB:{value:[...Array(8)].map(()=>new THREE.Vector4(0,0,0,0))},uHC:{value:[...Array(8)].map(()=>new THREE.Vector4(0,0,0,0))}};
   const wvF=SMALL.matches?{f0:2.6,f1:4}:{f0:4.2,f1:6.5};seaU.uFd.value.set(wvF.f0,wvF.f1);
-  const sea=new THREE.Mesh(SMALL.matches?radialGrid(205,180,.3,1.047):matchMedia('(pointer:coarse)').matches?radialGrid(260,240,.27,1.037):radialGrid(320,300,.25,1.03),new THREE.ShaderMaterial({uniforms:seaU,vertexShader:SEA_VS,fragmentShader:SEA_FS,side:THREE.DoubleSide,defines:SMALL.matches?{LOWQ:1}:{}}));
+  const sea=new THREE.Mesh(SMALL.matches?radialGrid(205,180,.3,1.047):matchMedia('(pointer:coarse)').matches||document.documentElement.dataset.game!=='broadside'?radialGrid(260,240,.27,1.037):radialGrid(320,300,.25,1.03),new THREE.ShaderMaterial({uniforms:seaU,vertexShader:SEA_VS,fragmentShader:SEA_FS,side:THREE.DoubleSide,defines:SMALL.matches?{LOWQ:1}:{}}));
   sea.frustumCulled=false;sc.add(sea);
   // wake foam: flat soft patches lying on the water (not camera-facing sprites)
   const FN=900,fq=new THREE.PlaneGeometry(1,1);fq.rotateX(-Math.PI/2);const fA=new THREE.InstancedBufferAttribute(new Float32Array(FN),1);fq.setAttribute('aA',fA);
@@ -3587,6 +3669,7 @@ const SKINS=['#e3b08a','#c68e66','#8d5a3b','#f0c8a8','#b07850'];
 function sailUpd(m,T,Hd,Cl,side,camb,fl,tw,f,fwd,rt,HdL){const P=m.geometry.attributes.position.array,HL=HdL||Hd;let k=0;
   for(let j=0;j<=GH;j++){const v=j/GH,lx=T[0]+(Hd[0]-T[0])*v,ly=T[1]+(Hd[1]-T[1])*v,lz=T[2]+(Hd[2]-T[2])*v;
     let ex=Cl[0]+(HL[0]-Cl[0])*v,ey=Cl[1]+(HL[1]-Cl[1])*v,ez=Cl[2]+(HL[2]-Cl[2])*v;
+    if(m.userData.roach){const r=m.userData.roach(v);ex=lx+(ex-lx)*r;ez=lz+(ez-lz)*r}
     if(tw){const a=side*tw*v,dx=ex-lx,dz=ez-lz,c=Math.cos(a),s=Math.sin(a);ex=lx+dx*c+dz*s;ez=lz-dx*s+dz*c}
     const cx2=ex-lx,cz2=ez-lz,cl=Math.hypot(cx2,cz2)||1;let nx=side*cz2/cl,nz=-side*cx2/cl;if(fwd){nz-=fwd;const l=Math.hypot(nx,nz);nx/=l;nz/=l}
     const depth=camb*cl*(1-v*.3);
@@ -3616,7 +3699,8 @@ function ttUpd(o,b,rt){if(!o.jib||!o.jib.visible){if(o.tt)o.tt.forEach(t=>t.m.vi
     t.m.geometry.attributes.position.needsUpdate=true}}
 // crew placement and posture: windward side, hiking or on the trapeze with load, crouching across in tacks and gybes
 function updCrew(o,b,dt){if(!o.crewS.length)return;const at=Math.abs(b.twa)/D,w=b.bs>=0?-1:1,load=clamp(b.heel/((o.TT.heelMax||20)*.6),0,1),dw=at>115,cap=b.capT>0;
-  for(const cr of o.crewS){const s=cr.spec;if(s.fixed){const ps=s.role==='helm'?'helm':s.role==='grind'?'crouch':'sit';poseCrew(cr,ps==='helm'?'sit':ps,1,.6);cr.root.rotation.y=0;if(s.role==='grind'){cr.J.shL.rotation.x=1.2+.5*Math.sin(performance.now()/180);cr.J.shR.rotation.x=1.2-.5*Math.sin(performance.now()/180)}cr.root.position.set(s.fixed*s.seat,s.y+(ps==='crouch'?-.3:0),s.z);continue}cr.xs+=(w-cr.xs)*Math.min(1,dt*1.6);const cross=Math.abs(cr.xs)<.8,sd=Math.sign(cr.xs)||1;let pose,x,y=s.y,k=1;
+  for(const cr of o.crewS){const s=cr.spec;if(s.well){cr.xs+=(w-cr.xs)*Math.min(1,dt*1.6);const up=Math.abs(cr.xs)<.8,sg=Math.sign(cr.xs)||1;poseCrew(cr,up?'crouch':'sit',sg,.5);cr.root.position.set(up?cr.xs*s.seat*.95:sg*s.seat,s.y+(up?.2:0),s.z);continue}
+   if(s.fixed){const ps=s.role==='helm'?'helm':s.role==='grind'?'crouch':'sit';poseCrew(cr,ps==='helm'?'sit':ps,1,.6);cr.root.rotation.y=0;if(s.role==='grind'){cr.J.shL.rotation.x=1.2+.5*Math.sin(performance.now()/180);cr.J.shR.rotation.x=1.2-.5*Math.sin(performance.now()/180)}cr.root.position.set(s.fixed*s.seat,s.y+(ps==='crouch'?-.3:0),s.z);continue}cr.xs+=(w-cr.xs)*Math.min(1,dt*1.6);const cross=Math.abs(cr.xs)<.8,sd=Math.sign(cr.xs)||1;let pose,x,y=s.y,k=1;
     const yAt=z=>o.H?o.H.sheer(z/o.TT.len+.5):.5;if(y===undefined)y=yAt(s.z)+.02;
     if(cap){pose='crouch';x=cr.xs*.3}
     else if(cross){pose='crouch';x=cr.xs*(s.seat||s.rail||1)*.55}
@@ -3629,7 +3713,7 @@ function updCrew(o,b,dt){if(!o.crewS.length)return;const at=Math.abs(b.twa)/D,w=
     if(cr.wire){cr.wire.visible=pose==='trap'&&!!o.hounds;if(cr.wire.visible){const ln=cr.lean.rotation.x,off=cr.body.position.y,P=cr.wire.geometry.attributes.position;
       P.setXYZ(0,...o.hounds);P.setXYZ(1,x+sd*off*Math.sin(ln)*.95,y+off*Math.cos(ln)+.1,s.z);P.needsUpdate=true}}}}
 // natural periods (s) for heave, pitch and roll
-const HYD={opti:[.8,.7,.95],jclass:[3.1,2.7,3.8],maxi:[2.4,2.1,2.9],tri:[2.1,1.9,2.8],waszp:[.9,.8,1],cutter:[1.4,1.3,1.8],sloop:[2.3,2.1,2.9],ghost:[3,2.7,4],ac:[1.3,1.2,1.6],yacht:[1.8,1.6,2.3],dinghy:[1.0,.9,1.2],cat:[1.3,1.1,1.6],ship:[3.4,3.0,4.4]},SAMP=[-.42,-.21,0,.21,.42];
+const HYD={opti:[.8,.7,.95],jclass:[3.1,2.7,3.8],maxi:[2.4,2.1,2.9],tri:[2.1,1.9,2.8],imoca:[1.9,1.7,2.4],f50:[1.3,1.2,1.7],waszp:[.9,.8,1],cutter:[1.4,1.3,1.8],sloop:[2.3,2.1,2.9],ghost:[3,2.7,4],ac:[1.3,1.2,1.6],yacht:[1.8,1.6,2.3],dinghy:[1.0,.9,1.2],cat:[1.3,1.1,1.6],ship:[3.4,3.0,4.4]},SAMP=[-.42,-.21,0,.21,.42];
 /* ---- shared/scene3d.js ---- */
 /* windward/scene3d: course marks, committee boat and start line in 3D, and the camera hookup. */
 /* --- course objects --- */
@@ -3646,12 +3730,15 @@ function buildCourse3(){const g=T3.courseG;g.traverse(m=>{if(m.geometry&&m!==g)m
   const ln=new THREE.Line(lg,new THREE.LineDashedMaterial({color:0xffe08a,dashSize:2,gapSize:2}));ln.computeLineDistances();g.add(ln);
 }
 /* --- camera --- */
-const CAMS={opti:.45,jclass:3.5,maxi:2.5,tri:2.6,waszp:.55,yacht:1,dinghy:.7,cat:1.05,ship:3.2,ac:1.7,cutter:1.3,sloop:2.3,ghost:2.8},HELM={opti:[0,.95,.75],jclass:[0,3.5,12.4],maxi:[0,3.7,9.6],tri:[0,4.2,6.2],waszp:[0,1.5,.9],yacht:[0,3,4.4],dinghy:[0,1.7,1.9],cat:[0,2.2,3.4],ship:[0,10,15],ac:[0,1.95,6.6],cutter:[0,3.4,5.6],sloop:[0,5.4,11.2],ghost:[0,10,15]},HSIDE={opti:.35,jclass:1.4,maxi:2.2,tri:1.1,waszp:1.05,yacht:1.9,dinghy:1.75,cat:2.6,ship:6.5,ac:1.55,cutter:1.5,sloop:2.9,ghost:6.5};
+const CAMS={opti:.45,jclass:3.5,maxi:2.5,tri:2.6,imoca:1.75,f50:1.6,waszp:.55,yacht:1,dinghy:.7,cat:1.05,ship:3.2,ac:1.7,cutter:1.3,sloop:2.3,ghost:2.8},HELM={opti:[0,.95,.75],jclass:[0,3.5,12.4],maxi:[0,3.7,9.6],tri:[0,4.2,6.2],imoca:[0,3.5,8.3],f50:[0,2.5,6.3],waszp:[0,1.5,.9],yacht:[0,3,4.4],dinghy:[0,1.7,1.9],cat:[0,2.2,3.4],ship:[0,10,15],ac:[0,1.95,6.6],cutter:[0,3.4,5.6],sloop:[0,5.4,11.2],ghost:[0,10,15]},HSIDE={f50:3.86,opti:.35,jclass:1.4,maxi:2.2,tri:1.1,waszp:1.05,yacht:1.9,dinghy:1.75,cat:2.6,ship:6.5,ac:1.55,cutter:1.5,sloop:2.9,ghost:6.5};
 let camSide=0;   // helm view: eased toward the windward side (the side the crew hike from)
 // Engine.camera rig; boat size scales the chase distances, HELM is the helmsman's seat on each class.
+// in big seas the camera rises and falls with the boat (more slowly than she does), and is lifted gently clear of any crest near the lens
+function camBase(rt,dt){const o=C.sea&&T3.boatObj.get(S);if(!o||o.y===null){RIG.by=undefined;return 0}RIG.by=RIG.by===undefined?o.y:RIG.by+(o.y-RIG.by)*Math.min(1,dt*1.5);return RIG.by*.85}
+function camGround(rt,dt){if(!C.sea)return(x,z)=>waveAt(T3.WV,x,z,rt);return(x,z)=>{let h=-99;for(const k of[0,.12,.3])h=Math.max(h,waveAt(T3.WV,x+(S.x-x)*k,z+(S.y-z)*k,rt)-k*1.5);h+=.8;RIG.gy=RIG.gy===undefined?h:RIG.gy+(h-RIG.gy)*Math.min(1,dt*(h>RIG.gy?9:1.2));return Math.max(RIG.gy,waveAt(T3.WV,x,z,rt))}}
 function camUpdate(rt,dt){const b=S,vw=S.attract&&menuOpen()?'orbit':view,o=vw==='helm'?T3.boatObj.get(b):null;
   const wsd=b.bs>=0?-1:1;if(RIG.yaw===null)camSide=wsd;camSide+=(wsd-camSide)*Math.min(1,dt*1.6);
-  Engine.camera.update3D(T3.cam,RIG,{view:vw,x:b.x,y:b.y,h:b.h,k:CAMS[b.type]||1,helmZoom:Math.min(100/72,Math.max(30/72,Math.sqrt(CAMZ))),rt,dt,zoom:v=>{const pk=PHONE()?(innerHeight>innerWidth?2:1.3):1;return{z:(v==='high'?1+(pk-1)*.35:pk)*(b.attract&&menuOpen()?(typeof svZoom==='function'?svZoom():1):CAMZ),fov:pk>1.5?6:0,look:pk>1.5?1.6:1}},groundAt:(x,z)=>waveAt(T3.WV,x,z,rt),
+  Engine.camera.update3D(T3.cam,RIG,{view:vw,x:b.x,y:b.y,h:b.h,k:CAMS[b.type]||1,helmZoom:Math.min(100/72,Math.max(30/72,Math.sqrt(CAMZ))),rt,dt,zoom:v=>{const pk=PHONE()?(innerHeight>innerWidth?2:1.3):1;return{z:(v==='high'?1+(pk-1)*.35:pk)*(b.attract&&menuOpen()?(typeof svZoom==='function'?svZoom():1):CAMZ),fov:pk>1.5?6:0,look:pk>1.5?1.6:1}},baseY:camBase(rt,dt),groundAt:camGround(rt,dt),
     mount:o&&o.grp,seatFrame:o&&o.inner,seat:HELM[b.type]||HELM.yacht,seatSide:camSide*(HSIDE[b.type]||HSIDE.yacht),shiftLook:b.attract&&menuOpen()&&innerWidth>1000&&!(typeof MSTEP!=='undefined'&&MSTEP.n===0)&&!document.body.classList.contains('peek')?.42:0,
     override:c=>{const cO=window.__camO;if(cO){const fx=Math.sin(b.h),fz=-Math.cos(b.h),rx=Math.cos(b.h),rz=Math.sin(b.h),P=(a,u,r)=>[b.x+fx*a+rx*r,u,b.y+fz*a+rz*r];c.position.set(...P(cO.p[2],cO.p[1],cO.p[0]));c.lookAt(...P(cO.l[2],cO.l[1],cO.l[0]))}}})}   // window.__camO: debug camera in boat axes
 /* ---- games/broadside/pirate3d.js ---- */
@@ -4023,7 +4110,7 @@ function render3D(rt){
   {const cp=t3.cam.position,Lw=[];for(const [b,o] of t3.boatObj){if(!o.grp.visible||b.sunk)continue;Lw.push([Math.hypot(b.x-cp.x,b.y-cp.z),b,o])}Lw.sort((a,c)=>a[0]-c[0]);
    for(let i=0;i<4;i++){const e=Lw[i];if(!e||e[0]>700){U.uWk.value[i].set(0,0,0,0);continue}const b=e[1],o=e[2],TT=TYPES[b.type]||TYPES.yacht;   // boats leave Kelvin wakes; a flying foiler barely touches the water
      U.uWk.value[i].set(b.x,b.y,b.h,Math.max(0,b.u||0)*.5144);U.uWk2.value[i].set(TT.len,TT.beam,1-.85*(o.fly||0),0)}}U.uOff.value.set(WV.cx,WV.cz);
-  U.uTws.value=C.tws;U.uCloud.value=cl;U.uFogDen.value=den;U.uAmp.value=WV.amp;U.uFogCol.value.set(...horF);U.uSkyTop.value.set(...topF);U.uSkyHor.value.set(...horF);U.uWd2.value.set(-Math.sin(Wd.mwf),Math.cos(Wd.mwf));
+  U.uTws.value=C.tws*(1+.2*(C.sea||0));U.uSea.value=C.sea||0;if(U.uSd){const a=(typeof OPEN!=='undefined'&&OPEN.dir!==null?OPEN.dir:C.windDir)*D;U.uSd.value.set(-Math.sin(a),Math.cos(a))}U.uCloud.value=cl;U.uFogDen.value=den;U.uAmp.value=WV.amp;U.uFogCol.value.set(...horF);U.uSkyTop.value.set(...topF);U.uSkyHor.value.set(...horF);U.uWd2.value.set(-Math.sin(Wd.mwf),Math.cos(Wd.mwf));
   let i=0;for(const p of Wd.puffs){if(i>8)break;U.uPuff.value[i++].set(p.x,p.y,p.r,p.s*p.e)}for(const c of Wd.cells){if(i>11)break;U.uPuff.value[i++].set(c.x,c.y,c.r*.8,c.type==='fog'?-.12*c.e:c.s*1.2*c.e)}for(;i<12;i++)U.uPuff.value[i].set(0,0,1,0);
   // foam lying on the water
   const dm=t3.dm,fa=t3.fA.array;let n=0;
@@ -5183,7 +5270,7 @@ addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;
   else if(PI&&PI.board&&!PI.prize&&/^(Digit|Numpad)[1-4]$/.test(e.code)&&!e.repeat)boardTac(['pist','gren','rush','capt'][+e.code.slice(-1)-1]);
   else if(e.code==='KeyM'&&!e.repeat){SND.setOn(!SND.on);syncSnd();toast('Sound '+(SND.on?'on':'off'))}});
 /* ---- shared/rewind.js ---- */
-/* windward/rewind: hold R (or the touch button) to wind back up to about 15 s of boat time */
+/* windward/rewind: hold R in Broadside, Z in Windward (or the touch button) to wind back up to about 15 s of boat time */
 const RW=Engine.rewind.create({every:15,cap:64,rate:14,
   capture:()=>({w:structuredClone(Wd),b:boats.map(b=>structuredClone(b)),r:{state:R.state,t0:R.t0,pFin:R.pFin,c:{...R.contacts}},sh:structuredClone(shots),nw:noteWf,gl:GHO.rec?GHO.rec.d.length:0,gs:GHO.rec?GHO.rec.sp.length:0,sc:SC?{...SC}:null}),
   restore:s=>{Wd=s.w;s.b.forEach((sb,i)=>{if(boats[i])Object.assign(boats[i],sb)});R.state=s.r.state;R.t0=s.r.t0;R.pFin=s.r.pFin;R.contacts=s.r.c;shots=s.sh;noteWf=s.nw;
@@ -5193,7 +5280,7 @@ const RW=Engine.rewind.create({every:15,cap:64,rate:14,
 function rwClear(){RW.clear()}
 function rwSnap(){if(!rewindOK())return;RW.snap()}
 function rwStep(rd){RW.step(rd)}
-addEventListener('keyup',e=>{if(e.code==='KeyR')RW.held=false});addEventListener('blur',()=>{RW.held=false});
+addEventListener('keyup',e=>{if(e.code===(document.documentElement.dataset.game==='broadside'?'KeyR':'KeyZ'))RW.held=false});addEventListener('blur',()=>{RW.held=false});
 /* ---- games/broadside/school.js ---- */
 /* broadside/school: Broadside-only part */
 
@@ -5273,7 +5360,7 @@ function sprayAdd(x,y,z,vx,vy,vz,l,c){Engine.particles.add(spray,780,{x,y,z,vx,v
 function flashK(){let m=0;for(const l of LTN){if(l.a>.24)continue;const fl=(l.a<.06||(l.a>.11&&l.a<.18))?1:.3;m=Math.max(m,(1-l.a/.24)*fl*clamp(1-Math.hypot(l.x-S.x,l.y-S.y)/1500,0,1))}return m}
 function waveDrive(dt){const WV=T3?T3.WV:waveSet(),t=performance.now()/1000;
   for(const b of boats){if(b.sunk||b.capT>0)continue;const TT=TYPES[b.type],L=TT.len*.4,fx=Math.sin(b.h),fy=-Math.cos(b.h),sl=(waveAt(WV,b.x+fx*L,b.y+fy*L,t)-waveAt(WV,b.x-fx*L,b.y-fy*L,t))/(2*L);
-    const k=TT.len>20?.12:TT.capKind==='capsize'?.32:.22;b.u=Math.max(0,b.u-sl*9.81/KT*k*dt);b.wsl=sl}}
+    const big=C.sea||0,k=(TT.len>20?.12:TT.capKind==='capsize'?.32:.22)*(1-.62*big),s2=big?clamp(sl,-.22,.16)*(b.air?0:1):sl;b.u=Math.max(0,b.u-s2*9.81/KT*k*dt);b.wsl=sl}}
 /* ---- games/broadside/tod.js ---- */
 /* broadside/tod: Broadside-only part */
 // In a voyage each squadron is fought over one day: the sun rises at dawn and sets as the battle wears on
@@ -5420,12 +5507,18 @@ const SPEC={
   jclass:{t:'J Class',s:'Rainbow, JH2',loa:40,beam:6.37,draft:4.8,air:53.7,kg:175000,sa:[950,1500],top:15,topT:'about 15',crew:27,crewT:'25 to 28',by:'W. Starling Burgess 1934 · rebuilt by Dykstra 2012',
     d:'The 1934 America\'s Cup defender, rebuilt in aluminium to her original lines. 175 tonnes: slow to turn and slow to stop, but she keeps her way through a tack and reaches beautifully.',
     pf:{bow:5.6,st:7.3,fb:1.5,cd:1.35,keel:'long',mx:.4,boom:.49,sprit:.4}},
-  tri:{t:'Ultim trimaran',s:'In the style of Gitana 17',loa:32,beam:23,draft:5.4,draftT:'5.4 m foils',air:37,kg:15500,sa:[450,650],top:50.7,crew:6,crewT:'1 to 6',by:'Guillaume Verdier · 2017',
+  tri:{t:'Ultim trimaran',s:'Ultim 32/23 class',loa:32,beam:23,draft:5.4,draftT:'5.4 m foils',air:37,kg:15500,sa:[425,645],top:50.7,crew:6,crewT:'1 to 6',by:'Class proportions · 2017 to today',
     d:'The first ocean trimaran built to fly: L-foils in the floats and T-foil rudders lift 15.5 tonnes clear of the sea. Here she lifts off at about 17 knots and tacks slowly.',
-    pf:{fb:2.3,cd:.85,keel:'lfoil',mx:.36,boom:.39,sprit:2.2,multi:1}},
+    pf:{fb:2.3,cd:.85,keel:'lfoil',mx:.6,boom:.38,sprit:1.6,multi:1}},
   maxi:{t:'Maxi 88',s:'In the style of Rambler 88',loa:27,beam:7.1,draft:6,air:41.5,kg:22800,sa:[605,920],top:37,crew:20,crewT:'20',by:'Juan Kouyoumdjian · 2014',
     d:'A canting-keel super maxi built to beat 100-footers. The keel swings to windward for power, with twin daggerboards, twin rudders and chined topsides.',
     pf:{fb:1.9,cd:.95,keel:'cant',mx:.43,boom:.39,sprit:3}},
+  f50:{t:'SailGP F50',s:'Foiling catamaran',loa:15,beam:8.8,draft:3,draftT:'3 m foils (estimate)',air:24,airT:'18, 24 or 29 m wing',kg:2100,kgT:'over 2 t',sa:[125,null],saT:'125 m² (estimate)',top:58.1,topT:'58.1 (record, 2026)',crew:6,crewT:'6',by:'Core Builders Composites · 2019, T-foils 2025',
+    d:'The boat that races round city harbours at motorway speed. A rigid wing with a hinged flap instead of a mainsail, and T-foils that lift both hulls clear once she passes about 11 knots. She sails up to four times the speed of the wind.',
+    pf:{fb:.95,cd:.36,keel:'f50',mx:.42,boom:.33,sprit:1.05,multi:1}},
+  imoca:{t:'IMOCA 60',s:'Vendée Globe ocean racer',loa:18.28,loaT:'18.28 (20.12 with bowsprit)',beam:5.7,draft:4.5,air:29,kg:8000,sa:[270,550],top:40,topT:'about 40',crew:5,crewT:'1 to 5',by:'IMOCA class rule · figures for a 2022 VPLP design',
+    d:'The round-the-world class: a wide, flat hull with a full bow, a keel that cants 38 degrees and two C-foils that lift her forward half out of the sea. E works the spinnaker, F the foils: out for reaching in a breeze, in for light air.',
+    pf:{fb:1.55,cd:.5,keel:'cfoil',mx:.575,boom:.4,sprit:1.84}},
   ac:{t:'AC75 foiler',s:'America\'s Cup class',loa:20.7,loaT:'20.7 (22.9 with bowsprit)',beam:5,draft:5,air:26.5,kg:6450,sa:[235,null],top:53.3,crew:8,crewT:'8',by:'AC75 class rule · 2017, second version 2024',
     d:'Twin canting T-foil arms, a twin-skin mainsail and no keel. E lowers or raises the foils; flying, she sails faster than the wind on every point.',
     pf:{fb:1.4,cd:.45,keel:'arm',mx:.38,boom:.4,sprit:2.2}},
@@ -5494,11 +5587,13 @@ function profSVG(ty){const S0=SPEC[ty],p=S0.pf,L=S0.loa,air=S0.air,dr=S0.draft||
   if(p.keel==='long')ap.push(`<path d="M${X(bow+L*.1)},${Y(-cd*.8)} Q${X(L*.3)},${Y(-dr)} ${X(L*.42)},${Y(-dr)} L${X(L*.6)},${Y(-dr)} Q${X(L*.7)},${Y(-dr*.8)} ${X(L-st-L*.02)},${Y(-cd*.5)} Z"/>`);
   else if(p.keel==='fin')fin(L*.42,L*.1,dr,1);
   else if(p.keel==='cant'){fin(L*.47,L*.05,dr,1);ap.push(`<path d="M${X(L*.33)},${Y(0)} L${X(L*.36)},${Y(0)} L${X(L*.355)},${Y(-dr*.75)} L${X(L*.335)},${Y(-dr*.75)} Z" opacity=".55"/>`)}
+  else if(p.keel==='cfoil'){fin(L*.52,L*.04,dr,1);ap.push(`<path d="M${X(L*.47)},${Y(fb*.3)} L${X(L*.51)},${Y(fb*.3)} L${X(L*.5)},${Y(-1.1)} L${X(L*.485)},${Y(-1.1)} Z" opacity=".75"/>`)}
+  else if(p.keel==='f50'){for(const[x,w,d] of[[.46,.035,dr],[.985,.022,dr*.8]])ap.push(`<path d="M${X(L*x)},${Y(fb*.3)} L${X(L*(x+w))},${Y(fb*.3)} L${X(L*(x+w))},${Y(-d)} L${X(L*x)},${Y(-d)} Z"/><rect x="${X(L*x-.35)}" y="${Y(-d+.06)}" width="${(L*w+.6).toFixed(2)}" height=".13"/>`)}
   else if(p.keel==='board'){fin(L*.4,L*.05,dr,0)}
   else if(p.keel==='arm'){ap.push(`<path d="M${X(L*.4)},${Y(fb*.5)} L${X(L*.43)},${Y(fb*.5)} L${X(L*.44)},${Y(-dr)} L${X(L*.4)},${Y(-dr)} Z"/><rect x="${X(L*.34)}" y="${Y(-dr+.1)}" width="${(L*.16).toFixed(2)}" height=".25"/>`)}
   else if(p.keel==='lfoil'){ap.push(`<path d="M${X(L*.42)},${Y(0)} L${X(L*.45)},${Y(0)} L${X(L*.45)},${Y(-dr)} L${X(L*.42)},${Y(-dr)} Z"/><rect x="${X(L*.36)}" y="${Y(-dr+.15)}" width="${(L*.1).toFixed(2)}" height=".35"/>`)}
   else if(p.keel==='tfoil'){ap.push(`<rect x="${X(L*.44)}" y="${Y(0)}" width="${(L*.04).toFixed(2)}" height="${dr.toFixed(2)}"/><rect x="${X(L*.36)}" y="${Y(-dr+.03)}" width="${(L*.2).toFixed(2)}" height=".07"/><rect x="${X(L*1.12)}" y="${Y(.3)}" width="${(L*.03).toFixed(2)}" height="${(dr+.3).toFixed(2)}"/><rect x="${X(L*1.06)}" y="${Y(-dr+.03)}" width="${(L*.14).toFixed(2)}" height=".06"/>`)}
-  if(p.keel!=='long'&&p.keel!=='tfoil')ap.push(`<path d="M${X(L*.93)},${Y(0)} L${X(L*.97)},${Y(0)} L${X(L*.965)},${Y(-Math.min(dr*.6,L*.12))} L${X(L*.94)},${Y(-Math.min(dr*.6,L*.12))} Z"/>`);
+  if(p.keel!=='long'&&p.keel!=='tfoil'&&p.keel!=='f50')ap.push(`<path d="M${X(L*.93)},${Y(0)} L${X(L*.97)},${Y(0)} L${X(L*.965)},${Y(-Math.min(dr*.6,L*.12))} L${X(L*.94)},${Y(-Math.min(dr*.6,L*.12))} Z"/>`);
   if(p.multi)s+=`<path d="${hull}" fill="#7d8894" transform="translate(${(L*.05).toFixed(2)},${(-fb*.18).toFixed(2)})"/>`;
   s+=`<g fill="#29313b">${ap.join('')}</g><path d="${hull}" fill="#18324d"/>`;
   const head=air-L*.015,mainP=`M${X(mx)},${Y(bh)} L${X(mx)},${Y(head)} L${X(mx+L*.035)},${Y(head)} L${X(mx+boom)},${Y(bh)} Z`;
@@ -5512,7 +5607,8 @@ const STATS=[['Length','loa',v=>fmtM(v)+' m'],['Beam','beam',v=>fmtM(v)+' m'],['
 function statMax(k){let m=0;for(const b of WIN_BOATS){const v=k==='sa'?(SPEC[b].sa[1]||SPEC[b].sa[0]):SPEC[b][k];if(v>m)m=v}return m}
 function barW(k,v){if(v==null)return 0;if(k==='kg')return clamp(Math.log10(v/30)/Math.log10(statMax('kg')/30),.04,1);return clamp(Math.sqrt(v/statMax(k)),.04,1)}
 function tcardHTML(ty){const S0=SPEC[ty];if(!S0)return'';const rows=STATS.map(([lab,k,f])=>{let v=S0[k],txt;
-    if(k==='sa'){txt=S0.sa[0]+(S0.sa[1]&&S0.sa[1]!==S0.sa[0]?' / '+S0.sa[1].toLocaleString('en-GB'):'')+' m²';v=S0.sa[1]||S0.sa[0]}
+    if(S0[k+'T']&&k!=='crew'&&(k==='kg'||k==='air'||k==='sa')){txt=S0[k+'T'];if(k==='sa')v=S0.sa[1]||S0.sa[0]}
+    else if(k==='sa'){txt=S0.sa[0]+(S0.sa[1]&&S0.sa[1]!==S0.sa[0]?' / '+S0.sa[1].toLocaleString('en-GB'):'')+' m²';v=S0.sa[1]||S0.sa[0]}
     else if(k==='crew')txt=S0.crewT;else if(k==='top'&&S0.topT)txt=S0.topT+' kn';else if(k==='draft'&&S0.draftT)txt=S0.draftT;else if(k==='loa'&&S0.loaT)txt=S0.loaT+' m';else txt=f(v);
     return`<div class="tr"><span>${lab}${k==='sa'?' <i>up / down</i>':''}</span><b>${txt}</b><em><i style="width:${(barW(k,v)*100).toFixed(0)}%"></i></em></div>`}).join('');
   const g=vmgs(ty,15),reach=speedAt(ty,100,15),up=speedAt(ty,g.ua,15);
@@ -9866,6 +9962,76 @@ function wakeUpd(){const t3=T3,U=t3&&t3.seaU;if(!U||!U.uTr||!S)return;const now=
     BB[k].set(cx,cy,r,TT.beam)}}
 {const o0=tickHook;tickHook=function(rd,dt){o0(rd,dt);if(!S||view==='top'&&!T3)return;const now=Wd.t/(C.timeScale||1);for(const b of boats)if(!b.sunk&&(b===S||dist(b,S)<420))wakeRec(b,now)}}
 {const r0=render3D;render3D=function(){try{wakeUpd()}catch(e){}return r0.apply(this,arguments)}}
+/* ---- shared/watertex.js ---- */
+/* shared/watertex: the ripple and foam textures both games' water is made from (built once at start-up), and the noise lattice as a texture. */
+function waterTex(){const n=256,R=Engine.rng.create(90210),W=[];for(let i=0;i<90;i++){const k=3+Math.pow(R(),1.7)*52,a=(R()+R()+R()-1.5)*1.15,kx=Math.round(Math.sin(a)*k),ky=Math.round(Math.cos(a)*k);if(!kx&&!ky)continue;const m=Math.hypot(kx,ky);W.push([kx,ky,Math.pow(m,-.42)*(.5+R()),R()*6.2832,m])}
+  const T=new Float32Array(n*2);for(let i=0;i<n;i++){T[i*2]=Math.cos(i/n*6.28318530718);T[i*2+1]=Math.sin(i/n*6.28318530718)}
+  const sx=new Float32Array(n*n),sy=new Float32Array(n*n),h=new Float32Array(n*n);for(const[kx,ky,s,ph,m]of W){const cp=Math.cos(ph),sp=Math.sin(ph);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(((kx*x+ky*y)%n)+n)%n,c0=T[i*2],s0=T[i*2+1],c=c0*cp-s0*sp,q=s0*cp+c0*sp,o=y*n+x;sx[o]+=s*c*kx/m;sy[o]+=s*c*ky/m;h[o]+=s*q/m*12}}
+  let v=0,vh=0;for(let i=0;i<n*n;i++){v+=sx[i]*sx[i]+sy[i]*sy[i];vh+=h[i]*h[i]}v=Math.sqrt(v/(n*n));vh=Math.sqrt(vh/(n*n));const a=new Uint8Array(n*n*4),b8=q=>Math.max(0,Math.min(255,Math.round(q)));
+  for(let i=0;i<n*n;i++){a[i*4]=b8(127.5+sx[i]/v*46);a[i*4+1]=b8(127.5+sy[i]/v*46);a[i*4+2]=b8(127.5+h[i]/vh*46);a[i*4+3]=255}
+  // foam: distance to the nearest cell wall at three sizes, warped, brightest where walls meet
+  const cells=(N)=>{const c=[];for(let i=0;i<N*N;i++)c.push([R(),R()]);return(x,y)=>{const u=x*N,w=y*N,iu=Math.floor(u),iw=Math.floor(w);let a1=9,a2=9;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const q=c[((iw+j+N)%N)*N+((iu+i+N)%N)],dx=iu+i+q[0]-u,dy=iw+j+q[1]-w,d=dx*dx+dy*dy;if(d<a1){a2=a1;a1=d}else if(d<a2)a2=d}return[Math.sqrt(a1),Math.sqrt(a2)-Math.sqrt(a1)]}},A=cells(9),B=cells(21),D=cells(47),f=new Uint8Array(n*n*4),t2=6.28318530718;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n,w=y/n,o=(y*n+x)*4,wx=u+.02*Math.sin(t2*(w*2+.1))+.012*Math.sin(t2*(w*5+u*3)),wy=w+.02*Math.sin(t2*(u*3+.7))+.012*Math.sin(t2*(u*4-w*3)),m=q=>q-Math.floor(q),a1=A(m(wx),m(wy)),b1=B(m(wx),m(wy)),d1=D(u,w),e=q=>Math.max(0,1-q);
+    const web=.5*Math.pow(e(a1[1]*2.1),1.6)+.33*Math.pow(e(b1[1]*1.9),1.4)+.17*e(d1[1]*1.7),big=.5+.5*Math.sin(t2*(u+w*2)+2*Math.sin(t2*w))*Math.sin(t2*(2*u-w)+1.3);
+    f[o]=b8(255*Math.min(1,web*(.72+.5*big)));f[o+1]=b8(255*Math.min(1,.35+.65*e(d1[0]*1.25)+.15*e(b1[1]*2)));f[o+2]=b8(255*big);f[o+3]=255}
+  const mk=(d)=>{const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(matchMedia('(pointer:coarse)').matches?2:4,T3.r.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t};
+  return{r:mk(a),f:mk(f)}}
+// noise() from a small texture instead of four sine hashes per call (view3d's NZT)
+function nzTexture(){const n=256,a=new Uint16Array(n*n),fr=v=>v-Math.floor(v);for(let y=0;y<n;y++)for(let x=0;x<n;x++)a[y*n+x]=THREE.DataUtils.toHalfFloat(fr(Math.sin(x*127.1+y*311.7)*43758.5453));
+  const t=new THREE.DataTexture(a,n,n,THREE.RedFormat,THREE.HalfFloatType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
+/* ---- games/broadside/water.js ---- */
+/* broadside/water: the sea surface, in the same style as Windward's but keeping everything Broadside's sea does round land.
+ *   It re-cuts the shared sea shader (view3d's SEA_FS): the ripples, the body colour and the foam are replaced; the swell, coast map,
+ *   reflections off cliffs, wakes along the track, reefs, shoals, wrecks and surf stay as they were.
+ *   Ripples and foam come from textures (shared/watertex.js), and noise is read from a texture too, so it is cheaper than before. */
+function bsWaterFS(fs){const cut=(a,b,x)=>{const i=fs.indexOf(a),j=fs.indexOf(b,i);if(i<0||j<0)throw new Error('water: '+a);fs=fs.slice(0,i)+x+fs.slice(j)};
+  fs=fs.replace('void main(){','uniform sampler2D uRip,uFoam;uniform vec2 uSd;\nvoid main(){');
+  cut('  // short wind ripples','  // boat wakes: shaded',`
+  vec2 sd=uSd,sp0=vec2(-sd.y,sd.x),w=vec2(dot(p,sp0),dot(p,sd));float n0=noise(p*.031+uT*.02),n1=noise(p*.0083-uT*.006),sea=uSea*ca.r;
+  vec3 r1=texture2D(uRip,w/11.3+vec2(.13,-uT*.105)).rgb-.5,r2=texture2D(uRip,vec2(w.x*.94+w.y*.34,w.y*.94-w.x*.34)/4.1+vec2(uT*.03,-uT*.2)).rgb-.5,r3=texture2D(uRip,vec2(w.x*.97-w.y*.24,w.y*.97+w.x*.24)/37.+vec2(-uT*.01,-uT*.052)).rgb-.5;
+  float rough=clamp(.3+wl/14.,.25,2.1)*(.55+.9*n0)*(1.+.9*max(pf,-.4))*mix(.42,1.,ca.r)*(1.+.5*ca.g),nd=1.-smoothstep(.05,.5,px),crest0=clamp(hh/max(uAmp,.05)*.6+.5,0.,1.);
+  vec2 rs=r1.xy*.40+(r2.xy*mat2(.94,.34,-.34,.94))*.52*(.3+.7*nd)+(r3.xy*mat2(.97,-.24,.24,.97))*.34;rs*=rough*(.75+.5*crest0);gs+=sp0*rs.x+sd*rs.y;
+`);
+  cut('  float fres=.02','  // whitecaps where crests pile up',`
+  float sg=.10*rough+.06*sea,NV=max(dot(N,V),0.),fres=.02+.98*pow(1.-NV,5.*exp(-2.2*sg))/(1.+16.*pow(sg,1.5));
+  vec3 R=reflect(-V,N);R.y=abs(R.y)+.06+sg*.4;R=normalize(R);
+  vec3 sky=mix(uSkyHor,uSkyTop,pow(clamp(R.y,0.,1.),.55));float cgr=smoothstep(.78-uCloud*.6,1.05-uCloud*.45,noise(R.xz/(R.y+.2)*1.6+uT*.004)*.65+noise(R.xz/(R.y+.2)*4.1)*.35);
+  sky=mix(sky,mix(uSkyHor*1.04+.03,uSkyHor*.74,uCloud*.8),cgr*.7);
+  // open water is deep navy; it greens and brightens in the shelter of the land
+  float shel=1.-ca.r,Lw=max(uLight,.36);
+  vec3 deep=mix(mix(vec3(.045,.150,.245),vec3(.045,.200,.275),shel*.8),vec3(.090,.158,.184),uCloud)*Lw*uSeaT,scat=mix(vec3(.095,.32,.39),vec3(.15,.27,.29),uCloud)*Lw*uSeaT;
+  float crest=crest0,dl=max(dot(N,Ls),0.),pk=clamp(pow(crest,2.)*.8+(1.-J)*.6,0.,1.),thru=pow(clamp(dot(V,-normalize(Ls+N*.6)),0.,1.),2.);
+  col=mix(deep,scat,clamp(.10+.34*dl*(1.-uCloud*.5)+pk*.24+r1.z*.35*nd,0.,1.));
+  col+=vec3(.05,.27,.23)*uLight*(1.-uCloud*.55)*pk*(.12+1.2*thru+.3*pow(1.-NV,2.))*clamp(Ls.y*1.6+.2,0.,1.)*uSeaT;
+  col*=mix(.80,1.10,smoothstep(.12,.9,crest))*(.94+.12*n1)*(1.+.5*r2.z*nd);
+  col=mix(col,vec3(.09,.42,.42)*uLight*uSeaT,wsh*.6);
+  col=mix(col,sky,clamp(fres,0.,.92));
+  col*=1.-.22*clamp(pf/.3,0.,1.);col=mix(col,col*1.07+vec3(.018,.024,.026)*uLight,clamp(-pf/.25,0.,1.));
+  vec3 H=normalize(Ls+V);float sp=mix(420.,70.,smoothstep(15.,500.,dist));col+=uSunC*pow(max(dot(N,H),0.),sp)*(.35+sp/520.)*uSpec;
+  {vec3 Rm=reflect(-V,vec3(0.,1.,0.));float sig=.004+.017*clamp(wl/20.,0.,1.)+.012*smoothstep(150.,1500.,dist),path=exp(-(1.-max(dot(Rm,Ls),0.))/sig);
+   float g=smoothstep(.10,.34,r1.z*.6+r2.z*.7+r3.z*.3);col+=uSunC*path*mix(.26,1.5*g+.08,nd)*uSpec*(1.-uCloud*.75)*clamp(Ls.y*4.+.3,0.,1.);}
+`);
+  cut('  // whitecaps where crests pile up','  // DEPTH HOOK',`
+  float ws=smoothstep(7.5,20.,wl)*ca.r,wc=max(ws,ca.g*.55),th=uQt*(.44-.15*ws),ptc=smoothstep(.28,.62,mix(n1,n0,.55)+.12*sea);
+  float brk=smoothstep(1.-th,1.-th*1.75,J)*smoothstep(-.1,.55,hh/max(uAmp*.4,.05));
+  vec3 f1=texture2D(uFoam,w/vec2(7.3,8.6)+rs*.03+vec2(0.,-uT*.012)).rgb,f2=texture2D(uFoam,w.yx/2.3+vec2(.37,uT*.02)).rgb;
+  float web=f1.r*.66+f2.r*.34,soft=.34+.5*smoothstep(.1,1.2,px),tex=web;
+  float old=0.;if(px<.6){float J2=1.;vec2 q=p+wd*1.8;for(int i=0;i<6;i++){vec4 a=uWa[i],b=uWb[i];J2-=b.z*a.z*cg*sin(a.z*dot(a.xy,q)-b.x*uT+b.y);}old=smoothstep(1.-th*.85,1.-th*1.9,J2)*(1.-smoothstep(.35,.6,px));}
+  float cov=wc*(.30+.70*ptc)*max(brk*.95,old*.60);
+  cov=max(cov,smoothstep(.45,.9,ca.b)*smoothstep(.25,.6,ca.r)*smoothstep(.6,.95,sin(f9)*.5+.5)*.85);   // the swell breaks as it runs into shoal water
+  if(sea>0.02){float br=smoothstep(.30,.68,hh/max(uAmp,.05)+.34*(n0-.5)+r3.z*.4);cov=max(cov,sea*br*(.3+.7*ptc)*.72);}   // far out, the big crests spill
+  float fo=smoothstep(1.-cov-soft*.35,1.-cov+soft,web+.22*cov)*smoothstep(0.,.12,cov);
+  vec2 sw=w+rs*1.2+vec2(r3.x*5.,0.);float str=texture2D(uFoam,vec2(sw.x/13.+n1*.8,sw.y/61.)).r*.6+texture2D(uFoam,vec2(sw.x/4.7+.4,sw.y/23.)).r*.4,stk=ws*smoothstep(.34,.92,str+.18*(n0-.5))*ptc*smoothstep(.12,.75,web)*(.30+.35*sea)*(.5+.7*n1);
+  float wk=clamp(wf*.8,0.,1.)*clamp(.25+1.25*(noise(p*.37)*.6+noise(p*1.1+7.)*.4),0.,1.),wkf=smoothstep(.98-wk,1.42-wk,web*.8+.30*wk+.24*f2.g+.10*f1.b)*smoothstep(0.,.1,wk);
+  col=mix(col,vec3(.17,.36,.39)*Lw*uSeaT,clamp(wk*.45+brk*ws*.20*ptc,0.,.6));
+  fo=clamp(max(max(fo*.9,wkf*.9),wfo*(.45+.7*web)),0.,1.)*mix(1.,.45+.62*f2.g,nd)*(.72+.34*smoothstep(.2,.9,web));
+  vec3 fc=mix(vec3(.80,.86,.89),vec3(.97),.35+.65*dl)*mix(vec3(1.),uSunC,.22)*(.28+.72*uLight)*mix(1.,.84,uCloud);
+  col=mix(col,fc*.9,clamp(stk,0.,.4));col=mix(col,fc,fo);
+`);return fs}
+function bsWaterInit(){const m=T3.sea.material;if(m.userData.water)return;let fs;try{fs=bsWaterFS(m.fragmentShader)}catch(e){console.warn(e);return}const t=waterTex(),nz={value:nzTexture()};Object.assign(m.uniforms,{uRip:{value:t.r},uFoam:{value:t.f},uSd:{value:new THREE.Vector2(0,1)},uNz:nz});m.fragmentShader=fs;m.defines=Object.assign({},m.defines,{NZT:1});m.userData.water=true;m.needsUpdate=true;
+  const f=T3.foamM.material;Object.assign(f.uniforms,{uFoam:{value:t.f},uLight:m.uniforms.uLight,uSunC:m.uniforms.uSunC,uCloud:m.uniforms.uCloud});
+  f.fragmentShader=`uniform sampler2D uFoam;uniform float uLight,uCloud;uniform vec3 uSunC;varying float vA;varying vec2 vU,vP;void main(){float d=length(vU-.5)*2.;if(d>1.)discard;vec4 b1=texture2D(uFoam,vP/19.);vec2 q=vP+(b1.bb-.5)*.7;float cov=clamp(vA*4.6,0.,1.)*(1.-d*d)*(.55+.6*b1.b),w=texture2D(uFoam,q/3.7).r*.50+texture2D(uFoam,q.yx/1.45).r*.30+texture2D(uFoam,q/.9).g*.20;
+    float a=smoothstep(.88-cov*.85,1.36-cov*.85,w+.42*cov);gl_FragColor=vec4(vec3(.93,.965,.985)*mix(vec3(1.),uSunC,.25)*(.28+.72*uLight)*mix(1.,.86,uCloud),a*.8);}`;f.needsUpdate=true}
 /* ---- games/broadside/perf.js ---- */
 /* broadside/perf: keep it smooth on iPhone, iPad and computer without blurring the ships.
  *   Split resolution  the ships, islands and everything on the water are drawn at the screen's full sharpness (up to 2x);
@@ -9889,7 +10055,7 @@ function adqLow(on){if(!T3||!T3.sea)return;on=on!==false;if(ADQ.low===on)return;
 function gfxMode(m){ADQ.mode=GFX_MODES[m]?m:'auto';try{localStorage.setItem('bs_gfx',ADQ.mode)}catch(e){}const G=GFX_MODES[ADQ.mode];
   if(ADQ.mode==='auto'){let s='';try{s=localStorage.getItem('bs_pr2')||''}catch(e){}const[a,b]=s.split(',').map(Number);ADQ.pr=clamp(a||prMax(),1,prMax());ADQ.k=clamp(b||(COARSE?.75:1),.5,1);let lq='0';try{lq=localStorage.getItem('bs_lowq')||'0'}catch(e){}adqLow(lq==='1')}
   else{ADQ.pr=Math.min(prMax(),G.pr||2);ADQ.k=G.k;adqLow(!!G.lowq)}ADQ.ban=0;ADQ.good=0;if(T3)Engine.render3d.resize(T3,W,H,ADQ.pr)}
-function adqInit(){ADQ.init=true;if(COARSE&&T3){T3.r.shadowMap.type=THREE.PCFShadowMap;T3.sun.shadow.mapSize.set(1024,1024);if(T3.sun.shadow.map){T3.sun.shadow.map.dispose();T3.sun.shadow.map=null}}gfxMode(ADQ.mode);splitInit()}
+function adqInit(){ADQ.init=true;bsWaterInit();if(COARSE&&T3){T3.r.shadowMap.type=THREE.PCFShadowMap;T3.sun.shadow.mapSize.set(1024,1024);if(T3.sun.shadow.map){T3.sun.shadow.map.dispose();T3.sun.shadow.map=null}}gfxMode(ADQ.mode);splitInit()}
 {const r0=resize3D;resize3D=function(){if(!T3)return r0();if(!ADQ.init)adqInit();Engine.render3d.resize(T3,W,H,ADQ.pr)}}
 // the split render
 function splitInit(){const t3=T3;if(!t3||ADQ.raw)return;const r=t3.r;ADQ.raw=r.render.bind(r);
@@ -10646,6 +10812,40 @@ function svNew(m){m=typeof m==='string'?m:'pirate';if(m==='pirate'&&SAV.list().l
 :root .card.mm .svask button{min-height:40px;padding:6px 14px;font-size:15px;border-radius:5px;border:2px solid #2e1b0c;background:#5b3719;color:#f3e6c8;cursor:pointer}:root .card.mm .svask .svyes{background:#8a2416}
 .svn{margin:8px 0 0;font-size:13px;opacity:.85;text-align:center}.svnote{margin:4px 0 8px;padding:8px 12px;border-left:4px solid #8a2416;background:rgba(138,36,22,.1);font-size:15px}
 `;document.head.appendChild(st);svDraw();MSTEP.was=false;menuStepSync()})();
+/* ---- games/broadside/opensea.js ---- */
+/* broadside/opensea: the further you sail from land, the bigger the sea.
+ *   OPEN.k (0..1)   how far out the ship is: 0 within a couple of cables of any shore, 1 about a mile off, easing over some twenty seconds
+ *   the swell       long ocean waves grow with OPEN.k under the wind sea, up to about four metres, more in the Pacific, less in the Med and the
+ *                   Baltic. Only their height changes, never their length or timing, so the sea never jumps. Islands and harbour walls still
+ *                   throw a lee (coast.js), so running for shelter works.
+ *   the wind        a fifth stronger in open water, streaky, and lighter in the shelter of the land. Ships cast a wind shadow down their
+ *                   apparent wind: take the weather gauge and you steal the wind of the ship to leeward.
+ *   the ship        rides it by her own weight (Engine.hydro), the camera breathes with her, and spray bursts from the bow as she digs in */
+const OPEN={k:0,want:0,dT:0,d:0,tws:14,dir:null,fade:1,spr:0};
+const OPEN_MAX={carib:.85,med:.6,baltic:.62,poly:1.1,china:.95,india:1,japan:.95};
+function landGap(x,y){let g=4000;if(!PI)return g;for(const I of PI.isl){const dx=x-I.x,dy=y-I.y,d=Math.hypot(dx,dy);if(d-I.r*1.5>g)continue;g=Math.min(g,d-islR(I,Math.atan2(dy,dx)))}for(const p of PI.ports||[])g=Math.min(g,Math.hypot(x-p.x,y-p.y)-(p.R||120)*.8);return Math.max(0,g)}
+const openAt=g=>{const t=clamp((g-110)/790,0,1);return t*t*(3-2*t)};
+const openOn=()=>mode==='pirate'&&!!PI&&!PI.tut&&!ROPES;
+const hsOf=u=>Math.min(2.4,.15+.0038*u*u);
+function openTick(rd){if(!openOn()||!S){OPEN.k=OPEN.want=0;C.sea=0;OPEN.dir=null;return}
+  OPEN.dT-=rd;if(OPEN.dT<=0){OPEN.dT=.5;OPEN.d=landGap(S.x,S.y);OPEN.want=openAt(OPEN.d)*(OPEN_MAX[ENV_ACT]||.85)}
+  OPEN.k+=clamp(OPEN.want-OPEN.k,-rd/22,rd/22);OPEN.tws+=((C.tws||14)-OPEN.tws)*Math.min(1,rd/12);C.sea=OPEN.k<.01?0:OPEN.k;
+  // when the wind has gone well round, let the old sea die down before the new one gets up
+  if(OPEN.dir===null)OPEN.dir=C.windDir;const off=Math.abs(wrap((C.windDir-OPEN.dir)*D))/D;OPEN.turn=off>40;if(OPEN.turn){OPEN.fade-=rd/14;if(OPEN.fade<=.12){OPEN.fade=.12;OPEN.dir=C.windDir}}else OPEN.fade=Math.min(1,OPEN.fade+rd/16);
+  // she digs her bow in: a burst of spray
+  if(OPEN.k>.25&&T3&&T3.WV&&!S.sunk&&!S.docked&&!S.anch&&view!=='top'){const o=T3.boatObj.get(S);if(o&&o.y!==null&&S.u>2.5){const TT=TYPES[S.type],a=TT.len*.46,fx=Math.sin(S.h),fy=-Math.cos(S.h),t=performance.now()/1000,rise=waveAt(T3.WV,S.x+fx*a,S.y+fy*a,t,0)-(o.y+Math.tan(o.p||0)*a),v=(rise-(OPEN.r0===undefined?rise:OPEN.r0))/Math.max(rd,.004);OPEN.r0=rise;OPEN.spr-=rd;
+    if(rise>.35+TT.len*.012&&v>.7&&OPEN.spr<=0){OPEN.spr=1.1;const n=Math.round(14+22*OPEN.k),ts=C.timeScale||1;for(let i=0;i<n;i++){const sd=i%2?1:-1,q=Math.random();sprayAdd(S.x+fx*a-Math.cos(S.h)*sd*-TT.beam*.2,S.y+fy*a-Math.sin(S.h)*sd*-TT.beam*.2,.8,S.vx*ts*.6+Math.cos(S.h)*sd*(2+q*5),S.vy*ts*.6+Math.sin(S.h)*sd*(2+q*5),3+Math.random()*(4+4*OPEN.k),1.1+Math.random()*.7)}}}}}
+{const o=tickHook;tickHook=function(rd,dt){openTick(rd);o(rd,dt)}}
+// one wave set for the voyage, built for a steady breeze from the swell's own direction; each frame only the heights are set
+{const o=waveSet;waveSet=function(){if(!openOn()||OPEN.dir===null)return o();const tw=C.tws,wd=C.windDir,se=C.sea,mr=Math.random;let q=((R.seed||1)^0x3ac5)>>>0||1;Math.random=()=>(q=(q*16807)%2147483647)/2147483647;C.tws=14;C.windDir=OPEN.dir;C.sea=0;let W;try{W=o()}finally{C.tws=tw;C.windDir=wd;C.sea=se;Math.random=mr}
+  if(W._oreg!==W._reg||!W._oa){W._oa=W.a.slice();W._ob=W.b.slice();W._oreg=W._reg}
+  const s=OPEN.k,f=OPEN.fade,fw=hsOf(OPEN.tws)/hsOf(14)*(1+.4*s)*f,gr=.55+.45*Math.min(1.35,OPEN.tws/14),add=[1.75*s*gr*f,1.25*s*gr*f];let st=0,am=0;
+  for(let i=0;i<W.n;i++){const j=i*4,A=i===9||i===10?W._oa[j+3]*f+add[i-9]:W._oa[j+3]*fw;W.a[j+3]=A;st+=W.a[j+2]*A;am+=A}
+  const Q=.44+.5*clamp((OPEN.tws-6)/18,0,1);for(let i=0;i<W.n;i++){const j=i*4,k=W.a[j+2];W.b[j+2]=Math.min(Q*(k*W.a[j+3]/Math.max(st,1e-4))/k,W.a[j+3]*1.05)}
+  W.amp=am;W.Qt=Q;W.Hs=hsOf(OPEN.tws)+4*s;return W}}
+// the wind over the water: fresher and streakier in the open; ships steal it from those to leeward
+windAt.map=(f,x,y)=>{if(!openOn()||OPEN.dir===null)return f;const s=OPEN.k,c=Math.cos(C.windDir*D),q=Math.sin(C.windDir*D),v=x*c+y*q,u=x*q-y*c;return{dir:f.dir+.05*n1(u*.004+v*.0031+Wd.t*.002),mag:f.mag*(1+.2*s+(.05+.05*s)*n1(v*.011+Wd.t*.004)+.03*n1(u*.006-v*.004+7))}};
+windAt.shade=(f,x,y,self)=>{let k=1;for(const o of boats){if(o===self||o.sunk||o.anch||o.docked)continue;const T=TYPES[o.type]||TYPES.ship,R0=T.len*4.2,dx=x-o.x,dy=y-o.y;if(dx*dx+dy*dy>R0*R0)continue;const ws=f.mag*KT,ax=-Math.sin(f.dir)*ws-(o.vx||0),ay=Math.cos(f.dir)*ws-(o.vy||0),a=Math.hypot(ax,ay)||1,al=(dx*ax+dy*ay)/a;if(al<T.len*.12||al>R0)continue;const lat=(dx*ay-dy*ax)/a,w=T.len*.3+al*.16;k*=1-.36*Math.exp(-(lat*lat)/(w*w))*(1-al/R0)*(1-.6*clamp(o.dmasted?1:o.luff||0,0,1))}return k===1?f:{dir:f.dir,mag:f.mag*Math.max(.5,k)}};
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
