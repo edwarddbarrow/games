@@ -3757,16 +3757,77 @@ Object.assign(O,{rewind:true,ghost:true,fade:true,penStyle:'turns',tod:'day',aut
 function saveOpts(){const o={};for(const k of [...OPT_KEYS,'penStyle','tod'])o[k]=O[k];LS.set('ww_opts',o)}
 function syncOpts(){for(const k of OPT_KEYS){const el=$('o_'+k);if(el)el.checked=!!O[k]}$('o_penStyle').value=O.penStyle;$('o_tod').value=O.tod;$('mmTod').value=O.tod;pc.style.display=O.polar?'':'none'}
 $('o_penStyle').onchange=e=>{O.penStyle=e.target.value;saveOpts();toast(O.penStyle==='slow'?'Penalties: a timed slowdown, from the next foul':'Penalties: 360° turns')};
+/* ---- games/windward/scape.js ---- */
+/* windward/scape: the sound of sailing, driven by the weather at your boat this instant.
+ *   wind     long (13 s) stereo noise shaped like real wind: a low body, two wandering "moans", and turbulence that grows with the wind you feel
+ *   rigging  the wires sing at the real pitch for the wind speed and wire size (f = 0.2 V / d), from about 13 knots
+ *   water    a bubble track along the hull that quickens with boat speed, a wash that surges as the bow meets each wave you see; foiling cuts it to a hum
+ *   events   bow slaps timed to the waves, crests breaking around you (more in more wind), sails flogging flap by flap, halyards tapping, raindrops
+ * makeScape(ac,out) builds the textures once, spread over a few frames; set(w) moves everything. Nothing repeats in step, so there is no loop to hear. */
+function makeScape(ac,out,sync){
+  const SR=24000,X={ready:false},rnd=Math.random,jobs=[],B={};
+  const buf=(sec,ch,fill)=>{const b=ac.createBuffer(ch,Math.floor(sec*SR),SR);for(let c=0;c<ch;c++)fill(b.getChannelData(c),c);return b};
+  const pinkGen=()=>{let a=0,b=0,c=0,h=0;return()=>{const w=rnd()*2-1;a=.99*a+w*.05;b=.94*b+w*.085;c=.57*c+w*.18;const x=(a+b+c+w*.14)*.75;h+=(x-h)*.03;return x-h}};
+  // the end fades into the start, so long loops have no seam
+  const seam=(d,n)=>{const N=d.length-n;for(let i=0;i<n;i++){const k=i/n;d[i]=d[i]*Math.sqrt(k)+d[N+i]*Math.sqrt(1-k)}};
+  const bubble=(d,at,f,v)=>{const r=f*(.05+rnd()*.05),n=Math.min(d.length-at,Math.floor(SR*5/r));let ph=0;for(let i=0;i<n;i++){const t=i/SR;ph+=6.2832*f*(1+t*r*.09)/SR;d[at+i]+=Math.sin(ph)*Math.exp(-t*r)*v*Math.min(1,i/14)}};
+  jobs.push(()=>B.wind=buf(13.7,2,d=>{const p=pinkGen();for(let i=0;i<d.length;i++)d[i]=p();seam(d,SR)}));
+  jobs.push(()=>B.bub=buf(9.3,2,d=>{for(let i=0;i<620;i++)bubble(d,Math.floor(rnd()*(d.length-SR*.3)),260*Math.pow(7,rnd()*rnd()+rnd()*.25),.05+.2*rnd()*rnd());seam(d,SR>>1)}));
+  jobs.push(()=>B.rain=buf(6.9,2,d=>{for(let i=0;i<2600;i++){const at=Math.floor(rnd()*(d.length-900)),v=.05+.4*Math.pow(rnd(),5),k=.02+rnd()*.05,f=.25+rnd()*.9;for(let j=0;j<240;j++)d[at+j]+=Math.sin(j*f)*(.4+rnd()*.6)*Math.exp(-j*k)*v}for(let i=0;i<60;i++)bubble(d,Math.floor(rnd()*(d.length-3000)),700+rnd()*1500,.08);seam(d,SR>>2)}));
+  jobs.push(()=>B.flap=[0,1,2,3,4].map(()=>buf(.34,1,d=>{const f=62+rnd()*40,t2=.02+rnd()*.05;let lp=0;for(let i=0;i<d.length;i++){const t=i/SR,sn=(t<t2?.35:Math.exp(-(t-t2)*34)),w=rnd()*2-1;lp+=(w-lp)*(.12+.45*Math.exp(-Math.abs(t-t2)*60));d[i]=(lp*sn*1.1+Math.sin(6.283*f*t*(1-t))*Math.exp(-t*17)*.28)*Math.min(1,i/60)*(1-i/d.length)}})));
+  jobs.push(()=>B.clink=[0,1,2].map(n=>buf(.4,1,d=>{const f=[1450,1720,2050][n];for(let i=0;i<d.length;i++){const t=i/SR;d[i]=(Math.sin(6.283*f*t)*Math.exp(-t*22)+.5*Math.sin(6.283*f*2.31*t)*Math.exp(-t*38)+.7*Math.sin(6.283*190*t)*Math.exp(-t*45))*.5*Math.min(1,i/20)}})));
+  jobs.push(()=>B.slap=[0,1,2,3].map(()=>buf(1.5,1,d=>{let a=0,b=0;const pk=.03+rnd()*.03;for(let i=0;i<d.length;i++){const t=i/SR,e=t<pk?t/pk:Math.exp(-(t-pk)*(4+rnd()*.4)),w=rnd()*2-1;const k=.03+.3*Math.exp(-t*5);a+=(w-a)*k;b+=(a-b)*.5;d[i]=b*e*1.5+Math.sin(6.283*(92-t*60)*t)*Math.exp(-t*15)*.3*Math.min(1,i/80)}for(let i=0;i<46;i++)bubble(d,Math.floor((.08+rnd()*.8)*SR),350+rnd()*1300,.12*rnd());for(let i=0;i<2400;i++)d[d.length-1-i]*=i/2400})));
+  jobs.push(()=>B.crest=[0,1,2].map(()=>buf(4.2,1,d=>{let a=0,b=0;const pk=1+rnd()*.5;for(let i=0;i<d.length;i++){const t=i/SR,e=t<pk?Math.pow(t/pk,2.2):Math.exp(-(t-pk)*1.5),w=rnd()*2-1,k=.05+.38*e;a+=(w-a)*k;b+=(a-b)*(k+.15);d[i]=b*e*(.75+.25*Math.sin(t*23+Math.sin(t*9)*3))}for(let i=0;i<150;i++){const t=pk+rnd()*rnd()*2.4;bubble(d,Math.floor(t*SR),700+rnd()*2200,.06*rnd())}for(let i=0;i<4800;i++)d[d.length-1-i]*=i/4800})));
+  const pan=v=>{if(!ac.createStereoPanner){return ac.createGain()}const p=ac.createStereoPanner();p.pan.value=v;return p};
+  const loop=(b,type,f,q)=>{const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=0;s.loopEnd=b.duration-(b===B.wind?1:b===B.bub?.5:.25);fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(out);s.start(0,rnd()*b.duration*.6);return{s,f:fl.frequency,g:g.gain}};
+  const shot=(b,v,rate,p,lp)=>{if(v<.004)return;const s=ac.createBufferSource(),g=ac.createGain(),q=pan(p||0);s.buffer=b;s.playbackRate.value=rate||1;g.gain.value=v;if(lp){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;s.connect(f);f.connect(g)}else s.connect(g);g.connect(q);q.connect(out);s.start()};
+  const pick=a=>a[Math.floor(rnd()*a.length)];let L=null;
+  jobs.push(()=>{L={body:loop(B.wind,'lowpass',200,.4),m1:loop(B.wind,'bandpass',330,3.2),m2:loop(B.wind,'bandpass',560,5),air:loop(B.wind,'bandpass',2100,.5),r1:loop(B.wind,'bandpass',260,34),r2:loop(B.wind,'bandpass',330,40),
+    bub:loop(B.bub,'highpass',160,.4),run:loop(B.wind,'lowpass',420,.3),fizz:loop(B.wind,'highpass',2600,.4),rain:loop(B.rain,'highpass',500,.4),spout:loop(B.wind,'lowpass',150,1),foil:loop(B.wind,'bandpass',420,16)};X.ready=true});
+  if(sync)while(jobs.length)jobs.shift()();else{const go=()=>{if(jobs.length){jobs.shift()();setTimeout(go,16)}};setTimeout(go,30)}
+  const N={a:0,b:0,c:0,f:0,cl:0,cr:1,vp:0,arm:true,sl:0,surge:0};
+  /* w: aws, tws (knots), u (knots), fly 0-1, luff 0-1, rain 0-1, spout 0-1, bowV (m/s the water rises at the bow), wire (m), metal (halyards tap), len (m), up 0-1, k overall */
+  X.set=(w,dt)=>{if(!L)return;const now=ac.currentTime,k=w.k*(1-.34*Math.min(1,Math.max(0,(w.aws-22)/20))),to=(p,v,tc)=>p.setTargetAtTime(v,now,tc||.12),cl=(v,a,b)=>v<a?a:v>b?b:v,ou=(x,tc)=>x+(-x*dt/tc)+Math.sqrt(2*dt/tc)*(rnd()+rnd()+rnd()-1.5)*2;
+    N.a=ou(N.a,.35);N.b=ou(N.b,2.6);N.c=ou(N.c,7);
+    const V=w.aws*.514,s=cl((w.aws-2)/30,0,1.3),tu=Math.exp(cl(.3*N.a+.42*N.b,-1.3,1)),big=Math.pow(s,1.35);
+    to(L.body.g,big*.62*tu*k*(.75+.25*w.up),.1);to(L.body.f,95+V*13+N.a*12,.15);
+    to(L.m1.g,Math.pow(s,1.4)*1.5*tu*k,.12);to(L.m1.f,cl(230+V*22*(1+.13*N.b+.06*N.a),120,900),.25);
+    to(L.m2.g,Math.pow(cl(s-.12,0,1.2),1.5)*2.1*Math.exp(.4*N.c)*tu*k,.15);to(L.m2.f,cl((430+V*42)*(1+.16*N.c+.05*N.a),200,1600),.3);
+    to(L.air.g,Math.pow(cl(s-.3,0,1),1.4)*.55*tu*tu*k,.08);
+    const fr=.2*V/w.wire,rg=Math.pow(cl((w.aws-13)/22,0,1),1.4)*2.6*k;to(L.r1.f,cl(fr*(1+.02*N.a),60,2400),.2);to(L.r2.f,cl(fr*1.34*(1+.025*N.b),80,3000),.2);to(L.r1.g,rg*Math.exp(.5*N.a),.12);to(L.r2.g,rg*.7*Math.exp(.6*N.b),.2);
+    // water: the wash follows the bow through each wave
+    const wet=1-.86*w.fly,u=cl(w.u/12,0,1.8);N.surge+=(cl(w.bowV,-1,1.6)-N.surge)*Math.min(1,dt*7);const sg=cl(1+N.surge*.75,.35,2);
+    to(L.bub.g,(.05+.95*Math.min(1,u*1.3))*(w.u>.4?1:.35)*1.5*wet*k*(.7+.3*sg),.12);to(L.bub.s.playbackRate,.62+.4*Math.min(1.2,u),.4);
+    to(L.run.g,Math.pow(u,1.2)*.6*wet*sg*k,.08);to(L.run.f,420+w.u*70+N.surge*260,.1);to(L.fizz.g,Math.pow(u,1.5)*.2*(wet+.25*w.fly)*sg*k,.08);
+    to(L.foil.g,w.fly*cl((w.u-10)/25,0,1)*1.2*k*Math.exp(.15*N.a),.2);to(L.foil.f,180+w.u*9.5,.25);
+    to(L.rain.g,w.rain*1.5*k,.4);to(L.spout.g,w.spout*1.6*k,.3);
+    // bow slaps: as the water rising at the bow peaks and starts to fall away
+    N.sl-=dt;if(w.bowV>N.vp)N.vp=w.bowV;else if(N.vp>.25&&w.bowV<N.vp*.8){if(N.sl<=0&&w.u>1.5){const p=cl((N.vp-.2)/1.5,0,1)*cl(.25+w.u/11,0,1.4)*(1-.9*w.fly);shot(pick(B.slap),p*.8*k,cl(1.35-w.len/60-p*.25+rnd()*.15,.6,1.4),rnd()*.6-.3,700+p*4200);N.sl=.5}N.vp=0}else N.vp*=Math.exp(-dt*2);
+    // crests breaking nearby
+    N.cr-=dt*cl((w.tws-8)/9,0,2.4);if(N.cr<=0){N.cr=1.4+rnd()*3.4;const near=rnd();shot(pick(B.crest),(.08+.75*near*near)*cl((w.tws-6)/18,.1,1.2)*k,.75+rnd()*.45,rnd()*1.8-.9,900+4500*near)}
+    // flogging sails, one flap at a time
+    if(w.luff>.08){N.f-=dt*(2.4+V*.55)*(.5+.5*w.luff);if(N.f<=0){N.f=.55+rnd()*.9;shot(pick(B.flap),(.12+.88*w.luff)*cl(w.aws/20,.06,1.15)*(.45+rnd()*.55)*1.9*k,cl(1.5-w.len/45,.7,1.45)*(.85+rnd()*.3),rnd()*.5-.25)}}
+    // halyards tapping the mast in the puffs
+    if(w.metal>0){N.cl-=dt*cl((w.aws-9)/9,0,2)*Math.exp(.5*N.a);if(N.cl<=0){N.cl=rnd()<.6?.16+rnd()*.12:.9+rnd()*2.6;shot(pick(B.clink),(.02+.05*rnd())*w.metal*cl(w.aws/22,0,1.2)*k,.96+rnd()*.08,.25)}}};
+  return X}
+// what the boat feels now, for the soundscape
+const SCP={x:null,h:0,t:0,hp:null};
+const SC_WIRE={opti:.003,dinghy:.004,waszp:.004,cat:.006,yacht:.007,ac:.008,f50:.007,imoca:.008,maxi:.01,tri:.011,jclass:.013},SC_METAL={opti:0,waszp:0,ac:0,f50:0,dinghy:.4,cat:.5,imoca:.4,maxi:.4,tri:.3,jclass:1};
+function scapeTick(k){const now=performance.now()/1000,dt=Math.min(.12,now-SCP.t);if(dt<.03)return;SCP.t=now;let bv=0;const TT=TYPES[S.type],L=TT.len,FV=TT.foilV||[2,6];
+  try{const WV=typeof T3!=='undefined'&&T3&&T3.WV;if(WV){const t=typeof lastR3==='number'?lastR3:now,h=waveAt(WV,S.x+Math.cos(S.h)*L*.45,S.y+Math.sin(S.h)*L*.45,t,1);if(SCP.h!==null&&t!==SCP.tw)bv=(h-SCP.h)/Math.max(.02,t-SCP.tw),SCP.bv=clamp(bv*.42,-2,2);SCP.h=h;SCP.tw=t}}catch(e){}
+  let sp=0;for(const s of Wd.spouts||[])sp=Math.max(sp,s.e*clamp(1-dist(s,S)/350,0,1));
+  const at=Math.abs(S.awa||0)/D;
+  SCP.x.set({aws:S.aws||0,tws:S.tws||0,u:Math.abs(S.u||0),fly:TT.foil?(S.foil||0)*clamp((S.u-FV[0])/(FV[1]-FV[0]),0,1):0,luff:S.sunk?0:clamp(S.luff||0,0,1),rain:envP.rain||0,spout:sp,bowV:SCP.bv||0,wire:SC_WIRE[S.type]||.007,metal:SC_METAL[S.type]===undefined?.8:SC_METAL[S.type],len:L,up:1-clamp((at-30)/120,0,1),k},dt)}
 /* ---- games/windward/sound.js ---- */
 /* windward/sound: Windward-only part */
 /* windward/sound: SND, every sound synthesised with Web Audio (wind, water, rain, luffing,
  * waterspout loops; horn, beeps, guns, hits, thunder; a sea shanty in pirate mode) */
 const SND=(()=>{
   const st=Object.assign({on:true,vol:.7,music:true,fx:1,amb:1},LS.get('ww_snd',{}));
-  let loops={},musI=0,nextT=0,song=0,lastGood=false,stingT=0,creakT=0;
+  let musI=0,nextT=0,song=0,lastGood=false,stingT=0,creakT=0;
   const MUS=()=>Y.mus||(Y.mus=(()=>{const g=Y.ac.createGain();g.gain.value=.9;g.connect(Y.master);return g})());
   const Y=Engine.audio.synth({gain:()=>st.on?st.vol:0,onInit(){   // Web Audio starts on the first tap or key press
-    loops.wind=Y.loop('bandpass',500,.6);loops.gust=Y.loop('highpass',2600,.5);loops.water=Y.loop('lowpass',300,.8);loops.rain=Y.loop('highpass',3600,.3);loops.luff=Y.loop('bandpass',950,.9);loops.spout=Y.loop('lowpass',170,1);Y.bus.gain.value=st.fx;Y.amb.gain.value=st.amb}});
+    SCP.x=makeScape(Y.ac,Y.amb);Y.bus.gain.value=st.fx;Y.amb.gain.value=st.amb}});
   const T=Y.now,set=Y.set,env=Y.env,tone=Y.tone,burst=Y.burst;
   const att=d=>1/(1+(d||0)/90);
   // Shanties sung by the crew: "Drunken Sailor" (traditional) and tunes of our own in the old styles. [midi note, beats]
@@ -3814,14 +3875,7 @@ const SND=(()=>{
     setFx(v){st.fx=v;LS.set('ww_snd',st);if(Y.ac)set(Y.bus.gain,v,.05)},setAmb(v){st.amb=v;LS.set('ww_snd',st);if(Y.ac)set(Y.amb.gain,v,.05)},
     update(){if(!Y.ac||Y.ac.state!=='running'||!S)return;
       const att2=S.attract&&menuOpen(),live=(started&&!paused)||att2,k=(live?1:.12)*(att2?.55:menuOpen()?.15:1);
-      const aws=S.aws||0,at=Math.abs(S.awa||0)/D,upw=1-clamp((at-30)/120,0,1);
-      set(loops.wind.g.gain,clamp((aws-2)/26,0,1)**1.3*.5*k*(.7+.5*upw));set(loops.wind.f.frequency,260+aws*22+upw*180);
-      set(loops.gust.g.gain,clamp((aws-14)/20,0,1)*.16*k);
-      set(loops.water.g.gain,(clamp(S.u/14,0,1)*.4+.03)*k);set(loops.water.f.frequency,180+S.u*45);
-      set(loops.rain.g.gain,(envP.rain||0)*.22*k);
-      const fl=S.sunk?0:clamp(S.luff||0,0,1)*(1);set(loops.luff.f.frequency,950);set(loops.luff.g.gain,fl*.15*k*(.4+.6*clamp(aws/14,0,1))*(.3+.7*Math.abs(Math.sin(performance.now()/1000*Math.PI*7))),.02);
-      let sp=0;for(const s of Wd.spouts||[])sp=Math.max(sp,s.e*clamp(1-dist(s,S)/350,0,1));set(loops.spout.g.gain,sp*.55*k);
-       
+      scapeTick(k);
        },
     nextSong(){song=(song+1)%SONGS.length;musI=0;beat=0;if(Y.ac)nextT=T()+.3;return SONGS[song].n},setSong(i){song=i%SONGS.length;musI=0;beat=0},
     creak(){if(!Y.ac)return;const t=T();for(let i=0;i<2;i++){const o=Y.ac.createOscillator(),fl=Y.ac.createBiquadFilter(),g=Y.ac.createGain(),f=55+Math.random()*30;o.type='sawtooth';o.frequency.setValueAtTime(f,t+i*.35);o.frequency.linearRampToValueAtTime(f*1.6,t+i*.35+.5);fl.type='bandpass';fl.frequency.value=420+Math.random()*200;fl.Q.value=9;o.connect(fl);fl.connect(g);g.connect(Y.bus);env(g,.12,.16,.55,t+i*.35);o.start(t+i*.35);o.stop(t+i*.35+.8)}},
