@@ -4236,6 +4236,7 @@ function fireSide(sh,side){lifeGun(sh);if(mode==='pirate'&&PI&&!sh.net&&(sh===S|
   const inArc=o=>{const dx=o.x-sh.x,dy=o.y-sh.y,al=dx*fx+dy*fy,lat=dx*rx+dy*ry,d=Math.hypot(dx,dy);return lat>5&&lat<rng&&Math.abs(al)<L*.5+lat*.35?{d,lat}:null};
   const hits=[];if(own||sh.net)return hits;
   if(mode==='pirate'){
+    if(sh.fleet&&am==='round')for(const k of krakensUp()){const g=k.tgt===sh?(side===k.side?{d:12}:null):inArc(k);if(g&&Math.random()<(1.05-g.d/230)*rk){hits.push('the kraken');fxq.push({t:g.d/105+.2,f:()=>{krakenHit(k,krakenDmg(NG)*.6,1);k.rec=1;toast(sh.name+' fires into the kraken!')}})}}
     const mine=sh===S||sh.fleet,foes=(mine?boats.filter(o=>o!==S&&o.navy&&!o.struck&&!o.sunk&&!(o.sinkIn>0)):[S,...boats.filter(o=>(o.fleet||o.rival||o.ally)&&!o.sunk)]).filter(o=>!o.safe);
     for(const o of foes){const g=inArc(o);if(!g)continue;const sz=clamp(TYPES[o.type].len/32,.45,1.15);
       // an enemy broadside at you: each battery of four guns can find her mark, so a big ship's broadside at close range really hurts
@@ -4362,7 +4363,7 @@ function volleyDone(G){if(!PI)return;const msgs=[];let grape=0;
       if(o.flee&&!o.legend&&Math.random()<.85){o.flee=0;o.plan=undefined;o.planT=0;fxq.push({t:.6,f:()=>toast(o.name+' turns to fight!')})}continue}
     const u=c>=G.n*.7?2:c>=Math.max(1,G.n*.25)?1:0;msgs.push(c+' of '+G.n+' into '+o.name+(u?'':' (glancing)'));for(let i=0;i<u;i++)fxq.push({t:.05+i*.3,f:()=>shipHit(o,S,G.am)})}
   for(const[f,c] of G.fort){if(G.am!=='round')continue;const u=c>=Math.max(2,G.n*.5)?2:c>=Math.max(1,G.n*.2)?1:0;if(u)msgs.push(c+' into the fort');for(let i=0;i<u;i++)fxq.push({t:.05+i*.3,f:()=>fortHit(f)})}
-  for(const[k,c] of (G.kr||[])){const u=G.am==='grape'?2:c>=Math.max(2,G.n*.3)?2:1;msgs.push(c+' into the kraken');fxq.push({t:.05,f:()=>krakenHit(k,u*1.5)})}
+  for(const[k,c] of (G.kr||[])){const d=G.chase?1:krakenDmg(G.n)*(c>=2?1:.6);msgs.push((c>1?c+' shot':'One shot')+' into the kraken');fxq.push({t:.05,f:()=>{krakenHit(k,d);k.rec=1}})}
   if(!msgs.length){let tg=null,bd=1e9;for(const o of boats){if(!o.navy||o.sunk)continue;const d=Math.hypot(o.x-G.x,o.y-G.y);if(d<bd&&d<330){bd=d;tg=o}}
     if(tg&&G.land.length&&!G.chase){const md=G.land.reduce((a,q)=>a+Math.hypot(q.x-G.x,q.y-G.y),0)/G.land.length,sh=md<bd-10,ov=md>bd+10;toast('Every shot missed '+tg.name+': '+(sh?'short. Raise the guns (↑ while aiming) or fire as the deck rolls up':ov?'over. Lower the guns (↓ while aiming) or fire as she rolls down':'wide. Lead her, or close the range'))}
     else toast(G.chase?'Bow chasers: both shots missed':'Broadside away: nothing in the way');return}
@@ -5706,7 +5707,7 @@ function krakenMove(k){const m=k.mv;if(!k.ans)k.slam=1;else{const P={coil:2,drag
   k.ans=0;const ks=Object.keys(KMOVE);let n;do n=ks[Math.floor(Math.random()*(k.hp<=5?4:3.4))];while(n===m&&Math.random()<.7);k.mv=n;k.mvT=n==='eye'?3.2:4+Math.random()*1.2;k.mv0=k.mvT}
 function krakenPanel(){const el=$('kfight');if(!el)return;const k=SEA.ref===PI&&SEA.kr.find(q=>q.tgt===S&&q.st==='hold');if(!k||!started||PI.board){el.hidden=true;return}el.hidden=false;
   const bar=(v,c)=>`<i style="width:${Math.round(clamp(v,0,1)*100)}%;background:${c}"></i>`;
-  $('kfUs').innerHTML=`<span>Its grip</span><em>${bar(k.grip,'#c25a9a')}</em>`;$('kfThem').innerHTML=`<span>The kraken</span><em>${bar(k.hp/10,'#c0392b')}</em>`;
+  $('kfUs').innerHTML=`<span>Its grip</span><em>${bar(k.grip,'#c25a9a')}</em>`;$('kfThem').innerHTML=`<span>The kraken</span><em>${bar(k.hp/KRAKEN_HP,'#c0392b')}</em>`;
   $('kfSt').textContent=KMOVE[k.mv].t+'!';$('kfCd').style.width=Math.round(clamp(k.mvT/4.5,0,1)*100)+'%';
   for(const[a,id] of[['axe','kfAxe'],['gren','kfGren'],['swiv','kfSwiv'],['harp','kfHarp']]){const b=$(id);b.disabled=k.acd>0||(a==='gren'&&k.gren<=0)||(a==='harp'&&k.mv!=='eye'&&k.hp>3);b.classList.toggle('hint',a===KMOVE[k.mv].c&&k.acd<=0)}
   $('kfGren').querySelector('small').textContent=k.gren+' left'}
@@ -6106,6 +6107,19 @@ function local3(rt){const t3=T3;if((!PI)||!t3.pirG)return;if(LOC.ref!==PI)craftI
   $('mmEnv').onchange=e=>{ENV=e.target.value;regBoatNames();try{localStorage.setItem('bs_env',ENV)}catch(x){}if(started&&mode==='pirate')toast('New waters from your next voyage: '+ENVS[ENV].n)};
   $('mmDiff').onchange=e=>{DIFF=e.target.value;try{localStorage.setItem('bs_diff',DIFF)}catch(x){}}})();
 const SEA={ref:null,wh:[],dp:[],kr:[]};
+// what a broadside does to it: three for a cutter's few guns up to six for a ship of the line, out of eighteen
+const KRAKEN_HP=18;
+function krakenDmg(n){return clamp(1.9+n*.27,3,6)}
+function krakensUp(){return SEA.ref===PI&&SEA.kr?SEA.kr.filter(k=>k.st==='hold'||k.st==='rise'):[]}
+// guns on the side away from it still tear into the arms that reach over that rail
+{const o=firePlayer;firePlayer=function(side){const key=side<0?'cdP':'cdS',c0=S&&S[key],k=S&&krakensUp().find(q=>q.tgt===S&&q.side!==side),r=o.apply(this,arguments);
+  if(k&&S[key]!==c0)fxq.push({t:.35,f:()=>{if(k.tgt!==S)return;krakenHit(k,krakenDmg(gunsOf(S))*.35,1);k.rec=.6;toast('Your guns shred the arms over that rail. Its body lies to '+(k.side>0?'starboard':'larboard')+': fire that side to really hurt it')}});return r}}
+// the fleet turns its guns on a kraken in reach, and a captain it has hold of fights back
+function krakenInArc(b,sd){return krakensUp().some(k=>{if(k.tgt===b)return sd===k.side;const dx=k.x-b.x,dy=k.y-b.y,al=dx*Math.sin(b.h)-dy*Math.cos(b.h),lat=(dx*Math.cos(b.h)+dy*Math.sin(b.h))*sd;return lat>8&&lat<170&&Math.abs(al)<TYPES[b.type].len*.5+lat*.3})}
+{const o=foeInArc;foeInArc=function(b,sd){return o(b,sd)||!!(b.fleet&&krakenInArc(b,sd))}}
+let krGunT=0;
+{const o=pirateTick;pirateTick=function(rd,dt){o(rd,dt);if((krGunT-=rd)>0)return;krGunT=.5;if(!krakensUp().length)return;
+  for(const b of fleetOf()){if(b.sunk||b.docked)continue;for(const sd of[-1,1]){const kk=sd<0?'cdP':'cdS';if((b[kk]||0)>Wd.t||!krakenInArc(b,sd))continue;b[kk]=Wd.t+40;fireSide(b,sd);break}}}}
 function krakenFree(k,msg){k.st='sink';k.t=0;if(k.tgt)k.tgt.kraken=0;if(msg)toast(msg)}
 const KMOVE={coil:{t:'A tentacle coils round the mainmast',c:'axe'},sweep:{t:'Tentacles sweep the deck for men',c:'gren'},drag:{t:'It is dragging her down by the stern',c:'swiv'},eye:{t:'It rears up: its great eye is open',c:'harp'}};
 function krakenTac(a){const k=SEA.kr.find(q=>q.tgt===S&&q.st==='hold');if(!k||k.acd>0||PI.board)return;if(a==='gren'&&k.gren<=0)return;if(a==='harp'&&k.mv!=='eye'&&k.hp>3)return;
