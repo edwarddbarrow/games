@@ -3282,7 +3282,7 @@ function melClear(){for(const f of MEL.figs)for(const cr of[f.nv,f.pr]){if(cr.ro
  *   Polynesia: an outrigger proa, a double-hulled drua with a deckhouse, and a great double canoe, all under crab-claw sails
  *   Baltic: clinker-built jakt and galeas with leeboards (the galeas adds a mizzen), and a high-castled ship like the Kronan
  * Fore-and-aft sails built here hang in groups that swing with the boom (o.fa) and fill to leeward; regFaUpd runs every frame. */
-function regKey(){return mode==='pirate'?ENV_ACT:ENV}
+function regKey(){return mode==='pirate'?ENV_ACT:S&&S.attract&&MSTEP.n===0?SV_SHOW.env:ENV}
 function regRigKey(b){if(!WAR[b.type]||b.ghost||b.type==='ghost'||(TYPES[b.type]&&TYPES[b.type].haunted))return'';const r=regKey();if(!r||r==='carib'||!REG[r])return'';
   if(r==='poly'&&b.navy&&!b.merchant&&!b.fleet&&!b.pirate)return'';   // the French explorers sail European ships
   return r}
@@ -3651,8 +3651,8 @@ let camSide=0;   // helm view: eased toward the windward side (the side the crew
 // Engine.camera rig; boat size scales the chase distances, HELM is the helmsman's seat on each class.
 function camUpdate(rt,dt){const b=S,vw=S.attract&&menuOpen()?'orbit':view,o=vw==='helm'?T3.boatObj.get(b):null;
   const wsd=b.bs>=0?-1:1;if(RIG.yaw===null)camSide=wsd;camSide+=(wsd-camSide)*Math.min(1,dt*1.6);
-  Engine.camera.update3D(T3.cam,RIG,{view:vw,x:b.x,y:b.y,h:b.h,k:CAMS[b.type]||1,helmZoom:Math.min(100/72,Math.max(30/72,Math.sqrt(CAMZ))),rt,dt,zoom:v=>{const pk=PHONE()?(innerHeight>innerWidth?2:1.3):1;return{z:(v==='high'?1+(pk-1)*.35:pk)*(b.attract&&menuOpen()?1:CAMZ),fov:pk>1.5?6:0,look:pk>1.5?1.6:1}},groundAt:(x,z)=>waveAt(T3.WV,x,z,rt),
-    mount:o&&o.grp,seatFrame:o&&o.inner,seat:HELM[b.type]||HELM.yacht,seatSide:camSide*(HSIDE[b.type]||HSIDE.yacht),shiftLook:b.attract&&menuOpen()&&innerWidth>1000&&!document.body.classList.contains('peek')?.42:0,
+  Engine.camera.update3D(T3.cam,RIG,{view:vw,x:b.x,y:b.y,h:b.h,k:CAMS[b.type]||1,helmZoom:Math.min(100/72,Math.max(30/72,Math.sqrt(CAMZ))),rt,dt,zoom:v=>{const pk=PHONE()?(innerHeight>innerWidth?2:1.3):1;return{z:(v==='high'?1+(pk-1)*.35:pk)*(b.attract&&menuOpen()?(typeof svZoom==='function'?svZoom():1):CAMZ),fov:pk>1.5?6:0,look:pk>1.5?1.6:1}},groundAt:(x,z)=>waveAt(T3.WV,x,z,rt),
+    mount:o&&o.grp,seatFrame:o&&o.inner,seat:HELM[b.type]||HELM.yacht,seatSide:camSide*(HSIDE[b.type]||HSIDE.yacht),shiftLook:b.attract&&menuOpen()&&innerWidth>1000&&!(typeof MSTEP!=='undefined'&&MSTEP.n===0)&&!document.body.classList.contains('peek')?.42:0,
     override:c=>{const cO=window.__camO;if(cO){const fx=Math.sin(b.h),fz=-Math.cos(b.h),rx=Math.cos(b.h),rz=Math.sin(b.h),P=(a,u,r)=>[b.x+fx*a+rx*r,u,b.y+fz*a+rz*r];c.position.set(...P(cO.p[2],cO.p[1],cO.p[0]));c.lookAt(...P(cO.l[2],cO.l[1],cO.l[0]))}}})}   // window.__camO: debug camera in boat axes
 /* ---- games/broadside/pirate3d.js ---- */
 /* broadside/pirate3d: Broadside-only part */
@@ -4897,7 +4897,7 @@ function syncMenu(){const p=!!MENU.pause;
   for(const b of document.querySelectorAll('#mmBoats button')){b.disabled=false;b.classList.toggle('on',b.dataset.mb===O.boat)}
   $('mmBoatNote').textContent=(SHIPNOTE[O.boat]||'');
   $('mmPreset').value=$('preset').value;$('mmView').value=view;  menuExtra()}
-function quitToMenu(){MENU.pause=false;$('port').hidden=true;$('portCall').hidden=true;if(S&&S.docked){S.docked=null;HOLD=false}if(mode!=='free')mmSel.mode=ROPES?'ropes':VOY?'voyage':mode;attract();openMenu(false)}
+function quitToMenu(){MENU.pause=false;$('port').hidden=true;$('portCall').hidden=true;if(S&&S.docked){S.docked=null;HOLD=false}if(mode!=='free')mmSel.mode=ROPES?'ropes':VOY?'voyage':mode;MSTEP.n=0;attract();openMenu(false)}
 $('mmRestart').onclick=()=>{quitToMenu();menuStepSync();svNew()};
 function attract(){rwClear();started=false;if(paused)togglePause();PI=null;course=null;Wd=createWorld((Math.random()*1e9)|0);Wd.occluders=null;
   const ty=O.boat;S=mkBoat(createBoat(0,0,Wd.mwf-110*D,5,ty),'You','#ffffff',false,1,0);S.attract=true;S.pirate=true;S.sheet=.6;boats=[S];foam=[];shots=[];gunSmoke=[];
@@ -6572,7 +6572,7 @@ let EYET=null;
 function regFlagUpd(o,b){const p=!!(b.pirate||b.fleet||b===S);if(p===o.flP)return;o.flP=p;const t=p?(b.cfg&&b.cfg.flag&&b.cfg.flag!=='jolly'&&typeof garFlagTex==='function'?garFlagTex(b.cfg.flag):skullTex):regEnsign();for(const[f]of o.fl0){f.material.map=t;f.material.needsUpdate=true}}
 function regStyle(o,b){if(b.ghost||b.type==='ghost')return o;const R0=RG(),pir=!!b.pirate||b.fleet;
   o.grp.traverse(x=>{const m=x.material;if(!m||Array.isArray(m))return;
-    if(m.map&&m.map.image&&m.map.image.width===256&&m.side===THREE.DoubleSide&&R0.sail){x.material=m.clone();x.material.map=regSailTex(R0.sail,pir?R0.sailC:'#ece6d6');x.material.color.set('#ffffff')}
+    if(m.map&&m.map.image&&(m.map.image.width===256||m.map.image.width===512)&&m.side===THREE.DoubleSide&&R0.sail){x.material=m.clone();x.material.map=regSailTex(R0.sail,pir?R0.sailC:'#ece6d6');x.material.color.set('#ffffff')}
     else if(m.color&&R0.band&&m.color.getHexString()===(pir?(TYPES[b.type]&&b.type==='ship'?'a8823f':'7a1f18'):'d1a043')){x.material=m.clone();x.material.color.set(R0.band)}
     else if(m.map&&m.map.image&&m.map.image.width===1024&&m.color&&m.color.getHexString()==='ffffff'&&R0.hullT){x.material=m.clone();x.material.color.set(R0.hullT)}});
   // flags follow whose ship she is now: the player's ship and her fleet (including prizes that join) fly the black flag, others the navy ensign
@@ -7351,11 +7351,11 @@ $('mpov').addEventListener('keydown',e=>e.stopPropagation());
 // test hook: only when a test server address is set (the stand-in database used by tests/mp_test.py)
 if(LS.get('mp_url',null))window.__mpEval=c=>eval(c);
 /* ---- games/broadside/menusteps.js ---- */
-/* broadside/menusteps: the main menu in four steps. 1 Voyage, 2 Waters, 3 Your ship (a low panel, so the ship you pick is in full
+/* broadside/menusteps: the main menu. 0 the first page (savemenu.js: your games and the ways to play), 2 Waters, 3 Your ship (a low panel, so the ship you pick is in full
  * view above it, built for the waters you chose; drag left or right to turn her), 4 Options and Set sail. The pause menu still shows
  * everything at once. */
 const WATERS_BLURB={carib:'Spanish treasure galleons, coral reefs and hurricanes',med:'Galleys and xebecs, Venetian spice galleys, flat calms',baltic:'Clinker ships, skerries, pack ice and the Swedish pay ship',poly:'Outriggers, double canoes, atolls and island chiefs',china:'Junks, karst towers, typhoons and the Red Flag Fleet',india:'Dhows, Mughal treasure ships and the monsoon',japan:'Atakebune, Murakami pirates and tidal whirlpools'};
-const MSTEP={n:1,card:null};
+const MSTEP={n:0,card:null};
 (function menuSteps(){const card=document.querySelector('#intro .card.mm');if(!card)return;MSTEP.card=card;
   const sel=$('mmEnv');if(sel)sel.closest('label').style.display='none';
   // the waters, first and large
@@ -7370,20 +7370,20 @@ const MSTEP={n:1,card:null};
   const wsync=()=>{for(const b of document.querySelectorAll('#mmWaters button'))b.classList.toggle('on',b.dataset.w===ENV)};
   for(const b of document.querySelectorAll('#mmWaters button'))b.onclick=()=>{if(sel){sel.value=b.dataset.w;sel.dispatchEvent(new Event('change'))}else ENV=b.dataset.w;wsync();if(!MENU.pause)attract()};
   wsync();
-  $('msBack').onclick=()=>menuStep(MSTEP.n===2&&MSTEP.fresh?0:MSTEP.n-1);$('msNext').onclick=()=>{if(MSTEP.n===4){const g=$('mmGo');if(g)g.click()}else menuStep(MSTEP.n+1)};
+  $('msBack').onclick=()=>menuStep(MSTEP.n===2?0:MSTEP.n-1);$('msNext').onclick=()=>{if(MSTEP.n===4){const g=$('mmGo');if(g)g.click()}else menuStep(MSTEP.n+1)};
   // drag left or right anywhere above the ship panel to turn the ship (orbits the camera)
   const ov=$('intro');let dr=null;
   ov.addEventListener('pointerdown',e=>{if(ov.dataset.step!=='3'||card.contains(e.target))return;dr={id:e.pointerId,x:e.clientX};ov.classList.add('drag');try{ov.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
   ov.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;RIG.dYaw-=(e.clientX-dr.x)*.008;dr.x=e.clientX});
   const up=e=>{if(dr&&e.pointerId===dr.id){dr=null;ov.classList.remove('drag')}};ov.addEventListener('pointerup',up);ov.addEventListener('pointercancel',up);
   setInterval(menuStepSync,250)})();
-function menuStep(n){MSTEP.n=clamp(n,0,4);menuStepSync();const c=MSTEP.card;if(c){c.scrollTop=0;const ov=$('intro');if(ov)ov.scrollTop=0}if(MSTEP.n===3&&!MENU.pause&&S&&S.attract)attract()}
+function menuStep(n){const was=MSTEP.n;MSTEP.n=clamp(n,0,4);menuStepSync();const c=MSTEP.card;if(c){c.scrollTop=0;const ov=$('intro');if(ov)ov.scrollTop=0}if((MSTEP.n===3||(was===0)!==(MSTEP.n===0))&&!MENU.pause&&S&&S.attract)attract()}
 // stepped only as the main menu; the ship step slides down to a low panel and lifts the camera's view so the ship shows above it
 function menuStepSync(){const c=MSTEP.card,ov=$('intro');if(!c||!ov)return;const open=menuOpen(),st=open&&!MENU.pause;if(st&&!MSTEP.was){MSTEP.n=0;svDraw()}MSTEP.was=st;
-  c.classList.toggle('stepped',st);c.classList.toggle('paused',open&&!!MENU.pause);c.classList.toggle('fresh',!!MSTEP.fresh);c.dataset.step=MSTEP.n;ov.dataset.step=st?MSTEP.n:'';
+  c.classList.toggle('stepped',st);c.classList.toggle('paused',open&&!!MENU.pause);c.dataset.step=MSTEP.n;ov.dataset.step=st?MSTEP.n:'';
   {const nx=$('msNext'),last=MSTEP.n===4,lb=last?'Set sail':'Next';nx.hidden=false;if(nx.textContent!==lb)nx.textContent=lb;nx.classList.toggle('go',last)}document.body.classList.toggle('mmStepped',st);   // on the last step Set sail sits bottom right, where Next was
   [...c.querySelectorAll('.msdots i')].forEach((d,i)=>d.classList.toggle('on',i+1===MSTEP.n));
-  if(T3&&T3.cam){const lift=st&&MSTEP.n===3,W=innerWidth,H=innerHeight;if(lift){MSTEP.lift=1;const v=T3.cam.view;if(!v||!v.enabled||Math.abs(v.offsetY-H*.2)>1||v.fullWidth!==W){T3.cam.setViewOffset(W,H,0,H*.2,W,H);T3.cam.updateProjectionMatrix()}}
+  if(T3&&T3.cam){const lift=st&&(MSTEP.n===3||MSTEP.n===0),W=innerWidth,H=innerHeight,up=MSTEP.n===0?Math.round(c.offsetHeight/H*44)/100:.2;if(lift){MSTEP.lift=1;const v=T3.cam.view;if(!v||!v.enabled||Math.abs(v.offsetY-H*up)>1||v.fullHeight!==H||v.fullWidth!==W){T3.cam.setViewOffset(W,H,0,H*up,W,H);T3.cam.updateProjectionMatrix()}}
     else if(MSTEP.lift&&T3.cam.view&&T3.cam.view.enabled){MSTEP.lift=0;T3.cam.clearViewOffset();T3.cam.updateProjectionMatrix()}}}
 /* ---- games/broadside/magic-slowmo.js ---- */
 /* broadside/magic-slowmo: "a heartbeat of slow motion". When a broadside from the player (or their fleet) brings a mast
@@ -9055,10 +9055,10 @@ function garFlagTex(kind){if(GFT[kind])return GFT[kind];return GFT[kind]=canvTex
 
 // --- livery: paint, trim, sail cloth and flag, laid over the regional style
 {const o=regStyle;regStyle=function(obj,b){const r=o(obj,b);if(b&&b.cfg&&!b.ghost&&b.type!=='ghost')garLivery(obj,b);
-  obj.grp.traverse(x=>{const m=x.material;if(m&&!Array.isArray(m)&&m.isMeshStandardMaterial&&m.side===THREE.DoubleSide&&m.map&&m.map.image&&(m.map.image.width===256||m.map===clothTex))sailGlow(m)});return r}}
+  obj.grp.traverse(x=>{const m=x.material;if(m&&!Array.isArray(m)&&m.isMeshStandardMaterial&&m.side===THREE.DoubleSide&&m.map&&m.map.image&&(m.map.image.width===256||m.map.image.width===512||m.map===clothTex))sailGlow(m)});return r}}
 function garLivery(obj,b){const c=b.cfg,R0=RG(),bandH=R0.band?new THREE.Color(R0.band).getHexString():'';
   obj.grp.traverse(x=>{const m=x.material;if(!m||Array.isArray(m))return;const img=m.map&&m.map.image;
-    if(img&&img.width===256&&m.side===THREE.DoubleSide&&c.sc){x.material=m.clone();x.material.map=regSailTex(c.sc==='stripe'?'stripe':'plain',c.sc==='stripe'?'#ece6d6':c.sc);x.material.color.set('#ffffff')}
+    if(img&&(img.width===256||img.width===512)&&m.side===THREE.DoubleSide&&c.sc){x.material=m.clone();x.material.map=regSailTex(c.sc==='stripe'?'stripe':'plain',c.sc==='stripe'?'#ece6d6':c.sc);x.material.color.set('#ffffff')}
     else if(img&&img.width===1024&&m.color&&c.hc){x.material=m.clone();x.material.color.set(c.hc)}
     else if(!m.map&&m.color&&c.tc){const h=m.color.getHexString();if(h==='7a1f18'||h==='a8823f'||h==='d1a043'||(bandH&&h===bandH)){x.material=m.clone();x.material.color.set(c.tc)}}});
   if(c.flag&&c.flag!=='jolly'&&obj.pennant&&obj.pennant.material&&obj.pennant.material.map===skullTex){obj.pennant.material=obj.pennant.material.clone();obj.pennant.material.map=garFlagTex(c.flag)}}
@@ -9775,7 +9775,7 @@ function garMortar(obj,b){const TT=TYPES[b.type],z=-TT.len*.12,y=obj.H?obj.H.she
   const mz=new THREE.Mesh(new THREE.TorusGeometry(.5*k,.09*k,6,14),br);mz.position.set(0,y+1.45*k,z-.48*k);mz.rotation.x=Math.PI/2-.5;obj.inner.add(mz)}
 garLivery=function(obj,b){const c=b.cfg,R0=RG(),bandH=R0.band?new THREE.Color(R0.band).getHexString():'';
   obj.grp.traverse(x=>{const m=x.material;if(!m||Array.isArray(m))return;const img=m.map&&m.map.image;
-    if(c.sc&&img&&m.side===THREE.DoubleSide&&(img.width===256||(img.width===128&&img.height===128))){x.material=m.clone();x.material.map=regSailTex(c.sc==='stripe'?'stripe':'plain',c.sc==='stripe'?'#ece6d6':c.sc);x.material.color.set('#ffffff');if(img.width===128)sailGlow(x.material)}
+    if(c.sc&&img&&m.side===THREE.DoubleSide&&(img.width===256||img.width===512||(img.width===128&&img.height===128))){x.material=m.clone();x.material.map=regSailTex(c.sc==='stripe'?'stripe':'plain',c.sc==='stripe'?'#ece6d6':c.sc);x.material.color.set('#ffffff');if(img.width===128)sailGlow(x.material)}
     else if(!m.map&&m.color&&c.tc){const h=m.color.getHexString();if(h==='7a1f18'||h==='a8823f'||h==='d1a043'||(bandH&&h===bandH)){x.material=m.clone();x.material.color.set(c.tc)}}});
   garHull(obj,c);garGuns(obj,c);if(c.deck==='mortar')garMortar(obj,b);
   if(c.flag&&c.flag!=='jolly'&&obj.pennant&&obj.pennant.material&&obj.pennant.material.map===skullTex){obj.pennant.material=obj.pennant.material.clone();obj.pennant.material.map=garFlagTex(c.flag)}};
@@ -10424,12 +10424,26 @@ function harbRound(b,p,wp,pad){const C=harbC(p),Rr=C.r+pad+30,dr=draftOf(b)+1.2,
       for(let i=seq.length-1;i>=0;i--)if(!wallBlock(p,b.x,b.y,seq[i].x,seq[i].y,pad))return seq[i];return seq[0]}
     return harbRound(b,p,wp,pad)}
   return wp}}
+/* ---- games/broadside/deeploot.js ---- */
+/* broadside/deeploot: treasure lies where any ship can fetch it. Everything afloat to be picked up is checked once: if a ship of the
+ * line could not reach it with water to spare at low tide, it lies further out (what was there at the start) or drifts out on the
+ * ebb (what was dropped while you play). Inside a harbour or a river it only goes to the deepest water near by. */
+const DEEP={need:7.2,room:24,rMax:340};
+function deepOK(x,y,need,room){if(seaDepth0(x,y)<need||wallNear(x,y,room*.8))return false;for(let i=0;i<8;i++){const a=i*.7854;if(seaDepth0(x+Math.cos(a)*room,y+Math.sin(a)*room)<need-1.2)return false}return true}
+function deepSpot(t){const p=(PI.ports||[]).find(p=>p.walls&&p.walls.length>1&&harbIn(p,t.x,t.y)),riv=!p&&!!rivAt(t.x,t.y);
+  if(!p&&!riv){for(let r=0;r<=DEEP.rMax;r+=8){const n=r?Math.max(10,Math.round(r/5)):1;for(let i=0;i<n;i++){const a=(i+(t.ph||0))/n*6.2832,x=t.x+Math.cos(a)*r,y=t.y+Math.sin(a)*r;if(deepOK(x,y,DEEP.need,DEEP.room))return{x,y}}}return null}
+  let b=null,bd=seaDepth0(t.x,t.y)+.3;for(let r=8;r<=64;r+=8)for(let i=0;i<14;i++){const a=i/14*6.2832,x=t.x+Math.cos(a)*r,y=t.y+Math.sin(a)*r;if(p?!harbIn(p,x,y)||wallNear(x,y,14):!rivAt(x,y))continue;const d=Math.min(seaDepth0(x,y),DEEP.need)-r*.004;if(d>bd){bd=d;b={x,y}}}return b}
+function deepTick(rd){if(!PI||!PI.tre||PI.tut)return;const first=!PI.deep;PI.deep=1;
+  for(const t of PI.tre){if(t.got)continue;
+    if(!t.dk){t.dk=1;if(!first&&MP.on)continue;const s=deepSpot(t);if(!s||Math.hypot(s.x-t.x,s.y-t.y)<1)continue;if(first){t.x=s.x;t.y=s.y}else t.to=s}
+    else if(t.to){const dx=t.to.x-t.x,dy=t.to.y-t.y,d=Math.hypot(dx,dy),k=5*rd;if(d<=k){t.x=t.to.x;t.y=t.to.y;t.to=null}else{t.x+=dx/d*k;t.y+=dy/d*k}}}}
+{const o=pirateTick;pirateTick=function(rd,dt){deepTick(rd);o(rd,dt)}}
 /* ---- games/broadside/saves.js ---- */
 /* broadside/saves: Plunder is kept. Every voyage saves itself as you play, in one of five slots, and can be picked up where it was
  * left: the same islands, ship, fleet, gold, chart and captain's log.
  *   what is saved   the world itself, not a seed, so a voyage survives later changes to how islands are made
  *   when            every 20 s of play, on pausing, on docking and casting off, on leaving for the menu, and when the app is hidden.
- *                   Never in the middle of a melee, a raid or a kraken's grip: the last quiet moment stands
+ *                   Never in the middle of a melee or a raid: the last quiet moment stands
  *   where           localStorage: bs_saves (the list), bs_sv_<id> (a voyage), bs_th_<id> (its picture)
  *   SAV.now()       save this voyage        SAV.load(id)  pick one up        SAV.del(id)  tear one out        SAV.list() newest first */
 const SAV={MAX:5,VER:1,id:null,secs:0,t:0,first:0,shot:0,wantShot:false,pic:null,loading:null,warned:false,full:false};
@@ -10455,7 +10469,7 @@ const SAV={MAX:5,VER:1,id:null,secs:0,t:0,first:0,shot:0,wantShot:false,pic:null
   SAV.pack=pack;SAV.unpack=unpack;
   /* --- which game is ours, and when it is quiet enough to write down --- */
   const plunder=()=>mode==='pirate'&&!!PI&&!!S&&!S.attract&&!PI.tut&&!PI.voy&&!VOY&&!BATTLE&&!ROPES&&!MP.on&&!PI.over;
-  const quiet=()=>!PI.board&&!PI.raid&&!S.sunk&&!(S.sinkIn>0)&&!S.kraken&&$('prize').hidden&&!PI.ashore;
+  const quiet=()=>!PI.board&&!PI.raid&&!S.sunk&&!(S.sinkIn>0)&&$('prize').hidden&&!PI.ashore;
   SAV.plunder=plunder;
   const LIFE_NO=new Set(['g3','o3']);
   const pickLife=()=>{const o={};for(const k in LIFE)if(!LIFE_NO.has(k))o[k]=LIFE[k];return o};
@@ -10557,7 +10571,11 @@ function endTick(rd){const Q=endSea();Q.k=(Q.k||0)-rd;if(ENV_ACT==='baltic'&&ICE
 {const o=pirateTick;pirateTick=function(rd,dt){o(rd,dt);if(SAV.plunder()&&!S.sunk&&!PI.ashore)endTick(rd)}}
 /* ---- games/broadside/savemenu.js ---- */
 /* broadside/savemenu: the first page of the menu. A logbook of the games you have going, newest first: tap a page to carry on.
- * New game goes straight to waters, ship and options. Everything else (lessons, the five squadrons, online) is one tap further on. */
+ * Below it the four ways to play; each goes straight to waters, ship and options. Behind it always sails the Galleon of Malta. */
+const SV_MODES=[['pirate','Plunder','An open sea to roam. Saves as you go'],['voyage','Voyage','Five squadrons, then the Leviathan'],['online','Battle online','Up to four pirates, richest wins'],['ropes','Learn the ropes','Eleven short sailing lessons']];
+const SV_SHOW={env:'med',boat:'ship'};
+function svZoom(){return MSTEP.n===0&&innerHeight>innerWidth?.8:1.5}
+{const o=attract;attract=function(){if(MSTEP.n!==0)return o.apply(this,arguments);const e=ENV,b=O.boat;ENV=SV_SHOW.env;O.boat=SV_SHOW.boat;try{return o.apply(this,arguments)}finally{ENV=e;O.boat=b}}}
 const svEsc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function svTime(s){const m=Math.round(s/60);return m<1?'under a minute':m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')}
 function svWhen(t){const d=new Date(t),n=new Date(),m=Math.round((n-d)/60000),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});if(m<2)return'just now';if(m<60)return m+' min ago';
@@ -10571,19 +10589,26 @@ function svDraw(ask,note){const el=$('svHome');if(!el)return;const L=SAV.list();
     <span class="svm">${gold} gold${m.fleet?` &middot; ${m.fleet+1} ships`:''} &middot; ${svTime(m.secs)} at sea<br>Last played ${svWhen(m.last)}</span></span></button>
     <button class="svx" aria-label="Delete this game" title="Delete"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
     ${ask===m.id?`<div class="svask"><span>Tear out this page? The game will be gone for good.</span><button class="svyes">Delete</button><button class="svno">Keep it</button></div>`:''}</div>`};
-  const row='<div class="svrow"><button class="solid" id="svNewB">New game</button><button id="svOther">Other ways to play</button></div>';
-  el.innerHTML=`${note?`<p class="svnote">${note}</p>`:''}${L.length?`<div class="svbook">${pg(L[0],0)}</div>`:'<p class="svnone">An open sea, played however you like. Your game saves itself as you go, so you can leave at any moment and carry on later.</p>'}${row}
-    ${L.length>1?`<h3>Your other games</h3><div class="svbook">${L.slice(1).map((m,i)=>pg(m,i+1)).join('')}</div>`:''}${L.length?`<p class="svn">${L.length} of ${SAV.MAX} games kept. They save themselves as you play.</p>`:''}`;
-  $('svNewB').onclick=svNew;$('svOther').onclick=()=>{MSTEP.fresh=false;if(mmSel.mode==='pirate')mmSel.mode='ropes';syncMenu();menuStep(1)};
+  el.innerHTML=`${note?`<p class="svnote">${note}</p>`:''}${L.length?`<div class="svbook">${pg(L[0],0)}</div><h3>New game</h3>`:''}
+    <div class="svmodes">${SV_MODES.map(([k,n,t])=>`<button data-go="${k}"><b>${n}</b><span>${t}</span></button>`).join('')}</div>
+    ${L.length>1?`<h3>Your other games</h3><div class="svbook">${L.slice(1).map((m,i)=>pg(m,i+1)).join('')}</div>`:''}${L.length?`<p class="svn">${L.length} of ${SAV.MAX} Plunder games kept. They save themselves as you play.</p>`:''}`;
+  for(const b of el.querySelectorAll('[data-go]'))b.onclick=()=>svNew(b.dataset.go);
   for(const d of el.querySelectorAll('.svp')){const id=d.dataset.id;d.querySelector('.svgo').onclick=()=>SAV.load(id);d.querySelector('.svx').onclick=()=>svDraw(ask===id?null:id);
     const y=d.querySelector('.svyes');if(y){y.onclick=()=>{SAV.del(id);svDraw()};d.querySelector('.svno').onclick=()=>svDraw()}}}
-function svNew(){if(SAV.list().length>=SAV.MAX){menuStep(0);svDraw(null,'All five pages are taken. Delete a game you have finished with, then start a new one.');return}
-  MSTEP.fresh=true;mmSel.mode='pirate';syncMenu();menuStep(2)}
+function svNew(m){m=typeof m==='string'?m:'pirate';if(m==='pirate'&&SAV.list().length>=SAV.MAX){menuStep(0);svDraw(null,'All five Plunder games are taken. Delete one you have finished with, then start another.');return}
+  mmSel.mode=m;syncMenu();menuStep(2)}
 (function(){const c=MSTEP.card;if(!c)return;const h=document.createElement('div');h.id='svHome';h.dataset.s='0';c.querySelector('.mmh').insertAdjacentElement('afterend',h);
-  const vh=[...c.querySelectorAll('h3')].find(x=>/^Voyage/.test(x.textContent));if(vh)vh.textContent='Other ways to play';const pb=c.querySelector('#mmModes [data-mm="pirate"]');if(pb)pb.style.display='none';
   const st=document.createElement('style');st.textContent=`
 .card.mm.stepped[data-step="0"] [data-s]:not([data-s="0"]),.card.mm:not(.stepped) #svHome{display:none!important}
-.card.mm.stepped[data-step="0"] .msteps{display:none}.card.mm.fresh .msdots i:first-child{display:none}
+.card.mm.stepped[data-step="0"] .msteps{display:none}.msdots i:first-child{display:none}
+.card.mm.stepped[data-step="0"] #mmSub{display:none}
+#intro[data-step="0"]{background:none;place-items:end center;justify-items:center;padding:0}
+#intro[data-step="0"] .card.mm{width:min(660px,100%);margin:0;max-height:min(58vh,560px);overflow:auto;border-radius:16px 16px 0 0;padding-bottom:calc(12px + var(--sb))}
+.svmodes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 2px}
+:root .card.mm .svmodes button{display:grid;gap:2px;align-content:start;text-align:left;min-height:64px;padding:8px 12px;background:var(--wood);border:2px solid #2e1b0c;border-radius:6px;color:#f3e6c8;cursor:pointer;font:400 13.5px/1.2 'IM Fell English',Georgia,serif}
+.svmodes b{font:400 20px/1.05 'Pirata One',Georgia,serif;letter-spacing:.02em}
+:root .card.mm .svmodes button:first-child{background:linear-gradient(180deg,#a92f1f,#7c1c12)}
+.svmodes button:focus-visible{outline:3px solid #d9a53a;outline-offset:1px}
 .card.mm.paused [data-s="1"],.card.mm.paused [data-s="2"],.card.mm.paused [data-s="3"],.card.mm.paused #mmGo{display:none!important}
 .svbook{display:grid;gap:10px;margin:8px 0 4px}
 .svp{position:relative;border:1px solid #a9834c;border-left:5px double #8a2416;border-radius:3px;background:repeating-linear-gradient(180deg,transparent 0 21px,rgba(70,90,130,.13) 21px 22px),linear-gradient(100deg,#f8eccb,#ecd8a6);box-shadow:0 2px 7px rgba(60,30,5,.35)}
@@ -10598,9 +10623,7 @@ function svNew(){if(SAV.list().length>=SAV.MAX){menuStep(0);svDraw(null,'All fiv
 :root .card.mm .svp button.svx{position:absolute;top:4px;right:4px;width:40px;height:40px;min-height:0;min-width:0;padding:0;display:grid;place-items:center;background:none;border:0;box-shadow:none;color:#7a5a34;cursor:pointer}
 .svask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px 10px;border-top:1px dashed #a9834c;font-size:15px}.svask span{flex:1 1 180px}
 :root .card.mm .svask button{min-height:40px;padding:6px 14px;font-size:15px;border-radius:5px;border:2px solid #2e1b0c;background:#5b3719;color:#f3e6c8;cursor:pointer}:root .card.mm .svask .svyes{background:#8a2416}
-.svrow{display:flex;gap:10px;margin-top:12px}.svrow button{flex:1;min-height:50px}
-:root .card.mm #svOther{background:var(--wood);border:2px solid #2e1b0c;color:#f3e6c8;border-radius:6px;font:400 17px 'Pirata One',Georgia,serif;letter-spacing:.03em;cursor:pointer}
-.svn{margin:8px 0 0;font-size:13px;opacity:.85;text-align:center}.svnone{font-size:17px;line-height:1.4}.svnote{margin:4px 0 8px;padding:8px 12px;border-left:4px solid #8a2416;background:rgba(138,36,22,.1);font-size:15px}
+.svn{margin:8px 0 0;font-size:13px;opacity:.85;text-align:center}.svnote{margin:4px 0 8px;padding:8px 12px;border-left:4px solid #8a2416;background:rgba(138,36,22,.1);font-size:15px}
 `;document.head.appendChild(st);svDraw();MSTEP.was=false;menuStepSync()})();
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
