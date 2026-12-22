@@ -2092,7 +2092,7 @@ function togglePause(){if(MP.on&&!paused)return;paused=!paused;for(const id of [
 $('pauseBtn').onclick=$('pauseTop').onclick=()=>{if(!started)return;if(SMALL.matches)setPanel(false);openMenu(true)};
 /* ---- games/broadside/flow.js ---- */
 /* broadside/flow: Broadside-only part */
-$('newBtn').onclick=()=>{setPanel(false);openMenu(true);setTimeout(newVoyFocus,80);return;};
+$('newBtn').onclick=()=>{setPanel(false);openMenu(true);return;};
 function restart(){if(MP.on)return;if(!S||R.state==='idle'){begin(mode);return}
   if((mode==='free')||R.state==='pre'||R.state==='done'||Date.now()-rq<3000){rq=0;$('intro').hidden=true;$('finish').hidden=true;started=true;autoPaused=false;if(paused)togglePause();if(SMALL.matches)document.body.classList.remove('open');setupRace(true);toast('Race restarted: same course');return}
   rq=Date.now();toast('Tap restart again to restart this race')}
@@ -4891,14 +4891,14 @@ const MENU=Engine.ui.menu({el:$('intro'),bodyClass:'inmenu',hide:[$('finish')],
   onClose:p=>{if(p&&paused)togglePause()},
   sync:()=>syncMenu(),focus:p=>$(p?'mmResume':'mmGo')});
 function syncMenu(){const p=!!MENU.pause;
-  $('mmTitle').textContent=p?'Paused':'Broadside';$('mmSub').textContent=p?GameModes.get(mode).name+(course?' · '+course.type:'')+'. Change anything below and start a new game, or carry on.':'Plunder the islands, board the navy and command a pirate fleet.';
-  $('mmPause').hidden=!p;$('mmRestart').hidden=!p||mode==='free';$('mmRestart').textContent='New voyage…';$('mmGo').textContent=p?('Set sail on a new voyage'):'Set sail';$('mmGo').classList.toggle('solid',!p);
+  $('mmTitle').textContent=p?'Paused':'Broadside';$('mmSub').textContent=p?SAV.plunder()?'Your game is saved. Carry on, or leave it and come back whenever you like.':'Carry on, or go back to the main menu.':'Plunder the islands, board the navy and command a pirate fleet.';
+  $('mmPause').hidden=!p;$('mmRestart').hidden=!p||mode==='free';$('mmRestart').textContent='New game';$('mmQuit').textContent=p&&SAV.plunder()?'Save and quit':'Main menu';$('mmGo').textContent=p?('Set sail on a new voyage'):'Set sail';$('mmGo').classList.toggle('solid',!p);
   for(const b of document.querySelectorAll('#mmModes button'))b.classList.toggle('on',b.dataset.mm===mmSel.mode);
   for(const b of document.querySelectorAll('#mmBoats button')){b.disabled=false;b.classList.toggle('on',b.dataset.mb===O.boat)}
   $('mmBoatNote').textContent=(SHIPNOTE[O.boat]||'');
   $('mmPreset').value=$('preset').value;$('mmView').value=view;  menuExtra()}
 function quitToMenu(){MENU.pause=false;$('port').hidden=true;$('portCall').hidden=true;if(S&&S.docked){S.docked=null;HOLD=false}if(mode!=='free')mmSel.mode=ROPES?'ropes':VOY?'voyage':mode;attract();openMenu(false)}
-$('mmRestart').onclick=()=>{newVoyFocus();return;};
+$('mmRestart').onclick=()=>{quitToMenu();menuStepSync();svNew()};
 function attract(){rwClear();started=false;if(paused)togglePause();PI=null;course=null;Wd=createWorld((Math.random()*1e9)|0);Wd.occluders=null;
   const ty=O.boat;S=mkBoat(createBoat(0,0,Wd.mwf-110*D,5,ty),'You','#ffffff',false,1,0);S.attract=true;S.pirate=true;S.sheet=.6;boats=[S];foam=[];shots=[];gunSmoke=[];
   R.state='idle';mode='free';cam={x:S.x,y:S.y};$('board').hidden=true}
@@ -7370,18 +7370,18 @@ const MSTEP={n:1,card:null};
   const wsync=()=>{for(const b of document.querySelectorAll('#mmWaters button'))b.classList.toggle('on',b.dataset.w===ENV)};
   for(const b of document.querySelectorAll('#mmWaters button'))b.onclick=()=>{if(sel){sel.value=b.dataset.w;sel.dispatchEvent(new Event('change'))}else ENV=b.dataset.w;wsync();if(!MENU.pause)attract()};
   wsync();
-  $('msBack').onclick=()=>menuStep(MSTEP.n-1);$('msNext').onclick=()=>{if(MSTEP.n===4){const g=$('mmGo');if(g)g.click()}else menuStep(MSTEP.n+1)};
+  $('msBack').onclick=()=>menuStep(MSTEP.n===2&&MSTEP.fresh?0:MSTEP.n-1);$('msNext').onclick=()=>{if(MSTEP.n===4){const g=$('mmGo');if(g)g.click()}else menuStep(MSTEP.n+1)};
   // drag left or right anywhere above the ship panel to turn the ship (orbits the camera)
   const ov=$('intro');let dr=null;
   ov.addEventListener('pointerdown',e=>{if(ov.dataset.step!=='3'||card.contains(e.target))return;dr={id:e.pointerId,x:e.clientX};ov.classList.add('drag');try{ov.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
   ov.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;RIG.dYaw-=(e.clientX-dr.x)*.008;dr.x=e.clientX});
   const up=e=>{if(dr&&e.pointerId===dr.id){dr=null;ov.classList.remove('drag')}};ov.addEventListener('pointerup',up);ov.addEventListener('pointercancel',up);
   setInterval(menuStepSync,250)})();
-function menuStep(n){MSTEP.n=clamp(n,1,4);menuStepSync();const c=MSTEP.card;if(c){c.scrollTop=0;const ov=$('intro');if(ov)ov.scrollTop=0}if(MSTEP.n===3&&!MENU.pause&&S&&S.attract)attract()}
+function menuStep(n){MSTEP.n=clamp(n,0,4);menuStepSync();const c=MSTEP.card;if(c){c.scrollTop=0;const ov=$('intro');if(ov)ov.scrollTop=0}if(MSTEP.n===3&&!MENU.pause&&S&&S.attract)attract()}
 // stepped only as the main menu; the ship step slides down to a low panel and lifts the camera's view so the ship shows above it
-function menuStepSync(){const c=MSTEP.card,ov=$('intro');if(!c||!ov)return;const open=menuOpen(),st=open&&!MENU.pause;if(st&&!MSTEP.was)MSTEP.n=1;MSTEP.was=st;
-  c.classList.toggle('stepped',st);c.dataset.step=MSTEP.n;ov.dataset.step=st?MSTEP.n:'';
-  $('msBack').disabled=MSTEP.n===1;{const nx=$('msNext'),last=MSTEP.n===4,lb=last?'Set sail':'Next';nx.hidden=false;if(nx.textContent!==lb)nx.textContent=lb;nx.classList.toggle('go',last)}document.body.classList.toggle('mmStepped',st);   // on the last step Set sail sits bottom right, where Next was
+function menuStepSync(){const c=MSTEP.card,ov=$('intro');if(!c||!ov)return;const open=menuOpen(),st=open&&!MENU.pause;if(st&&!MSTEP.was){MSTEP.n=0;svDraw()}MSTEP.was=st;
+  c.classList.toggle('stepped',st);c.classList.toggle('paused',open&&!!MENU.pause);c.classList.toggle('fresh',!!MSTEP.fresh);c.dataset.step=MSTEP.n;ov.dataset.step=st?MSTEP.n:'';
+  {const nx=$('msNext'),last=MSTEP.n===4,lb=last?'Set sail':'Next';nx.hidden=false;if(nx.textContent!==lb)nx.textContent=lb;nx.classList.toggle('go',last)}document.body.classList.toggle('mmStepped',st);   // on the last step Set sail sits bottom right, where Next was
   [...c.querySelectorAll('.msdots i')].forEach((d,i)=>d.classList.toggle('on',i+1===MSTEP.n));
   if(T3&&T3.cam){const lift=st&&MSTEP.n===3,W=innerWidth,H=innerHeight;if(lift){MSTEP.lift=1;const v=T3.cam.view;if(!v||!v.enabled||Math.abs(v.offsetY-H*.2)>1||v.fullWidth!==W){T3.cam.setViewOffset(W,H,0,H*.2,W,H);T3.cam.updateProjectionMatrix()}}
     else if(MSTEP.lift&&T3.cam.view&&T3.cam.view.enabled){MSTEP.lift=0;T3.cam.clearViewOffset();T3.cam.updateProjectionMatrix()}}}
@@ -8206,9 +8206,9 @@ function logOn(){return mode==='pirate'&&PI&&!PI.tut&&!BATTLE&&!ROPES&&S}
 function newLog(){TR=rngOf((Date.now()^((Wd&&Wd.t)||0)*977)%4294967296);const k=watersKey();
   CLOG.log={ship:shipNm(),boat:O.boat,wk:k,waters:WAT[k]||('the '+((ENVS[k]&&ENVS[k].n)||'open sea')),y:1700+Math.floor(TR()*22),m:Math.floor(TR()*12),d0:1+Math.floor(TR()*27),day:0,
     hp:hourNow(),e:[],n:{prize:0,sink:0,esc:0,kr:0,fort:0,raid:0,dig:0,storm:0},low:null,storm:0,done:false,seed:Math.floor(TR()*1e9)}}
-function addEntry(k,title,text,o){const L=CLOG.log;if(!L||L.done&&k!=='end')return;if(L.e.length>=40&&k!=='end')return;
+function addEntry(k,title,text,o){const L=CLOG.log;if(!L||L.done&&k!=='end')return;if(L.e.length>=60&&k!=='end'){if(PI&&!PI.voy)L.e.splice(1,12);else return}
   L.e.push(Object.assign({k,title,text,date:dateStr(L),bell:watchOf(hourNow()),seed:(L.seed+L.e.length*7919)>>>0},o||{}));if(k!=='end')quill()}
-CLOG.add=addEntry;
+CLOG.add=addEntry;CLOG.resume=()=>{TR=rngOf((Date.now()^0x2f1b)%4294967296);finBtn(false)};
 /* a small quill note in the corner when an entry is written; no rules, just a hint that the log exists */
 function quill(){if(!CLOG.log||CLOG.log.e.length<2)return;toast('✒ Written in the captain\'s log')}   // in the usual top notice, not over the guns
 
@@ -10424,6 +10424,184 @@ function harbRound(b,p,wp,pad){const C=harbC(p),Rr=C.r+pad+30,dr=draftOf(b)+1.2,
       for(let i=seq.length-1;i>=0;i--)if(!wallBlock(p,b.x,b.y,seq[i].x,seq[i].y,pad))return seq[i];return seq[0]}
     return harbRound(b,p,wp,pad)}
   return wp}}
+/* ---- games/broadside/saves.js ---- */
+/* broadside/saves: Plunder is kept. Every voyage saves itself as you play, in one of five slots, and can be picked up where it was
+ * left: the same islands, ship, fleet, gold, chart and captain's log.
+ *   what is saved   the world itself, not a seed, so a voyage survives later changes to how islands are made
+ *   when            every 20 s of play, on pausing, on docking and casting off, on leaving for the menu, and when the app is hidden.
+ *                   Never in the middle of a melee, a raid or a kraken's grip: the last quiet moment stands
+ *   where           localStorage: bs_saves (the list), bs_sv_<id> (a voyage), bs_th_<id> (its picture)
+ *   SAV.now()       save this voyage        SAV.load(id)  pick one up        SAV.del(id)  tear one out        SAV.list() newest first */
+const SAV={MAX:5,VER:1,id:null,secs:0,t:0,first:0,shot:0,wantShot:false,pic:null,loading:null,warned:false,full:false};
+(function(){
+  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>localStorage.setItem(k,v),rm=k=>{try{localStorage.removeItem(k)}catch(e){}};
+  /* --- a small graph packer: keeps shared and circular references, drops anything that only belongs to the drawing --- */
+  const drop=v=>typeof v==='function'||typeof v==='symbol'||(v&&typeof v==='object'&&(v.isObject3D||v.isMaterial||v.isBufferGeometry||v.isTexture||v instanceof Node||v instanceof WeakMap||v instanceof WeakSet));
+  const rle=a=>{const o=[];for(let i=0;i<a.length;){let j=i;while(j<a.length&&a[j]===a[i])j++;o.push(a[i],j-i);i=j}return o};
+  function pack(root){const cnt=new Map(),st=[root];cnt.set(root,2);
+    while(st.length){const v=st.pop();for(const k of Object.keys(v)){const c=v[k];if(!c||typeof c!=='object'||drop(c)||ArrayBuffer.isView(c)||c instanceof Map||c instanceof Set)continue;const n=cnt.get(c)||0;cnt.set(c,n+1);if(!n)st.push(c)}}
+    const T=[],ix=new Map(),todo=[];const ref=v=>{let i=ix.get(v);if(i===undefined){i=T.length;ix.set(v,i);T.push(null);todo.push(v)}return'~'+i};
+    const val=v=>{if(v===null)return null;const t=typeof v;if(t==='number')return Number.isInteger(v)?v:Number.isFinite(v)?+v.toPrecision(9):'~'+(v>0?'I':v<0?'J':'N');if(t==='string')return v[0]==='~'?'~s'+v:v;if(t==='boolean')return v;
+      if(drop(v)||v instanceof Map||t==='undefined'||t==='bigint')return undefined;if(v instanceof Set)return{'~S':[...v].filter(x=>!drop(x)).map(val)};if(ArrayBuffer.isView(v))return{'~U':v.constructor.name,d:rle(v)};
+      return cnt.get(v)>1?ref(v):body(v)};
+    const body=v=>{if(Array.isArray(v))return v.filter(x=>!drop(x)).map(x=>{const y=val(x);return y===undefined?null:y});const o={};for(const k of Object.keys(v)){const y=val(v[k]);if(y!==undefined)o[k]=y}return o};
+    ref(root);while(todo.length){const v=todo.shift();T[ix.get(v)]=body(v)}return T}
+  function unpack(T){const O=T.map(n=>Array.isArray(n)?[]:{});
+    const val=v=>{if(typeof v==='string'){if(v[0]!=='~')return v;const c=v[1];return c==='s'?v.slice(2):c==='I'?Infinity:c==='J'?-Infinity:c==='N'?NaN:O[+v.slice(1)]}
+      if(!v||typeof v!=='object')return v;if(Array.isArray(v))return v.map(val);if(v['~S'])return new Set(v['~S'].map(val));
+      if(v['~U']){const C0={Uint8Array,Int8Array,Uint16Array,Int16Array,Uint32Array,Int32Array,Float32Array,Float64Array}[v['~U']]||Uint8Array;let n=0;for(let i=1;i<v.d.length;i+=2)n+=v.d[i];const a=new C0(n);let p=0;for(let i=0;i<v.d.length;i+=2){a.fill(v.d[i],p,p+v.d[i+1]);p+=v.d[i+1]}return a}
+      const o={};for(const k in v)o[k]=val(v[k]);return o};
+    T.forEach((n,i)=>{if(Array.isArray(n))for(const x of n)O[i].push(val(x));else for(const k in n)O[i][k]=val(n[k])});return O[0]}
+  SAV.pack=pack;SAV.unpack=unpack;
+  /* --- which game is ours, and when it is quiet enough to write down --- */
+  const plunder=()=>mode==='pirate'&&!!PI&&!!S&&!S.attract&&!PI.tut&&!PI.voy&&!VOY&&!BATTLE&&!ROPES&&!MP.on&&!PI.over;
+  const quiet=()=>!PI.board&&!PI.raid&&!S.sunk&&!(S.sinkIn>0)&&!S.kraken&&$('prize').hidden&&!PI.ashore;
+  SAV.plunder=plunder;
+  const LIFE_NO=new Set(['g3','o3']);
+  const pickLife=()=>{const o={};for(const k in LIFE)if(!LIFE_NO.has(k))o[k]=LIFE[k];return o};
+  function state(){return{PI,boats,S,Wd,C:Object.assign({},C,TW.base!==null?{timeScale:TW.base}:null),ENV:ENV_ACT,DIFF,boat:O.boat,gunCd,MER,LIFE:pickLife(),
+    SEA:SEA.ref===PI?{wh:SEA.wh,dp:SEA.dp,kr:SEA.kr}:null,LOC:LOC.ref===PI?{list:LOC.list,wild:LOC.wref===PI?LOC.wild:null}:null,
+    ICE:ICE.ref===PI?{E:ICE.E}:null,NW:NW.ref===PI?{wh:NW.wh,mon:NW.mon,dir0:NW.dir0}:null,HOME:{away:HOME.away,fought:HOME.fought,prz:HOME.prz},LOG:CLOG.log,CREWN:CREW.pi===PI?CREW.names:null,sea:SAV.sea||null}}
+  /* --- the list --- */
+  function list(){let L=[];try{L=JSON.parse(get('bs_saves')||'[]')}catch(e){}return(Array.isArray(L)?L:[]).filter(m=>m&&m.id).sort((a,b)=>b.last-a.last)}
+  SAV.list=list;SAV.pic0=id=>get('bs_th_'+id);
+  const putList=L=>set('bs_saves',JSON.stringify(L));
+  SAV.del=id=>{rm('bs_sv_'+id);rm('bs_th_'+id);try{putList(list().filter(m=>m.id!==id))}catch(e){}if(SAV.id===id)SAV.id=null};
+  function meta(){const L=CLOG.log,fl=fleetOf().filter(b=>!b.sunk).length,last=L&&L.e.length?L.e[L.e.length-1]:null;
+    return{id:SAV.id,v:SAV.VER,env:ENV_ACT,type:S.type,ship:S.shipName||'Revenge',secs:Math.round(SAV.secs),made:SAV.made,last:Date.now(),gold:PI.gold,bank:PI.bank||0,fleet:fl,hull:Math.round(S.hull),day:last?last.date:'',line:last?last.title:'',port:S.docked?S.docked.name:'',diff:DIFF}}
+  SAV.now=function(){if(!plunder()||!quiet()||SAV.loading)return false;
+    if(!SAV.id){const L=list();if(L.length>=SAV.MAX){if(!SAV.full){SAV.full=true;toast('All five saved games are full, so this one is not being kept. Tear one out from the menu')}return false}
+      SAV.id=Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36);SAV.made=Date.now()}
+    try{const str=JSON.stringify({v:SAV.VER,t:pack(state())});set('bs_sv_'+SAV.id,str);const m=meta();putList([m,...list().filter(x=>x.id!==m.id)]);
+      if(SAV.pic){try{set('bs_th_'+SAV.id,SAV.pic)}catch(e){}SAV.pic=null}
+      SAV.t=0;SAV.size=str.length;SAV.warned=false;return true}
+    catch(e){SAV.err=String(e);if(!SAV.warned){SAV.warned=true;toast('This game could not be saved: the browser would not give it room')}return false}};
+  /* --- picking a voyage up again --- */
+  SAV.load=function(id){const m=list().find(x=>x.id===id),raw=get('bs_sv_'+id);let D;try{D=unpack(JSON.parse(raw).t)}catch(e){D=null}
+    if(!m||!D||!D.PI||!D.S){toast('That page of the log cannot be read');return false}
+    if(plunder())SAV.now();twSet(1);
+    SAV.loading=D;ENV=D.ENV;DIFF=D.DIFF||DIFF;for(const[k,v]of[['mmEnv',ENV],['mmDiff',DIFF]]){const e=$(k);if(e)e.value=v}try{regBoatNames()}catch(e){}
+    O.boat=TYPES[D.boat]?D.boat:'sloop';
+    try{begin('pirate')}finally{SAV.loading=null}
+    SAV.id=id;SAV.secs=m.secs||0;SAV.made=m.made;SAV.t=0;SAV.shot=0;SAV.full=false;return true};
+  function restore(D){for(const id of['melee','port','portCall','lead','ropes','rfight','kfight','prize','refit'])if($(id))$(id).hidden=true;
+    PORTUI.job=null;PORTUI.hint=null;PORTUI.near=null;Object.assign(LEAD,{call:'',t:0,html:'',warnT:0});ENV_ACT=ENV;
+    Object.assign(C,D.C);syncSliders();Wd=D.Wd;PI=D.PI;S=D.S;boats=D.boats;gunCd=D.gunCd||0;SAV.sea=D.sea||null;
+    PI.board=null;PI.raid=null;PI.over=false;PI.ashore=false;PI.islS=null;if(PI.exp&&!(PI.exp instanceof Uint8Array))PI.exp=new Uint8Array(EXN*EXN);
+    for(const b of boats){b.attract=false;b.holes=b.holes||[];b.lastBy=b.lastBy&&boats.includes(b.lastBy)?b.lastBy:null}
+    for(const k in MER)delete MER[k];Object.assign(MER,D.MER);
+    LIFE.ref=PI;Object.assign(LIFE,{ghost:null,leg:null,storm:null,bio:null,aur:null,ice:null,ducks:null,manta:null,ww:null,g3:null},D.LIFE,{ref:PI,g3:null});
+    regApply();
+    if(D.SEA){SEA.ref=PI;Object.assign(SEA,D.SEA);SEA.o3=null}else SEA.ref=null;
+    if(D.LOC){LOC.ref=PI;LOC.list=D.LOC.list;LOC.g3=null;if(D.LOC.wild){LOC.wild=D.LOC.wild;LOC.wref=PI}else LOC.wref=null}else{LOC.ref=null;LOC.wref=null}
+    if(D.ICE){ICE.ref=PI;ICE.E=D.ICE.E}else ICE.ref=null;
+    nwInit();if(D.NW){Object.assign(NW,{wh:D.NW.wh||[],mon:D.NW.mon||null});NW.dir0=D.NW.dir0}C.windDir=D.C.windDir;
+    HOME.ref=null;homeReset();Object.assign(HOME,D.HOME||{});CLOG.log=D.LOG||null;if(CLOG.resume)CLOG.resume();
+    crewReset();if(D.CREWN)CREW.names=D.CREWN;
+    WH.a=0;AIM.sd=0;S.fresh=0;R.state='pirate';cam={x:S.x,y:S.y};
+    if(S.docked){HOLD=true;setTimeout(()=>{if(PI===D.PI&&S.docked&&started)portOpen()},60)}else{HOLD=false;S.safeT=Math.max(S.safeT||0,12*(C.timeScale||1))}
+    SND.setSong(S.docked?1:O.boat==='ghost'?2:0);const L=CLOG.log,e=L&&L.e.length?L.e[L.e.length-1]:null;
+    toast('Back aboard the '+(S.shipName||'Revenge')+(S.docked?', tied up at '+S.docked.name:'')+(e&&e.k!=='start'?'. Last in the log: '+e.title:''))}
+  {const o=startPirate;startPirate=function(){if(SAV.loading){restore(SAV.loading);return}
+    const r=o.apply(this,arguments);SAV.id=null;SAV.secs=0;SAV.t=0;SAV.shot=0;SAV.full=false;SAV.sea=null;SAV.pic=null;return r}}
+  /* --- when to write --- */
+  const fresh=()=>{if(document.hidden||!plunder()||view==='top'||!T3||!quiet())return;try{SAV.wantShot=true;render3D(lastR3||0)}catch(e){}};   // a picture of where you left off
+  {const o=begin;begin=function(){if(!SAV.loading&&plunder()&&started)SAV.now();return o.apply(this,arguments)}}
+  {const o=quitToMenu;quitToMenu=function(){if(started){fresh();SAV.now()}const r=o.apply(this,arguments);SAV.id=null;return r}}
+  {const o=togglePause;togglePause=function(){const was=paused,r=o.apply(this,arguments);if(!was&&paused&&started){fresh();SAV.now()}return r}}
+  {const o=portDock;portDock=function(){const r=o.apply(this,arguments);SAV.now();return r}}
+  {const o=castOff;castOff=function(){const r=o.apply(this,arguments);SAV.now();return r}}
+  addEventListener('pagehide',()=>{if(started)SAV.now()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&started)SAV.now()});
+  {const o=pirateTick;pirateTick=function(rd,dt){o(rd,dt);if(!plunder())return;SAV.secs+=rd;SAV.t+=rd;SAV.shot-=rd;
+    if(SAV.shot<=0&&SAV.secs>4&&quiet()){SAV.shot=90;SAV.wantShot=true}
+    if(SAV.t>=(SAV.id?20:8))SAV.t=SAV.now()?0:-4}}   // tried again a few seconds later if it was not a quiet moment
+  /* --- a little picture of the moment, taken straight after a frame is drawn (the buffer is gone by the next one) --- */
+  SAV.snap=function(){SAV.wantShot=false;const t3=T3,src=view!=='top'&&t3&&t3.r?t3.r.domElement:null,el=src||document.querySelector('canvas');if(!el||!el.width)return;
+    try{const c=document.createElement('canvas'),w=c.width=240,h=c.height=150,k=Math.max(w/el.width,h/el.height),sw=w/k,sh=h/k;c.getContext('2d').drawImage(el,(el.width-sw)/2,(el.height-sh)*.45,sw,sh,0,0,w,h);const u=c.toDataURL('image/jpeg',.62);if(u.length>1500)SAV.pic=u}catch(e){SAV.err=String(e)}};
+  {const o=render3D;render3D=function(){const r=o.apply(this,arguments);if(SAV.wantShot&&plunder())SAV.snap();return r}}
+})();
+/* ---- games/broadside/endless.js ---- */
+/* broadside/endless: Plunder has no end. There is no winning screen and sinking does not finish the game:
+ *   ashore     lose your last ship and you wash up at a haven with a pirate cutter and part of a crew. Banked gold and the Home Port
+ *              refits are safe; what went down floats where she sank (ports.js and market.js lootLoss), if you care to go back for it
+ *   the sea    refills, always out of your sight: navy patrols come out from beyond the islands, treasure washes up, forts are
+ *              rebuilt, sacked river towns recover and garrisons are made up again
+ *   the ice    in the Baltic breathes in and out instead of closing the whole sea */
+const END_MIN={fort:8*60,town:10*60},END_FAR=650;
+function endSea(){return SAV.sea||(SAV.sea={nav:60,tre:30,n:0})}
+{const o=pirateOver;pirateOver=function(won){if(!SAV.plunder())return o.apply(this,arguments);if(won||PI.ashore)return;washAshore()}}
+function washAshore(){const old=S,was=S.shipName||'Revenge';PI.ashore=true;PI.board=null;PI.raid=null;
+  const e=mkBoat(createBoat(old.x,old.y,0,3,'cutter'),'You','#ffffff',false,1,0);e.pirate=true;e.hull=100;e.cdP=e.cdS=0;e.hpMax=TYPES.cutter.hp;
+  const used=new Set(boats.map(b=>b.shipName||b.name)),nm=['Kestrel','Second Chance','Sandpiper','Driftwood','Petrel','Lucky Penny'].filter(n=>!used.has(n)&&n!==was);e.shipName=nm[Math.floor(Math.random()*nm.length)]||'Kestrel';
+  S=e;boats=[e,...boats.filter(b=>b!==old)];S.crew=Math.round(crewMax(S)*.75);shots=[];startAtHaven();S.u=0;WH.a=0;AIM.sd=0;if(T3){const g=T3.boatObj.get(old);if(g){T3.boatG.remove(g.grp);T3.boatObj.delete(old)}rebuild3(S)}
+  const p=PI.startP;HOLD=true;if(CLOG.add)CLOG.add('ashore','Cast ashore',`The ${was} is lost. The sea gave us back on the beach below ${p?p.name:'the haven'}, half drowned and not a shilling between us. By nightfall we had the loan of a cutter, the ${S.shipName}, and hands enough to work her. We begin again.`,{pic:'sink'});
+  $('ashT').textContent='Washed ashore';$('ashD').innerHTML=`<p>The <b>${esc(was)}</b> is gone, but you are not. You come to on the beach at <b>${esc(p?p.name:'a quiet cove')}</b>, and friends there find you a cutter, the <b>${esc(S.shipName)}</b>.</p><p>${PI.bank?`Your <b>${PI.bank} banked gold</b> is safe. `:''}Some of your gold and cargo is still floating where she sank.</p>`;$('ashore').hidden=false;$('ashGo').focus()}
+(function(){const d=document.createElement('div');d.className='ov';d.id='ashore';d.hidden=true;d.innerHTML='<div class="card" role="dialog" aria-labelledby="ashT"><h2 id="ashT"></h2><div id="ashD"></div><div class="row" style="margin-top:14px"><button class="solid" id="ashGo">Put to sea again</button><button id="ashQuit">Save and quit</button></div></div>';
+  ($('port').parentNode||document.body).appendChild(d);const go=()=>{$('ashore').hidden=true;HOLD=false;if(PI)PI.ashore=false};
+  $('ashGo').onclick=()=>{go();S.u=3;S.safeT=25*(C.timeScale||1);SAV.now()};$('ashQuit').onclick=()=>{go();SAV.now();quitToMenu()}})();
+/* --- the sea refills --- */
+function endPatrol(){let x,y,ok=false;for(let k=0;k<60&&!ok;k++){const p=edgePt(Math.random()*6.283);x=p.x;y=p.y;ok=dist(p,S)>700&&!havenAt(p,160)}if(!ok)return false;
+  const fl=fleetOf().length,r=Math.random()-fl*.06,ty=r<.3?'cutter':r<.7?'sloop':'ship',used=new Set(boats.map(b=>b.name)),NM=['HMS Vigilant','HMS Thrush','HMS Arrow','HMS Resolve','HMS Swift','HMS Pelican','HMS Dart','HMS Hazard','HMS Ferret','HMS Lark','HMS Comet','HMS Kite'].filter(n=>!used.has(n));
+  const e=mkBoat(createBoat(x,y,Math.atan2(S.x-x,-(S.y-y)),3,ty),NM[Math.floor(Math.random()*NM.length)]||'HMS Relief','#2a3f6a',true,.55+Math.random()*.3,400+(endSea().n++));e.hp=e.hpMax=TYPES[ty].hp;e.cdP=e.cdS=Wd.t+15+Math.random()*15;e.navy=true;e.sheet=.4;boats.push(e);PI.navyN++;return e}
+function endTreasure(){const L=PI.isl.filter(I=>!I.small);for(let k=0;k<30;k++){const I=L[Math.floor(Math.random()*L.length)],a=I.main?mainArcA(I,Math.random):Math.random()*6.283,d=islR(I,a)+14+Math.random()*22,x=I.x+Math.cos(a)*d,y=I.y+Math.sin(a)*d;
+    if(Math.hypot(x-S.x,y-S.y)<450||inIsland(x,y,4)||wallNear(x,y,10))continue;PI.tre.push({x,y,t:LK[Math.floor(Math.random()*LK.length)],ph:Math.random()*6});return true}return false}
+function endTick(rd){const Q=endSea();Q.k=(Q.k||0)-rd;if(ENV_ACT==='baltic'&&ICE.ref===PI)ICE.E=Math.min(ICE.E,-700+140*Math.sin(SAV.secs/260));
+  if(Q.k>0)return;Q.k=2;Q.nav-=2;Q.tre-=2;const far=o=>Math.hypot(o.x-S.x,o.y-S.y)>END_FAR;
+  for(const b of [...boats])if(b.navy&&b.sunk&&!b.fleet&&(b.sinkT||0)>60&&b!==S)mpRemove(b);
+  if(Q.nav<=0){const n=boats.filter(b=>b.navy&&!b.merchant&&!b.escort&&!b.guard&&!b.legend&&!b.sunk&&!b.struck).length;Q.nav=n<4?90+Math.random()*60:30;if(n<4+Math.min(2,fleetOf().length>>1)){const e=endPatrol();if(e&&n<2)toast('Word along the coast: the navy has sent '+e.name+' to these waters')}}
+  if(Q.tre<=0){Q.tre=45;for(let i=PI.tre.length-1;i>=0;i--){const t=PI.tre[i];if(t.got&&!(T3&&T3.lootObj&&T3.lootObj.has(t)))PI.tre.splice(i,1)}if(PI.tre.filter(t=>!t.got).length<16)endTreasure()}
+  for(const f of PI.forts){if(!f.dead){if(!f.hp0)f.hp0=f.hp;continue}if(f.friend||f.port&&f.port.state==='haven')continue;f.dT=(f.dT||0)+2;if(f.dT<END_MIN.fort||!far(f))continue;f.dead=false;f.hp=f.hp0||3;f.dT=0;f.cd=20;
+    if(f.o3&&T3&&T3.pirG){T3.pirG.remove(f.o3);f.o3=fortMesh(f);T3.pirG.add(f.o3)}}
+  for(const p of [...(PI.ports||[]),...rtowns()]){if(p.rtown&&p.sacked){p.sT=(p.sT||0)+2;if(p.sT>END_MIN.town&&far(p)){p.sacked=false;p.state='naval';p.sT=0;p.garrison=p.gar0||60;p.dmgD=0}continue}
+    if(p.naval&&p.gar0&&p.garrison<p.gar0&&far(p))p.garrison=Math.min(p.gar0,p.garrison+.4)}}
+{const o=pirateTick;pirateTick=function(rd,dt){o(rd,dt);if(SAV.plunder()&&!S.sunk&&!PI.ashore)endTick(rd)}}
+/* ---- games/broadside/savemenu.js ---- */
+/* broadside/savemenu: the first page of the menu. A logbook of the games you have going, newest first: tap a page to carry on.
+ * New game goes straight to waters, ship and options. Everything else (lessons, the five squadrons, online) is one tap further on. */
+const svEsc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function svTime(s){const m=Math.round(s/60);return m<1?'under a minute':m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')}
+function svWhen(t){const d=new Date(t),n=new Date(),m=Math.round((n-d)/60000),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});if(m<2)return'just now';if(m<60)return m+' min ago';
+  const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),k=Math.round((day(n)-day(d))/864e5);return k===0?'today, '+hm:k===1?'yesterday, '+hm:k<7?d.toLocaleDateString([],{weekday:'long'})+', '+hm:d.toLocaleDateString([],{day:'numeric',month:'long'})}
+function svShip(m){const R0=REG[m.env]||REG.carib;return(R0.boats&&R0.boats[m.type])||(TYPES[m.type]||{}).name||'ship'}
+function svDraw(ask,note){const el=$('svHome');if(!el)return;const L=SAV.list();
+  const pg=(m,i)=>{const im=SAV.pic0(m.id),gold=m.gold+(m.bank||0);return`<div class="svp${i?'':' top'}" data-id="${m.id}">
+    <button class="svgo" aria-label="Continue the ${svEsc(m.ship)}"><span class="svim">${im?`<img alt="" src="${im}">`:'<i>no picture yet</i>'}</span>
+    <span class="svtx">${i?'':'<em class="svtag">Continue</em>'}<b>The ${svEsc(m.ship.replace(/^The /,''))}</b><span class="svw">${svEsc((ENVS[m.env]||{}).n||'')} &middot; ${svEsc(svShip(m))}</span>
+    <span class="svl">${m.line?'&ldquo;'+svEsc(m.line)+'&rdquo;'+(m.port?', in port at '+svEsc(m.port):''):''}</span>
+    <span class="svm">${gold} gold${m.fleet?` &middot; ${m.fleet+1} ships`:''} &middot; ${svTime(m.secs)} at sea<br>Last played ${svWhen(m.last)}</span></span></button>
+    <button class="svx" aria-label="Delete this game" title="Delete"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+    ${ask===m.id?`<div class="svask"><span>Tear out this page? The game will be gone for good.</span><button class="svyes">Delete</button><button class="svno">Keep it</button></div>`:''}</div>`};
+  const row='<div class="svrow"><button class="solid" id="svNewB">New game</button><button id="svOther">Other ways to play</button></div>';
+  el.innerHTML=`${note?`<p class="svnote">${note}</p>`:''}${L.length?`<div class="svbook">${pg(L[0],0)}</div>`:'<p class="svnone">An open sea, played however you like. Your game saves itself as you go, so you can leave at any moment and carry on later.</p>'}${row}
+    ${L.length>1?`<h3>Your other games</h3><div class="svbook">${L.slice(1).map((m,i)=>pg(m,i+1)).join('')}</div>`:''}${L.length?`<p class="svn">${L.length} of ${SAV.MAX} games kept. They save themselves as you play.</p>`:''}`;
+  $('svNewB').onclick=svNew;$('svOther').onclick=()=>{MSTEP.fresh=false;if(mmSel.mode==='pirate')mmSel.mode='ropes';syncMenu();menuStep(1)};
+  for(const d of el.querySelectorAll('.svp')){const id=d.dataset.id;d.querySelector('.svgo').onclick=()=>SAV.load(id);d.querySelector('.svx').onclick=()=>svDraw(ask===id?null:id);
+    const y=d.querySelector('.svyes');if(y){y.onclick=()=>{SAV.del(id);svDraw()};d.querySelector('.svno').onclick=()=>svDraw()}}}
+function svNew(){if(SAV.list().length>=SAV.MAX){menuStep(0);svDraw(null,'All five pages are taken. Delete a game you have finished with, then start a new one.');return}
+  MSTEP.fresh=true;mmSel.mode='pirate';syncMenu();menuStep(2)}
+(function(){const c=MSTEP.card;if(!c)return;const h=document.createElement('div');h.id='svHome';h.dataset.s='0';c.querySelector('.mmh').insertAdjacentElement('afterend',h);
+  const vh=[...c.querySelectorAll('h3')].find(x=>/^Voyage/.test(x.textContent));if(vh)vh.textContent='Other ways to play';const pb=c.querySelector('#mmModes [data-mm="pirate"]');if(pb)pb.style.display='none';
+  const st=document.createElement('style');st.textContent=`
+.card.mm.stepped[data-step="0"] [data-s]:not([data-s="0"]),.card.mm:not(.stepped) #svHome{display:none!important}
+.card.mm.stepped[data-step="0"] .msteps{display:none}.card.mm.fresh .msdots i:first-child{display:none}
+.card.mm.paused [data-s="1"],.card.mm.paused [data-s="2"],.card.mm.paused [data-s="3"],.card.mm.paused #mmGo{display:none!important}
+.svbook{display:grid;gap:10px;margin:8px 0 4px}
+.svp{position:relative;border:1px solid #a9834c;border-left:5px double #8a2416;border-radius:3px;background:repeating-linear-gradient(180deg,transparent 0 21px,rgba(70,90,130,.13) 21px 22px),linear-gradient(100deg,#f8eccb,#ecd8a6);box-shadow:0 2px 7px rgba(60,30,5,.35)}
+:root .card.mm .svp button.svgo{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:9px 10px;background:none;border:0;box-shadow:none;color:#3b2410;cursor:pointer;font:400 15px/1.3 'IM Fell English',Georgia,serif;min-height:0;border-radius:3px}
+.svgo:focus-visible{outline:3px solid #8a2416;outline-offset:-3px}
+.svim{flex:none;width:92px;height:58px;padding:3px;background:#fffaf0;box-shadow:0 1px 4px rgba(50,25,5,.5);transform:rotate(-1.6deg);display:grid;place-items:center;overflow:hidden;font-size:11px;opacity:1}
+.svp:nth-child(even) .svim{transform:rotate(1.4deg)}.svim img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(.28) contrast(1.05)}
+.svp.top .svim{width:124px;height:80px}
+.svtx{display:grid;gap:1px;min-width:0}.svtx b,.svtag{margin-right:34px}.svtx b{font:400 23px/1.05 'Pirata One',Georgia,serif;color:#6b1a10}
+.svim{margin-top:3px}.svw{font-size:14.5px;line-height:1.2}.svl{font-style:italic;font-size:13.5px;line-height:1.2}.svp:not(.top) .svl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.svl:empty{display:none}.svm{font-size:12.5px;line-height:1.3;color:#5d4324}
+.svtag{justify-self:start;font:400 15px/1 'Pirata One',Georgia,serif;letter-spacing:.03em;color:#fff3d6;background:#8a2416;padding:4px 10px 3px;margin-bottom:4px;border-radius:2px}
+:root .card.mm .svp button.svx{position:absolute;top:4px;right:4px;width:40px;height:40px;min-height:0;min-width:0;padding:0;display:grid;place-items:center;background:none;border:0;box-shadow:none;color:#7a5a34;cursor:pointer}
+.svask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px 10px;border-top:1px dashed #a9834c;font-size:15px}.svask span{flex:1 1 180px}
+:root .card.mm .svask button{min-height:40px;padding:6px 14px;font-size:15px;border-radius:5px;border:2px solid #2e1b0c;background:#5b3719;color:#f3e6c8;cursor:pointer}:root .card.mm .svask .svyes{background:#8a2416}
+.svrow{display:flex;gap:10px;margin-top:12px}.svrow button{flex:1;min-height:50px}
+:root .card.mm #svOther{background:var(--wood);border:2px solid #2e1b0c;color:#f3e6c8;border-radius:6px;font:400 17px 'Pirata One',Georgia,serif;letter-spacing:.03em;cursor:pointer}
+.svn{margin:8px 0 0;font-size:13px;opacity:.85;text-align:center}.svnone{font-size:17px;line-height:1.4}.svnote{margin:4px 0 8px;padding:8px 12px;border-left:4px solid #8a2416;background:rgba(138,36,22,.1);font-size:15px}
+`;document.head.appendChild(st);svDraw();MSTEP.was=false;menuStepSync()})();
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
