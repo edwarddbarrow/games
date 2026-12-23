@@ -1929,13 +1929,14 @@ function step(S,I,dt,W,boats){if(S.moorLock){S.u=0;S.v=0;S.vx=0;S.vy=0;S.dh=0;re
   S.tRaw=w.tws*tab(T.P,atwa)*S.eff*(1+(T.foilK||.3)*fL);S.target=S.capT>0?0:(S.rfd===undefined?1:S.rfd)*w.tws*tab(T.P,atwa)*(T.kite?1+S.spin*(tab(T.SP,atwa)-1):1)*S.eff*hp*(S.rigK===undefined?1:S.rigK)*(1+(T.foilK||.3)*fL)*(S.stun>0?1.32:1)*(S.navy||S.fleet?1-.28*(S.dmg||0):1)*(S.dmgK===undefined?1:S.dmgK);if(T.foilDr)S.target*=1-T.foilDr*(S.foil||0)*(1-clamp(S.u/FV[0],0,1));   // foils out below take-off speed are only drag
   if(S.oars&&S.target<S.oars)S.target=S.oars;
   if(T.VM){const vm=tab(T.VM,atwa);S.target/=Math.pow(1+Math.pow(S.target/vm,4),.25)}   // hull speed, drag and loads: speed saturates
-  S.u+=(S.target-S.u)*(S.target>S.u?C.accel*T.acc:C.drag*T.drg)*dt;
+  S.u+=(S.target-S.u)*(S.target>S.u?C.accel*T.acc*(S.rfd===undefined?1:.4+.6*S.rfd):C.drag*T.drg)*dt;
   if(T.tackDrag&&nf<1)S.u-=S.u*(1-nf)*.06*dt;    // cats stall when tacking
   S.u-=Math.abs(I.rudder)*S.u*.03*dt;
   if(S.u<0)S.u=0;
-  const lt=-Math.sign(S.awa)*C.leeway*T.lee*.04*S.aws*Math.max(0,Math.cos(aawa*D))*nf*(1.6-.6*Math.min(1,S.u/6))*(1-.7*fL);
+  const lt=-Math.sign(S.awa)*C.leeway*T.lee*.04*S.aws*Math.max(0,Math.cos(aawa*D))*nf*(1.6-.6*Math.min(1,S.u/6))*(1-.7*fL)*(S.rfd===undefined?1:(.35+.65*S.rfd)*(1+clamp((S.heel-T.heelMax)/18,0,1.2)));
   S.v+=(lt-S.v)*Math.min(1,dt*1.5);
-  if(S.capT<=0)S.h=wrap(S.h+C.rudder*T.rud*D*I.rudder*Math.min(1,S.u/3)*(S.turnK===undefined?1:S.turnK)*dt);
+  if(S.capT<=0)S.h=wrap(S.h+C.rudder*T.rud*D*I.rudder*Math.min(1,S.u/3)*(S.turnK===undefined?1:S.turnK)*(S.rfd===undefined?1:1-.45*clamp((S.heel-T.heelMax)/22,0,1))*dt);
+  if(S.rfd!==undefined&&!S.ai&&S.capT<=0&&S.heel>T.heelMax+3)S.h=wrap(S.h+Math.sign(S.twa||1)*clamp((S.heel-T.heelMax-3)/20,0,1)*2.2*D*dt*Math.min(1,S.u/3));   // weather helm: over-canvassed, she tries to round up
   const ir=T.up-5;if(S.u<1.5&&atwa<ir)S.h=wrap(S.h-Math.sign(S.twa||1)*(1-atwa/ir)*8*D*dt);   // stalled near the wind: bow blows off
   // Broach: overpowered spinnaker rounds the boat up into the wind
   if(T.capKind==='broach'&&S.spin>.5&&S.heel>T.cap&&S.broach<=0){S.broach=4;S.u*=.5;S.heel=45}
@@ -2647,8 +2648,8 @@ function hud(){lessonHud();
   {const pb=(mode==='pirate')&&!!PI,bb=$('boardBtn'),tb=$('tBoard'),fb=$('fleetBtn'),tf=$('tFleet'),nf=pb?fleetOf().length:0;bb.style.display=tb.style.display=pb?'':'none';fb.style.display=tf.style.display=nf?'':'none';{const cb=$('cmdBtn'),tc=$('tCmd'),nx=nf?nextCmd():null;cb.style.display=tc.style.display=nx?'':'none';if(nx)cb.textContent='Take command of '+nx.name+' (N)'}
    if(pb){const B=PI.board,t=B?null:boardTarget(),ok=!!t&&relKn(t,S)<=5,cd=PI.boardCd-Wd.t;bb.classList.toggle('on',!!B||ok);tb.classList.toggle('on',!!B||ok);
      const tb0=!PI.raid&&t,gk=!B&&!tb0&&digNear(),dk=!B&&!tb0&&!gk&&PORTUI.near,rk=!B&&!tb0&&!dk&&!gk&&PORTUI.raid;if(dk||rk||gk){const ok=S.u<6.5;bb.classList.toggle('on',ok);tb.classList.toggle('on',ok)}
-     const cn=!B&&!tb0&&careenNear(),wk=!B&&!cn&&!t&&wreckNear();if(wk){bb.classList.add('on');tb.classList.add('on')}if(cn){bb.classList.add('on');tb.classList.add('on')}const ag=!B&&!cn&&agroundS(),hl=!B&&!ag&&!t&&!dk&&!rk&&!gk&&hailNear();if(hl){bb.classList.add('on');tb.classList.add('on')}if(ag){bb.classList.add('on');tb.classList.add('on')}bb.textContent=ag?(S.kedge?'Kedging her off…':'Float her off (B)'):cn?'Careen the fleet here (B)':wk?(PI.dive?'Divers down…':'Send divers to the wreck (B)'):S.careen?'Careening…':B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':gk?(PI.dig?'Digging… '+Math.round(PI.dig.t/6*100)+'%':'Land and dig for treasure (B)'):hl?'Hail the '+hl.nm+' (B)':cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
-     tb.innerHTML=ag?(S.kedge?'Kedging…':'Float<br>off'):cn?'Careen':wk?(PI.dive?'Diving…':'Dive'):S.careen?'Hove<br>down':B?'Melee':dk?'Dock':rk?'Raid':gk?'Dig':hl?'Hail':'Board';
+     const cn=!B&&!tb0&&!S.kedge&&careenNear(),wk=!B&&!cn&&!t&&wreckNear();if(wk){bb.classList.add('on');tb.classList.add('on')}if(cn){bb.classList.add('on');tb.classList.add('on')}const ag=!B&&!cn&&agroundS(),hl=!B&&!ag&&!t&&!dk&&!rk&&!gk&&hailNear();if(hl){bb.classList.add('on');tb.classList.add('on')}if(ag){bb.classList.add('on');tb.classList.add('on')}bb.textContent=ag?(S.kedge?'Stop kedging (B)':'Float her off (B)'):cn?'Careen the fleet here (B)':wk?(PI.dive?'Divers down…':'Send divers to the wreck (B)'):S.careen?'Careening…':B?'Fighting for '+B.t.name+' · '+boardMen(B):dk?'Dock at '+dk.name+' (B)':rk?'Raid '+rk.name+' (B)':gk?(PI.dig?'Digging… '+Math.round(PI.dig.t/6*100)+'%':'Land and dig for treasure (B)'):hl?'Hail the '+hl.nm+' (B)':cd>0?'Crew regrouping… '+Math.ceil(cd/C.timeScale)+' s':t?(ok?'Board '+t.name+' (B)':'Match her speed to board'):'Board a ship (B)';
+     tb.innerHTML=ag?(S.kedge?'Stop<br>kedging':'Float<br>off'):cn?'Careen':wk?(PI.dive?'Diving…':'Dive'):S.careen?'Hove<br>down':B?'Melee':dk?'Dock':rk?'Raid':gk?'Dig':hl?'Hail':'Board';
      if(nf){fb.textContent='Fleet of '+nf+': '+(PI.order==='attack'?'engage at will':PI.order==='abreast'?'line abreast':'follow me')+' (F)';tf.innerHTML=('Fleet:<br>')+(PI.order==='attack'?('attack!'):'follow');tf.classList.toggle('on',PI.order==='attack')}}}
   {const rp=(S.cdP||0)-Wd.t,rs=(S.cdS||0)-Wd.t,sec=r=>Math.ceil(r/C.timeScale)+' s';
     kb.classList.toggle('on',rp<=0);tk.classList.toggle('on',rp<=0);sb.classList.toggle('on',rs<=0);ts.classList.toggle('on',rs<=0);
@@ -4716,7 +4717,7 @@ const BOARD_R=55;
 const crewStr=b=>Math.max(1,crewOf(b))*(TYPES[b.type].haunted?2:1);
 function nearestNavy(from){let best=null,bd=1e9;for(const b of boats){if(!b.navy||b.sunk||b.rival||b.heldBy)continue;const d=dist(b,from);if(d<bd){bd=d;best=b}}return best}
 function boardTarget(){if((mode!=='pirate'||!PI||!S||S.sunk))return null;const n=nearestNavy(S);return n&&dist(n,S)<BOARD_R?n:null}
-function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;const t0=!PI.raid&&!PI.board&&boardTarget();if(!t0&&careenTry())return;if(!t0&&diveTry())return;if(floatOff())return;if(!t0&&digTry())return;if(!t0&&portTryDock())return;if(!t0&&portTryRaid())return;if(!t0&&hailTry())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
+function boardPlayer(){if(!S||!started||mode!=='pirate'||!PI||PI.over||S.sunk)return;if(S.kedge&&kedgeStop())return;const t0=!PI.raid&&!PI.board&&boardTarget();if(!t0&&careenTry())return;if(!t0&&diveTry())return;if(floatOff())return;if(!t0&&digTry())return;if(!t0&&portTryDock())return;if(!t0&&portTryRaid())return;if(!t0&&hailTry())return;if(PI.board){toast('Your crew is fighting for '+PI.board.t.name+': use the boarding orders');return}
   if(Wd.t<PI.boardCd){toast('Your crew are regrouping… '+Math.ceil((PI.boardCd-Wd.t)/C.timeScale)+' s');return}
   const t=boardTarget();if(!t){const n=nearestNavy(S);toast(n?'Get alongside '+n.name+' to board her: within '+BOARD_R+' m (she is '+Math.round(dist(n,S))+' m off)':'No navy ships left to board');return}
   const rv=relKn(t,S);if(rv>6){toast('Match her speed to board: you are '+rv.toFixed(1)+' kn apart (need under 6)');return}
@@ -6252,6 +6253,9 @@ function laneSync(){if((!S))return;const r=document.documentElement,touch=r.hasA
   for(const e of it){const t=Math.round(y)+'px';if(e.style.top!==t){e.style.top=t;e.style.bottom='auto'}y+=e.offsetHeight+6}}
 // aground: the Board button becomes Float off, and the crew kedge her out to the deepest water nearby
 function agroundS(){return !!((S&&!S.sunk&&PI&&mode==='pirate')&&!S.docked&&!PI.board&&(S.kedge||S.stuck>0||(S.kd!==undefined&&S.kd<draftOf(S)+.15&&(S.u||0)<2.2)))}
+// pressing the button again stops the job where she lies: sail on if there is water under her, or press once more to carry on
+function kedgeStop(){const K=S&&S.kedge;if(!K)return false;if(K.t<.35)return true;S.kedge=null;S.stuck=0;S.u=0;const ts=C.timeScale||1,ag=keelDepth(S)<draftOf(S)+.15;S.refloat=ag?0:5*ts;S.grind=10*ts;
+  toast(ag?'Kedging stopped. She still touches bottom: press Float off to carry on':'Kedging stopped. She is afloat: make sail');return true}
 function floatOff(force){if(!force&&!agroundS())return false;if(S.kedge)return true;S.kedge=kedgePlan();S.stuck=0;S.u=0;
   toast('Kedge off! The crew row an anchor out to deep water and heave her off on the capstan');return true}
 // where to kedge: the bearing that reaches the deepest water soonest without crossing land, looking out 150 m
