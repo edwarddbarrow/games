@@ -163,6 +163,11 @@ header .btns{display:flex;gap:8px;align-items:center}
 }
 @media (max-width:700px) and (min-height:501px){#inst{top:calc(100px + var(--st))!important}#phmsg{top:calc(104px + var(--st))}}
 @media (max-height:500px){#phmsg{right:auto;max-width:min(360px,46vw)}}
+
+/* reefing (reef.js): a small round button over the steering pair, only when there is wind enough to need it */
+#touch #tReef{position:absolute;left:calc(232px + var(--sl));bottom:calc(16px + var(--sb));width:56px;height:52px;font-size:13px;padding:0;pointer-events:auto}
+:root[data-phone] #touch #tReef{left:calc(96px + var(--sl));bottom:calc(118px + var(--sb));width:48px;height:48px;font-size:12px}
+#tReef.on{background:rgba(255,215,106,.28)}#tReef.need{box-shadow:0 0 0 2px #ffd76a}
 </style>
 <div id="wrap">
 <main id="stage">
@@ -1637,10 +1642,11 @@ function step(S,I,dt,W,boats){if(S.moorLock){S.u=0;S.v=0;S.vx=0;S.vy=0;S.dh=0;re
   const FV=T.foilV||[2,6],fL=T.foil?(S.foil||0)*clamp((S.u-FV[0])/(FV[1]-FV[0]),0,1):0;   // foils carry the hull once it has speed
   if(T.crewMom){const wS=S.bs>=0?-1:1;if(S.crewP===undefined)S.crewP=wS;const tg=wS*(atwa>115?.35:1);S.crewP+=(tg-S.crewP)*Math.min(1,dt*1.6);S.crewDisp=S.crewP*wS}   // crew cross on each tack
   const stall=e<0?1+(-e)/30:1;
-  const ht=T.heel*C.heelSens*(S.aws/14)**2*(17*Math.cos(S.boom*D)*nf*stall+S.spin*14*Math.sin(atwa*D))*(1-.75*fL)-(T.crewMom||0)*(S.crewDisp||0);
+  S.htW=T.heel*C.heelSens*(S.aws/14)**2*17*Math.cos(S.boom*D)*nf*stall*(1-.75*fL);S.htC=(T.crewMom||0)*(S.crewDisp||0);   // rfh, rfd: heel and drive left when reefed (windward/reef.js)
+  const ht=S.htW*(S.rfh===undefined?1:S.rfh)+T.heel*C.heelSens*(S.aws/14)**2*S.spin*14*Math.sin(atwa*D)*(1-.75*fL)-S.htC;
   if(S.capT>0){S.capT-=dt;S.heel+=(85-S.heel)*Math.min(1,dt*3);if(S.capT<=0)S.heel=10}else S.heel+=(ht-S.heel)*Math.min(1,dt*1.5);if(S.heel>90)S.heel=90;
   const hp=S.heel>T.heelMax?Math.max(.4,1-(S.heel-T.heelMax)/35):1;
-  S.target=S.capT>0?0:w.tws*tab(T.P,atwa)*(T.kite?1+S.spin*(tab(T.SP,atwa)-1):1)*S.eff*hp*(S.rigK===undefined?1:S.rigK)*(1+(T.foilK||.3)*fL)*(S.stun>0?1.32:1)*(S.navy||S.fleet?1-.28*(S.dmg||0):1)*(S.dmgK===undefined?1:S.dmgK);if(T.foilDr)S.target*=1-T.foilDr*(S.foil||0)*(1-clamp(S.u/FV[0],0,1));   // foils out below take-off speed are only drag
+  S.tRaw=w.tws*tab(T.P,atwa)*S.eff*(1+(T.foilK||.3)*fL);S.target=S.capT>0?0:(S.rfd===undefined?1:S.rfd)*w.tws*tab(T.P,atwa)*(T.kite?1+S.spin*(tab(T.SP,atwa)-1):1)*S.eff*hp*(S.rigK===undefined?1:S.rigK)*(1+(T.foilK||.3)*fL)*(S.stun>0?1.32:1)*(S.navy||S.fleet?1-.28*(S.dmg||0):1)*(S.dmgK===undefined?1:S.dmgK);if(T.foilDr)S.target*=1-T.foilDr*(S.foil||0)*(1-clamp(S.u/FV[0],0,1));   // foils out below take-off speed are only drag
   if(S.oars&&S.target<S.oars)S.target=S.oars;
   if(T.VM){const vm=tab(T.VM,atwa);S.target/=Math.pow(1+Math.pow(S.target/vm,4),.25)}   // hull speed, drag and loads: speed saturates
   S.u+=(S.target-S.u)*(S.target>S.u?C.accel*T.acc:C.drag*T.drg)*dt;
@@ -1863,7 +1869,7 @@ function splash(x,y,n){for(let i=0;i<n*2;i++)sprayAdd(x+(Math.random()-.5)*2,y+(
  *   one-shot keys: Space or Esc pause menu, E spinnaker or starboard guns, Q port guns, V view (views.js)
  */
 const INPUT=Engine.input.create({map:{ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'},
-  pad:{buttons:{0:()=>kite(),2:()=>foils(),9:()=>{if(menuOpen()){if(MENU.pause)closeMenu()}else if(started)openMenu(true)}}}});
+  pad:{buttons:{0:()=>kite(),2:()=>foils(),3:()=>reef(),9:()=>{if(menuOpen()){if(MENU.pause)closeMenu()}else if(started)openMenu(true)}}}});
 const K=INPUT.held;
 INPUT.bindHold('#touch button[data-k]');
 INPUT.onKey(e=>{if((e.code==='Space'||e.code==='Escape')&&(started||menuOpen())){e.preventDefault();if(menuOpen()){if(MENU.pause)closeMenu()}else openMenu(true);return true}
@@ -2111,7 +2117,7 @@ function tick(rd){rwSnap();
   for(const b of boats){
     if(b.net){netPuppet(b,rd,dt);continue}
     const I=b.ai?(b.coach?coachAI(b):GM.ai(b,rd)):pI;b.rud+=(I.rudder-b.rud)*Math.min(1,rd*8);
-    const px=b.x,py=b.y,wasBroach=b.broach>0,wasCap=b.capT>0;step(b,I,dt,Wd,boats);
+    const px=b.x,py=b.y,wasBroach=b.broach>0,wasCap=b.capT>0;rfTick(b,dt);step(b,I,dt,Wd,boats);
     if(b===S&&!wasBroach&&b.broach>0){toast('Broach! Too much heel with the spinnaker up');shake=.4}
     if(b===S&&!wasCap&&b.capT>0){toast('Capsize! Righting the boat…');shake=.5}
     if(b.sinkIn>0){b.sinkIn-=rd;if(b.sinkIn<=0){b.sunk=true;b.sinkT=0; b.spinOn=false;splash(b.x,b.y,14);if(b!==S)toast(b.name+' is sinking!')}}
@@ -2952,7 +2958,7 @@ function f50Upd(o,b,dt,rt,side,a,fl){const lee=b.bs>=0?1:-1,f=b.foil||0,turn=Mat
   for(const A of o.f5b){const tg=A.sd===lee||turn?(1-f)*2.35:2.35;A.c+=clamp(tg-A.c,-3*dt,3*dt);A.g.position.y=A.c}
   for(const g of o.f5r)g.rotation.y=-b.rud*.22;
   const w=o.wing,cam=side*(.12+.32*clamp(b.eff,0,1))*(1-fl)*(a<1.1?1:.6);w.cam=w.cam===undefined?cam:w.cam+(cam-w.cam)*Math.min(1,dt*2.2);   // the hinge takes a moment to swap sides
-  f50Wingset(o,b.bs*a,w.cam,.1+.1*clamp(b.heel/10,0,1)+.12*fl,fl,rt)}
+  f50Wingset(o,b.bs*a,w.cam,.1+.1*clamp(b.heel/10,0,1)+.12*fl+(b.rfw||0)*.8,fl,rt)}
 function f502D(b,L,B,lw){const[c1,c2]=f50Col(b),off=F5.off*PX,hw=.9*PX,f=b.foil||0,lee=b.bs>=0?1:-1;cx.strokeStyle='#171b1f';cx.lineCap='butt';cx.lineWidth=lw*4.5;cx.beginPath();cx.moveTo(-off,-L*.07);cx.lineTo(off,-L*.07);cx.stroke();cx.lineWidth=lw*3;cx.beginPath();cx.moveTo(-off,L*.33);cx.lineTo(off,L*.33);cx.moveTo(0,L*.33);cx.lineTo(0,-L*.57);cx.stroke();
   cx.fillStyle='rgba(42,49,56,.6)';cx.fillRect(-off,-L*.07,off*2,L*.4);cx.strokeStyle=c1;cx.lineWidth=lw*2.4;cx.beginPath();for(const sd of[-1,1]){if(sd===lee&&f>.3){cx.moveTo(sd*off-1.2*PX,-L*.035);cx.lineTo(sd*off+1.4*PX,-L*.035)}cx.moveTo(sd*off-.7*PX,L*.5);cx.lineTo(sd*off+.7*PX,L*.5)}cx.stroke();
   for(const sd of[-1,1]){cx.save();cx.translate(sd*off,0);hullPath(cx,L,hw);cx.fillStyle='#20262c';cx.fill();cx.strokeStyle=c1;cx.lineWidth=lw;cx.stroke();cx.fillStyle=c1;cx.fillRect(-hw*.18,-L*.46,hw*.36,L*.2);cx.restore()}
@@ -3327,12 +3333,13 @@ function updBoat3(o,rt,dt){
     const bl=o.bl,mz=o.mz,bY=o.boomY,head=o.head,sq=o.sqTop!==undefined?o.sqTop:b.type!=='yacht';
     if(o.wing)f50Upd(o,b,dt,rt,side,a,fl);
     else if(b.type==='ac'){const cl=[b.bs*Math.sin(a)*bl,bY+.05,mz+.5+Math.cos(a)*bl],hl=[head[0],head[1]-.35,head[2]+3.3],ox=Math.cos(a)*.2,oz=-Math.sin(a)*.2*b.bs;
-      sailUpd(o.main,[side*ox,bY+.05,mz+.45+oz],[side*ox*.4,head[1],head[2]],cl,side,camb*1.05,fl,.12+.2*fl,1,0,rt,hl);
-      sailUpd(o.main2,[-side*ox,bY+.05,mz+.45-oz],[-side*ox*.4,head[1],head[2]],cl,side,Math.max(.01,camb*.55),fl,.12+.2*fl,1,0,rt,hl)}
-    else{if(o.gaffG)o.gaffG.rotation.y=b.bs*a*.92;sailUpd(o.main,[0,bY+.05,mz],head,[b.bs*Math.sin(a)*bl,bY+.05,mz+Math.cos(a)*bl],side,camb,fl,.2+.3*fl,1,0,rt,o.gaff?[b.bs*Math.sin(a*.92)*o.gaff[1],head[1]+o.gaff[0],mz+Math.cos(a*.92)*o.gaff[1]]:o.hdl?[o.hdl[0],o.hdl[1],o.hdl[2]]:sq?[head[0],head[1]-.3,head[2]+bl*.32]:null)}
-    const jibOn=b.spin<.6&&!o.TT.noJib;o.jib.visible=jibOn;
+      sailUpd(o.main,[side*ox,bY+.05,mz+.45+oz],[side*ox*.4,head[1],head[2]],cl,side,camb*1.05,fl,.12+.2*fl+(b.rfw||0),1,0,rt,hl);
+      sailUpd(o.main2,[-side*ox,bY+.05,mz+.45-oz],[-side*ox*.4,head[1],head[2]],cl,side,Math.max(.01,camb*.55),fl,.12+.2*fl+(b.rfw||0),1,0,rt,hl)}
+    else{if(o.gaffG)o.gaffG.rotation.y=b.bs*a*.92;const rm=b.rfm===undefined?1:b.rfm,rw=b.rfw||0,tk=[0,bY+.05,mz],ce=[b.bs*Math.sin(a)*bl*(.86+.14*rm),bY+.05,mz+Math.cos(a)*bl*(.86+.14*rm)];let hq=head,lq=o.gaff?[b.bs*Math.sin(a*.92)*o.gaff[1],head[1]+o.gaff[0],mz+Math.cos(a*.92)*o.gaff[1]]:o.hdl?[o.hdl[0],o.hdl[1],o.hdl[2]]:sq?[head[0],head[1]-.3,head[2]+bl*.32]:null;if(rm<1){const dn=(head[1]-tk[1])*(1-rm),zz=(head[2]-mz)*(1-rm);hq=[head[0],head[1]-dn,head[2]-zz];if(lq)lq=[lq[0],lq[1]-dn,lq[2]-zz]}rfBunt(o,b,tk,ce);
+      sailUpd(o.main,tk,hq,ce,side,camb*(1-1.3*rw),fl,.2+.3*fl+rw,1,0,rt,lq)}
+    const jibOn=b.spin<.6&&!o.TT.noJib&&!(b.type==='imoca'&&b.rfj<.86);o.jib.visible=jibOn;
     if(jibOn){const ja=clamp(a*.75,8*D,40*D),T0=o.fore,jl=o.jl||(b.type==='dinghy'?2:b.type==='cat'?2.8:b.type==='ac'?6.4:4.3),jh=o.jh||(b.type==='ac'?[0,o.hounds[1],mz-.45]:[0,head[1]*(b.type==='yacht'?.8:.75),mz-.3]);
-      sailUpd(o.jib,T0,jh,[b.bs*Math.sin(ja)*jl,T0[1]+.35,T0[2]+Math.cos(ja)*jl],side,camb*.9,fl,.12,1,0,rt)}
+      sailUpd(o.jib,T0,jh,[b.bs*Math.sin(ja)*jl,T0[1]+.35,T0[2]+Math.cos(ja)*jl],side,camb*.9,fl,.12,b.rfj===undefined?1:b.rfj,0,rt)}
     if(o.kite){o.kite.visible=b.spin>.02;if(o.kite.visible){const col=Math.abs(b.twa)<92*D?.8:0,s=o.ks||(b.type==='dinghy'?.62:1),bp=o.bsprit;
       sailUpd(o.kite,bp,o.kh||[0,head[1]-.2,mz-.3],o.kCl?[side*o.kCl[0],o.kCl[1],o.kCl[2]]:[side*4.4*s,2.4*s,.6*s],side,.3,col,0,b.spin,.7,rt)}}
     if(o.j3)imocaUpd(o,b,dt,rt,side,a,camb,fl);
@@ -4818,6 +4825,52 @@ function finFill(){const alone=mode!=='fleet'&&!MP.on,o=Engine.race.rank(boats,p
 function finShow(){FIN.t=FIN_HOLD;FIN.b=S;FIN.h='';$('toast').classList.remove('show');finFill()}
 {const o=tickHook;tickHook=function(rd,dt){o(rd,dt);if(FIN.t>0){FIN.t-=rd;if(FIN.b!==S||S.fin===null||FIN.t<=0){FIN.t=0;FIN.el.className=''}else finFill()}}}
 {const o=setupRace;setupRace=function(){FIN.t=0;FIN.el.className='';return o.apply(this,arguments)}}
+/* ---- games/windward/reef.js ---- */
+/* windward/reef: less sail when it blows, done the way each boat really does it. T key, the Reef button, or automatic with auto-trim.
+ *   slab reefing    Yacht, Catamaran, J Class, Maxi 88, IMOCA 60, Ultim: the main drops to a reef point and the spare cloth is bundled on the boom,
+ *                   while the headsail is furled or changed down with it. The big boats take longer.
+ *   depower         49er, Optimist, Waszp: no reef points, so the crew flatten the sail and twist off the head
+ *   twist           AC 2026 and SailGP: wing-like rigs that cannot be reefed afloat; the top is twisted open to spill wind
+ * Each step keeps `d` of the drive and `h` of the heeling force; `m` is the height of main left, `j` the headsail size, `t` seconds of boat time to do it.
+ * Rival crews and auto-trim pick whichever step is fastest for the wind they feel, with a margin so they do not dither. */
+const RF={
+  yacht:{k:'reef',S:[{n:'First reef',d:.82,h:.72,m:.83,j:.92,t:50},{n:'Second reef',d:.67,h:.49,m:.66,j:.72,t:55}]},
+  cat:{k:'reef',S:[{n:'First reef',d:.86,h:.70,m:.82,j:.9,t:50},{n:'Second reef',d:.70,h:.47,m:.65,j:.72,t:55}]},
+  jclass:{k:'reef',S:[{n:'Smaller headsail',d:.93,h:.84,m:1,j:.84,t:70},{n:'One reef',d:.80,h:.62,m:.84,j:.8,t:95}]},
+  maxi:{k:'reef',S:[{n:'First reef',d:.88,h:.73,m:.85,j:.92,t:55},{n:'Second reef and J3',d:.74,h:.52,m:.70,j:.72,t:70}]},
+  imoca:{k:'reef',S:[{n:'First reef',d:.89,h:.75,m:.86,j:1,t:60},{n:'Second reef and J3',d:.76,h:.55,m:.72,j:.78,t:70},{n:'Third reef',d:.62,h:.38,m:.56,j:.66,t:70}]},
+  tri:{k:'reef',S:[{n:'First reef',d:.89,h:.75,m:.86,j:1,t:65},{n:'Second reef and J2',d:.76,h:.55,m:.72,j:.8,t:80},{n:'Third reef',d:.62,h:.38,m:.57,j:.68,t:80}]},
+  dinghy:{k:'flat',S:[{n:'Depowered',d:.90,h:.74,m:1,j:1,t:4,w:.3}]},opti:{k:'flat',S:[{n:'Depowered',d:.90,h:.76,m:1,j:1,t:5,w:.3}]},waszp:{k:'flat',S:[{n:'Depowered',d:.91,h:.76,m:1,j:1,t:3,w:.3}]},
+  ac:{k:'twist',S:[{n:'Head twisted off',d:.91,h:.75,m:1,j:1,t:4,w:.34}]},f50:{k:'twist',S:[{n:'Wing twisted off',d:.92,h:.76,m:1,j:1,t:3,w:.34}]}};
+const RF0={n:'Full sail',d:1,h:1,m:1,j:1,t:40,w:0},rfOf=b=>RF[b.type],rfAt=(b,i)=>i>0?RF[b.type].S[i-1]:RF0;
+// how fast step i would be now: the same drive, heel and hull-speed sums the boat itself uses
+function rfScore(b,i){const T=TYPES[b.type],s=rfAt(b,i),ht=b.rfHT*s.h-(b.rfCr||0),hp=ht>T.heelMax?Math.max(.4,1-(ht-T.heelMax)/35):1;let v=b.rfT*s.d*hp;if(T.VM){const vm=tab(T.VM,Math.abs(b.twa)/D);v/=Math.pow(1+Math.pow(v/vm,4),.25)}
+  if(T.cap<90&&ht*1.18>T.cap)v*=.8;return v}
+function rfBest(b){const R=rfOf(b);let bi=0,bv=-1;const cur=b.reef||0;for(let i=0;i<=R.S.length;i++){const v=rfScore(b,i)*(i===cur?1.05:1);if(v>bv){bv=v;bi=i}}return bi}
+function rfTick(b,dt){const R=rfOf(b);if(!R)return;if(b.rfm===undefined){b.reef=b.reef||0;b.rfB=0;b.rfm=1;b.rfj=1;b.rfw=0;b.rfd=1;b.rfh=1;b.rfHT=0;b.rfT=0;b.rfL=0}
+  // the wind part of the heel and the raw drive, averaged so one puff does not send the crew to the mast
+  const k=Math.min(1,dt/14);b.rfHT+=((b.htW||0)-b.rfHT)*k;b.rfT+=((b.tRaw||0)-b.rfT)*k;b.rfCr=b.htC||0;if(!(b.rfHT>=0||b.rfHT<0))b.rfHT=0;if(!(b.rfT>=0))b.rfT=0;
+  const best=rfBest(b);if(best!==b.rfB){b.rfB=best;b.rfL=0}else b.rfL+=dt;
+  const auto=b.ai||b.attract||b===S&&O.auto&&!(b.rfMan>Wd.t);if(auto&&b.reef!==best&&b.rfL>(R.k==='reef'?22:6)&&(R.k!=='reef'||Wd.t-(b.rfAt||-1e9)>70)){if(b===S&&!b.attract&&started)toast(best?rfAt(b,best).n+': crew reducing sail':'Full sail going back up');b.reef=best;b.rfAt=Wd.t}
+  const s=rfAt(b,b.reef),r=dt/(b.reef?s.t:R.S[0].t),mv=(o,t,q)=>o+clamp(t-o,-q,q);const span=R.k==='reef'?.18:1;
+  b.rfm=mv(b.rfm,s.m,r*span);b.rfj=mv(b.rfj,s.j,r*span);b.rfw=mv(b.rfw,s.w||0,r);b.rfd=mv(b.rfd,s.d,r*(R.k==='reef'?.16:1));b.rfh=mv(b.rfh,s.h,r*(R.k==='reef'?.3:1));
+  b.rfBusy=Math.abs(b.rfd-s.d)>.004}
+
+function reef(i){if(!S||!started&&!pvOn())return;const R=rfOf(S);if(!R)return;const n=R.S.length,c=S.reef||0;S.reef=i===undefined?(c+1)%(n+1):clamp(i,0,n);S.rfMan=Wd.t+240;S.rfAt=Wd.t;
+  const s=rfAt(S,S.reef);toast(S.reef?s.n+(R.k==='reef'?' going in':''):R.k==='reef'?'Shaking out: full sail':'Full power')}
+// what the trim label says when the sail area is wrong
+function rfAdvice(b){const R=rfOf(b);if(!R||b.reef===undefined||b.rfL<8||b.rfBusy||b.spin>.3)return'';if(b.rfB>b.reef)return R.k==='reef'?(b.reef?'Overpowered: next reef':'Overpowered: reef'):'Overpowered: '+(R.k==='flat'?'depower':'twist off');if(b.rfB<b.reef)return R.k==='reef'?'Shake out a reef':'More power on';return''}
+{const b=document.createElement('button');b.id='tReef';b.type='button';$('tRw').after(b);b.onclick=()=>reef();const d=document.createElement('button');d.id='reefBtn';$('foilBtn').after(d);d.onclick=()=>reef();
+ const li=document.createElement('li');li.innerHTML='Reef (T) takes in sail when it blows: slab reefs on the yachts and ocean racers, flattening the sail on the dinghies, twisting off the head on the foilers. Tap again for the next reef, then back to full sail. The label under your speed tells you when. Auto-trim does it for you.';document.querySelectorAll('details').forEach(x=>{if(/How to race/.test(x.textContent.slice(0,40))){const u=x.querySelector('ul');u.insertBefore(li,u.children[2])}})}
+INPUT.onKey(e=>{if(e.code==='KeyT'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&started&&!menuOpen()){reef();return true}});
+{const o=hud;hud=function(){o.apply(this,arguments);if(!S)return;const R=rfOf(S),bt=$('tReef'),d=$('reefBtn');if(!R){bt.style.display=d.style.display='none';return}
+  const ad=S.trim==='Good trim'?rfAdvice(S):'',r=S.reef||0,L=R.k==='reef'?(r?'Reef '+r:'Reef'):R.k==='flat'?(r?'Flat':'Flatten'):(r?'Twisted':'Twist');if(ad){const t=$('trim');t.textContent=ad;t.className='warn'}
+  const want=r>0||S.rfB>0||S.tws>16||S.rfBusy;bt.style.display=want?'':'none';if(bt.textContent!==L)bt.textContent=L;bt.classList.toggle('on',r>0);bt.classList.toggle('need',!!ad);
+  d.style.display='';const Q=(S.rfBusy?'Working: ':'')+(r?rfAt(S,r).n:R.k==='reef'?'Full sail':'Full power')+' (T)';if(d.textContent!==Q)d.textContent=Q;d.classList.toggle('on',r>0)}}
+// reefed cloth bundled along the boom
+function rfBunt(o,b,A,Bp){const q=1-(b.rfm===undefined?1:b.rfm);if(q<.01){if(o.bunt)o.bunt.visible=false;return}
+  if(!o.bunt){o.bunt=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,8,1),o.main.material);o.inner.add(o.bunt)}
+  const a=V3(A[0],A[1],A[2]),c=V3(Bp[0],Bp[1],Bp[2]),d=c.clone().sub(a),l=d.length(),r=Math.min(.055*Math.sqrt(q)*Math.sqrt(l)*1.35,.5);o.bunt.visible=true;o.bunt.position.copy(a).addScaledVector(d,.5);o.bunt.position.y+=r*.5;o.bunt.quaternion.setFromUnitVectors(V3(0,1,0),d.normalize());o.bunt.scale.set(r*.8,l*.96,r*.8)}
 /* ---- games/windward/phoneui.js ---- */
 /* windward/phoneui: on a phone the screen belongs to the boat.
  *   One message at a time, in one place (under the top card, beside the compass), the most urgent first:
