@@ -2808,7 +2808,7 @@ function resize3D(){if(!T3)return;Engine.render3d.resize(T3,W,H,SMALL.matches?1.
 /* ---- games/windward/imoca.js ---- */
 /* windward/imoca: the IMOCA 60, built to the class rule: hull 18.28 m, 20.12 m with the bowsprit, 5.7 m beam, 4.5 m draught, 29 m air draught;
  * a one-design canting keel (38 degrees), rotating wing mast raked aft and held by deck outriggers, two rudders and two retractable foils.
- *   imocaBuild(k)   the 3D model (k = the builders shared by makeBoat30): scow-ish bow with rocker, chined topsides, wraparound coachroof
+ *   imocaBuild(k)   the 3D model (k = the builders shared by makeBoat30): full scow-type bow with rocker, a marked chine, a long low enclosed cockpit almost to the rail, lookout bubbles
  *   imocaUpd(o,b)   the staysail, and the foils sliding out and in along their own curve through the topsides
  * The livery is Windward's own. Sails: main, J2 on the forestay, J3 staysail, and an asymmetric spinnaker off the bowsprit (E). Foils: F. */
 const IMO={R:2.7,cx:4.95,cy:1.62,a0:-10*D,a1:-150*D,in:78*D,N:44};   // foil: an arc of radius R about (cx,cy); a0 = tip, a1 = where it leaves the hull
@@ -2843,7 +2843,7 @@ function imocaSail(b,kind){const[c1,c2]=imoCol(b),num=kind==='main'&&course&&!b.
     t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;IMOS.set(key,t)}
   return new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:kind==='kite'?.18:.2,roughness:.55,metalness:.04,side:THREE.DoubleSide})}
 function imocaBuild(k){const {b,o,add,box,wire,hullMat,carbon,steel,glass,addCrew}=k,TT=o.TT,L=TT.len,[c1,c2]=imoCol(b),sn=x=>Math.sin(x*Math.PI/2),mix=(a,b2,f)=>a+(b2-a)*f;
-  const H={len:L,hw:t=>.09+2.76*Math.pow(sn(Math.min(1,t/.62)),.8)*(t>.62?1-.055*((t-.62)/.38)**2:1),sheer:t=>1.6+.2*Math.pow(1-t,2)-.06*t,
+  const H={len:L,hw:t=>.16+2.69*Math.pow(sn(Math.min(1,t/.56)),.64)*(t>.62?1-.055*((t-.62)/.38)**2:1),sheer:t=>1.6+.2*Math.pow(1-t,2)-.06*t,
     dp:t=>t<.5?-.5+1.02*Math.pow(sn(t/.5),.62):.52-.44*((t-.5)/.5)**2,n:3.5,m:2.3,ns:150,nr:52,
     colorAt:()=>'#ffffff',paint:(y,t)=>{const z=t*L-y*.9;if(y<.03)return z>5&&z<8.4?c1:'#14171a';if(z>1&&z<3.7)return c1;if(z>4&&z<4.45)return c2;if(z>8.6&&z<9.6)return c1;if(z>9.85&&z<10.1)return c2;return'#262b31'}};
   o.H=H;o.bw=2.85;o.draft=.5;o.maskD=-.8;o.flyH=1.35;o.flyK=.4;o.flyP=.055;
@@ -2851,15 +2851,19 @@ function imocaBuild(k){const {b,o,add,box,wire,hullMat,carbon,steel,glass,addCre
   const dAt=z=>H.sheer(z/L+.5),cb=M('#16191d',{roughness:.38,metalness:.25}),hot=M(c1,{roughness:.3}),hot2=M(c2,{roughness:.3});
   for(const s of[-1,1])add(sheerRail(H,s,.035,cb));
   // wraparound coachroof over the enclosed cockpit: windows all round, sliding roof hatch, an opening aft
-  {const z0=2.3,z1=7.4,w=t=>1.05+.75*Math.pow(sn(Math.min(1,t*2.2)),.7),h=t=>.12+.62*Math.pow(sn(Math.min(1,t*2.4)),.8)-.06*t,y=z=>dAt(z)+.02;
+  {// the topsides turn sharply at a chine, from a couple of metres behind the stem to the transom
+    for(const sd of[-1,1]){const N=60,pos=[],uv=[],idx=[],V=(t,y)=>{const sh=H.sheer(t),dp=H.dp(t);return Math.asin(Math.pow(clamp((sh-y)/(sh+dp),0,1),H.m/2))/Math.PI};for(let i=0;i<=N;i++){const t=.10+.895*i/N,yc=.86-.42*Math.min(1,(t-.1)/.45),x=hullX(H,t,yc),k=.085*Math.min(1,(t-.1)*9),z=(t-.5)*L;pos.push(sd*(hullX(H,t,yc+.20)+.004),yc+.20,z,sd*(x+k),yc,z,sd*(hullX(H,t,yc-.10)-.01),yc-.10,z);uv.push(t,V(t,yc+.2),t,V(t,yc),t,V(t,yc-.1))}for(let i=0;i<N;i++)for(let q=0;q<2;q++){const a=i*3+q,c=a+3;idx.push(a,c,a+1,a+1,c,c+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:imocaHullTex(H,c1+c2),roughness:.3,metalness:.05,side:THREE.DoubleSide})))}
+    const z0=1.75,z1=7.9,w=t=>1.15+1.12*Math.pow(sn(Math.min(1,t*2.1)),.75)-.12*Math.max(0,t-.6)*2.5,h=t=>.10+.60*Math.pow(sn(Math.min(1,t*2.6)),.85)-.10*t,y=z=>dAt(z)+.02;
+    // lookout bubbles, far out to each side
+    for(const sd of[-1,1]){const zz=4.35,g=new THREE.Mesh(new THREE.SphereGeometry(1,22,12,0,Math.PI*2,0,Math.PI/2),glass);g.scale.set(.46,.44,.78);g.position.set(sd*1.72,dAt(zz)+.44,zz);add(g,1);const r=new THREE.Mesh(new THREE.TorusGeometry(1,.06,6,28),cb);r.rotation.x=Math.PI/2;r.scale.set(.47,.79,.8);r.position.set(sd*1.72,dAt(zz)+.46,zz);add(r,1)}
     add(new THREE.Mesh(roofGeo(z0,z1,w,h,y,0,1,0,Math.PI,0),M('#e3e6e7',{roughness:.45,side:THREE.DoubleSide})));
     const gl=M('#0f1a22',{roughness:.06,metalness:.5,side:THREE.DoubleSide});add(new THREE.Mesh(roofGeo(z0,z1,w,h,y,.1,.3,.5,Math.PI-.5,.012),gl));
     for(const[a,c] of[[.34,.5],[.54,.7],[.74,.9]])for(const sd of[0,1]){const p=sd?Math.PI-.62:.2;add(new THREE.Mesh(roofGeo(z0,z1,w,h,y,a,c,p,p+.42,.012),gl))}
     add(new THREE.Mesh(roofGeo(z0,z1,w,h,y,.42,.8,1.15,Math.PI-1.15,.02),M('#14202e',{roughness:.25,metalness:.3,side:THREE.DoubleSide})),1);   // solar panels on the roof
-    box(3.2,.5,.05,M('#0c0f12',{roughness:.9}),0,dAt(z1)+.27,z1-.03);box(3.3,.04,1.5,M('#3a4046',{roughness:.95}),0,dAt(8.2)+.045,8.15)}
-  for(const sd of[-1,1])for(const z of[-1.9,3.4,5.2])box(.75,.02,1.45,M('#14202e',{roughness:.25,metalness:.3}),sd*2.25,dAt(z)+.05,z,1);   // solar panels on the side decks
+    box(3.6,.44,.05,M('#0c0f12',{roughness:.9}),0,dAt(z1)+.27,z1-.03);box(3.7,.04,1.05,M('#3a4046',{roughness:.95}),0,dAt(8.4)+.045,8.42)}
+  for(const sd of[-1,1])for(const z of[-3.4,-1.6])box(.75,.02,1.45,M('#14202e',{roughness:.25,metalness:.3}),sd*2.25,dAt(z)+.05,z,1);   // solar panels on the side decks
   box(.8,.1,.9,glass,0,dAt(-3.6)+.09,-3.6,1);
-  {const wg=winchGeo(1.35);for(const[x,z] of[[1.35,1.95],[-1.35,1.95],[2.1,7.7],[-2.1,7.7]]){const m=new THREE.Mesh(wg,cb);m.position.set(x,dAt(z)+.04,z);add(m,1)}box(.34,.85,.34,cb,0,dAt(8)+.42,8,1)}
+  {const wg=winchGeo(1.35);for(const[x,z] of[[1.35,1.95],[-1.35,1.95],[2.2,8.3],[-2.2,8.3]]){const m=new THREE.Mesh(wg,cb);m.position.set(x,dAt(z)+.04,z);add(m,1)}box(.34,.85,.34,cb,0,dAt(8)+.42,8,1)}
   // lifelines, pulpit and the aft arch
   {const st=[-8.2,-6.4,-4.4,-2.2,.2,2.6,5,7.2,8.7],pts=[];for(const sd of[-1,1]){let p=null;for(const z of st){const x=sd*hullX(H,z/L+.5,dAt(z)-.01)*.96,y=dAt(z);add(tube(V3(x,y,z),V3(x,y+.62,z),.016,steel),1);if(p)for(const f of[.62,.33])pts.push([p[0],p[1]+f,p[2]],[x,y+f,z]);p=[x,y,z]}}o.det.add(lines(pts,0x9aa2a7));
     add(tube(V3(-.62,dAt(-8.2)+.62,-8.2),V3(.62,dAt(-8.2)+.62,-8.2),.018,steel),1);for(const sd of[-1,1])add(tube(V3(sd*1.5,dAt(8.8),8.8),V3(sd*1.1,dAt(8.8)+1.5,8.9),.03,cb),1);add(tube(V3(-1.1,dAt(8.8)+1.5,8.9),V3(1.1,dAt(8.8)+1.5,8.9),.03,cb),1)}
@@ -2881,7 +2885,7 @@ function imocaBuild(k){const {b,o,add,box,wire,hullMat,carbon,steel,glass,addCre
   o.j3={T:j3,H:h3,l:3.7,m:new THREE.Mesh(sailGeo3(),imocaSail(b,'j3'))};o.j3.m.frustumCulled=false;o.jib2=o.j3.m;add(o.j3.m);
   o.trav={z:8,y:dAt(8)+.1,w:2.3};o.msheet=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0,0,0),V3(0,1,0)]),new THREE.LineBasicMaterial({color:0xd8d2c2}));o.msheet.frustumCulled=false;add(o.msheet);
   o.sailM=(b,j)=>imocaSail(b,j?'j2':'main');o.kiteM=imocaSail(b,'kite');
-  addCrew({z:8.15,fixed:-1,seat:.95,y:dAt(8.1)+.06,role:'helm'});addCrew({z:7.95,fixed:1,seat:.95,y:dAt(8.1)+.06,role:'trim'})}
+  addCrew({z:8.4,fixed:-1,seat:.95,y:dAt(8.1)+.06,role:'helm'});addCrew({z:8.3,fixed:1,seat:.95,y:dAt(8.1)+.06,role:'trim'})}
 function imocaUpd(o,b,dt,rt,side,a,camb,fl){const lee=b.bs>=0?1:-1,f=b.foil||0,j=o.j3;
   for(const A of o.imf){const tg=A.sd===lee?1-f:Math.max(1-f,.62);A.c+=clamp(tg-A.c,-.55*dt,.55*dt);const r=A.c*IMO.in;if(A.r===r)continue;A.r=r;A.m.rotation.z=-r;   // slide along the arc; what has gone into the casing is not drawn
     const n=clamp(Math.ceil((IMO.a0-r-IMO.a1)/(IMO.a0-IMO.a1)*IMO.N),1,IMO.N);A.m.geometry.setDrawRange(0,n*A.m.geometry.userData.seg)}
@@ -3027,6 +3031,81 @@ function ultimBuild({b,o,add,box,wire,hullMat,carbon,steel,glass,addCrew}){const
   o.head=at(.992);o.fore=tk;o.hounds=at(.8);o.jl=mz-tk[2]-.7;o.sqTop=true;o.hdl=[0,o.head[1]-.12,o.head[2]+6];o.bsprit=[0,dAt(-L/2+1)+.2,-L/2-1.6];o.roach=v=>ultChord(v)/(12.1-6.1*v);
   o.sailM=(q,j)=>ultSail(q,j);
   addCrew({z:5.0,fixed:-1,seat:1.25,y:yC+.55,role:'helm'});addCrew({z:7.2,fixed:1,seat:1.3,y:yC+.62,role:'trim'});addCrew({z:8.4,fixed:-1,seat:1.2,y:yC+.55,role:'grind'})}
+/* ---- games/windward/ac75.js ---- */
+/* windward/ac75: a 2024-generation AC75, proportioned from the class rule and published descriptions (20.7 m hull, 5 m beam, 26.5 m mast, eight crew).
+ *   Hull     sharp plumb bow, deep V sections opening out to the foil boxes, a bulbous bustle that begins a metre from the stem, thins to a skeg and
+ *            stops short of the stern, and a flat shallow run aft: a T in section
+ *   Deck     clean foredeck, a tunnel down the middle, a long moulded pod each side with four recessed cockpits, pinched in to the transom
+ *   Stern    a gantry carries the rudder clear of the hull
+ *   Foils    curved arms from the boxes, T-wings with a slim bulb and flaps. Rotating D mast, twin-skin main sweeping the deck, no boom
+ * The livery is Windward's own. */
+const AC7={
+  st:(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},
+  W:t=>.05+2.45*Math.pow(Math.sin(Math.min(1,t/.42)*Math.PI/2),1.02)*(t>.42?1-.13*((t-.42)/.58)**2:1),
+  D:t=>1.28+.24*AC7.st(0,.34,t)-.05*AC7.st(.6,1,t),
+  Y:t=>.42-.10*AC7.st(.05,.3,t)+.60*AC7.st(.55,1,t),
+  B:t=>t<.3?.05+.98*AC7.st(0,.3,t):1.03-.98*Math.pow(AC7.st(.3,.93,t),.85),
+  K:t=>.10-.62*AC7.st(0,.26,t)+.02*AC7.st(.3,.7,t)+1.35*AC7.st(.74,.95,t),
+  sec(t){const W=this.W(t),D=this.D(t),Y=Math.min(this.Y(t),D-.25),K=Math.min(this.K(t),Y-.02),B=Math.min(this.B(t),W*.92),bow=1-this.st(.02,.34,t),q=(a,b)=>a+(b-a)*bow;
+    return[[W*.975,D],[W,D-.07],[W*q(.985,.93),D-(D-Y)*.45],[W*q(.90,.80),Y+(D-Y)*.16],[q((W*.62+B*.38),W*.62),q(Y+.015,Y-.10)],[B*q(1.08,.92),q(Y-.05,Y-.24)],[B*.96,Y+(K-Y)*.45],[B*.62,Y+(K-Y)*.82],[Math.min(.13,B),K],[.035,K-.17*this.st(.1,.3,t)*(1-this.st(.8,.92,t))]]},
+  // half-breadth of the topsides at height y, for the hull numbers
+  X(t,y){const s=this.sec(t);for(let i=1;i<s.length;i++)if(y>=s[i][1]){const a=s[i-1],b=s[i],k=(y-a[1])/((b[1]-a[1])||1);return a[0]+(b[0]-a[0])*k}return 0},
+  cr(P,f){const a=Math.min(P.length-2,Math.floor(f)),t=f-a,g=j=>P[Math.max(0,Math.min(P.length-1,j))],o=[];for(let k=0;k<P[0].length;k++){const p0=g(a-1)[k],p1=g(a)[k],p2=g(a+1)[k],p3=g(a+2)[k];o.push(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t))}return o}};
+// the paint, drawn into a texture over the hull's own (length, girth) grid so its edges are clean; one per colour scheme
+const AC7T=new Map();
+function ac75Tex(key,paint){let t=AC7T.get(key);if(t)return t;const w=SMALL.matches?512:1024,h=160,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),d=im.data,rgb={},RGB=k=>rgb[k]||(rgb[k]=(v=>[v>>16,v>>8&255,v&255])(new THREE.Color(k).getHex()));
+  for(let i=0;i<w;i++){const u=(i+.5)/w,P=AC7.sec(u);for(let j=0;j<h;j++){const y=AC7.cr(P,(j+.5)/h*(P.length-1))[1],q=RGB(paint(u,y)),k=((h-1-j)*w+i)*4;d[k]=q[0];d[k+1]=q[1];d[k+2]=q[2];d[k+3]=255}}
+  g.putImageData(im,0,0);t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;AC7T.set(key,t);return t}
+function ac75Hull(L){const NS=110,NR=40,pos=[],uv=[],idx=[],row=2*(NR+1);
+  for(let i=0;i<=NS;i++){const t=Math.pow(i/NS,1.15),P=AC7.sec(t),z=(t-.5)*L;for(const sd of[-1,1])for(let j=0;j<=NR;j++){const[x,y]=AC7.cr(P,j/NR*(P.length-1));pos.push(sd*Math.max(0,x),y,z);uv.push(t,j/NR)}}
+  for(let i=0;i<NS;i++)for(let s=0;s<2;s++)for(let j=0;j<NR;j++){const a=i*row+s*(NR+1)+j,b=a+1,d=a+row,e=d+1;s?idx.push(a,d,b,b,d,e):idx.push(a,b,d,b,e,d)}
+  // transom
+  const b0=pos.length/3,P=AC7.sec(1);for(const sd of[-1,1])for(let j=0;j<=NR;j++){const[x,y]=AC7.cr(P,j/NR*(P.length-1));pos.push(sd*Math.max(0,x),y,L/2);uv.push(.99,.97)}for(let j=0;j<NR;j++){const a=b0+j,e=b0+NR+1+j;idx.push(a,a+1,e,a+1,e+1,e)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
+function ac75Deck(L){const NS=60,NC=12,pos=[],idx=[];for(let i=0;i<=NS;i++){const t=i/NS,W=AC7.W(t)*.975,D=AC7.D(t),tun=.17*AC7.st(.40,.50,t);for(let j=0;j<=NC;j++){const u=j/NC*2-1;pos.push(u*W,D+.05*(1-u*u)*(1-AC7.st(.3,.45,t))-tun*(1-AC7.st(.30,.46,Math.abs(u))),(t-.5)*L)}}
+  for(let i=0;i<NS;i++)for(let j=0;j<NC;j++){const a=i*(NC+1)+j,b=a+1,c=a+NC+1,d=c+1;idx.push(a,c,b,b,c,d)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
+// the moulded crew pod: rises gently aft of the foil box, holds its height past the cockpits, then pinches to a point at the transom
+const AC7P={z0:-1.7,z1:10.1,cx:s=>1.66-.10*s-.42*AC7.st(.72,1,s),w:s=>.74*Math.pow(Math.sin(Math.min(1,s/.2)*Math.PI/2),.8)*(1-.90*AC7.st(.70,1,s)),h:s=>.50*AC7.st(0,.17,s)*(1-.72*AC7.st(.72,1,s))};
+function ac75Pod(L,sd){const NS=70,NA=18,pos=[],idx=[],P=AC7P;for(let i=0;i<=NS;i++){const s=i/NS,z=P.z0+(P.z1-P.z0)*s,y=AC7.D(z/L+.5)-.02;for(let j=0;j<=NA;j++){const a=Math.PI*j/NA,c=Math.cos(a);pos.push(sd*(P.cx(s)-Math.sign(c)*P.w(s)*Math.pow(Math.abs(c),.72)),y+P.h(s)*Math.pow(Math.sin(a),.62),z)}}
+  for(let i=0;i<NS;i++)for(let j=0;j<NA;j++){const a=i*(NA+1)+j,b=a+1,c=a+NA+1,d=c+1;sd>0?idx.push(a,c,b,b,c,d):idx.push(a,b,c,b,d,c)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
+function ac75Build({b,o,add,box,wire,carbon,glass,addCrew}){const TT=o.TT,L=TT.len,acc=['#22d3cf','#f4f5f2','#ffcc33','#e8392f'][(b.id||0)%4],hc=b.color==='#ffffff'?'#c9202b':b.color,dk='#14171b',deep='#'+new THREE.Color(hc).multiplyScalar(.42).getHexString();
+  o.H={len:L,hw:t=>AC7.W(t),sheer:t=>AC7.D(t),dp:t=>Math.max(.05,-AC7.K(t)),n:4,m:3.4,ns:120,nr:44};o.bw=2.5;o.draft=.55;
+  const gloss=new THREE.MeshPhysicalMaterial({map:ac75Tex(hc+acc,(t,y)=>{const D=AC7.D(t),q=(D-y)/(D-AC7.Y(t)),edge=1.25-1.0*AC7.st(.08,.62,t),d=q-edge;return q<.05?dk:d<0?(t>.62&&q<.3?deep:hc):d<.11?acc:dk}),roughness:.24,metalness:.06,clearcoat:1,clearcoatRoughness:.07,side:THREE.DoubleSide}),pm=M(hc,{roughness:.26,metalness:.06}),cb=M(dk,{roughness:.42,metalness:.25}),mat=M('#1c2024',{roughness:.88,side:THREE.DoubleSide});
+  // colour runs back from the bow and dives under; the bustle and the run aft are bare carbon
+  add(new THREE.Mesh(ac75Hull(L),gloss));
+  add(new THREE.Mesh(ac75Deck(L),mat));for(const sd of[-1,1])add(sheerRail(o.H,sd,.02,cb));
+  const dAt=z=>AC7.D(z/L+.5);
+  if(course&&!b.attract&&!b.ghost){const nm=new THREE.MeshStandardMaterial({map:acNumTex(b),transparent:true,alphaTest:.35,roughness:.3,side:THREE.DoubleSide});for(const sd of[-1,1]){const g=new THREE.PlaneGeometry(2.0,.8,12,4),P=g.attributes.position;for(let k=0;k<P.count;k++){const z=-3.9-sd*P.getX(k),y=1.0+P.getY(k)*.95;P.setXYZ(k,sd*(AC7.X(z/L+.5,y)+.03),y,z)}g.computeVertexNormals();add(new THREE.Mesh(g,nm),1)}}
+  // pods, cockpits and their little screens
+  const podZ=[.9,2.75,4.6,6.4];for(const sd of[-1,1]){add(new THREE.Mesh(ac75Pod(L,sd),pm));
+    for(const z of podZ){const s=(z-AC7P.z0)/(AC7P.z1-AC7P.z0),x=sd*AC7P.cx(s),y=dAt(z)+AC7P.h(s);const ho=new THREE.Mesh(new THREE.SphereGeometry(1,20,8),M('#07090b',{roughness:.95}));ho.scale.set(.40,.045,.66);ho.position.set(x,y+.0,z);add(ho);
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.05,6,28),cb);rim.rotation.x=Math.PI/2;rim.scale.set(.42,.68,.8);rim.position.set(x,y+.02,z);add(rim,1);
+      const sc=new THREE.Mesh(new THREE.SphereGeometry(1,16,6,0,Math.PI,Math.PI*.14,Math.PI*.36),glass);sc.rotation.y=Math.PI;sc.scale.set(.37,.24,.4);sc.position.set(x,y-.02,z-.40);add(sc,1)}
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(.16,2.3),M(acc,{roughness:.4,side:THREE.DoubleSide}));fl.rotation.x=-Math.PI/2+.06;fl.position.set(sd*1.32,dAt(8.2)+.36,8.1);add(fl,1);
+    // the foil box, faired into the topsides
+    const bx=new THREE.Mesh(new THREE.SphereGeometry(1,22,14),cb);bx.scale.set(.42,.42,1.45);bx.position.set(sd*2.22,dAt(-1.7)-.36,-1.7);add(bx)}
+  add(tube(V3(-.95,dAt(8.6)+.12,8.6),V3(.95,dAt(8.6)+.12,8.6),.045,carbon),1);add(tube(V3(-1.0,dAt(-6)+.09,-6),V3(1.0,dAt(-6)+.09,-6),.03,carbon),1);
+  // instrument prod at the stem
+  add(tube(V3(0,dAt(-L/2)-.05,-L/2+.3),V3(0,dAt(-L/2)+.05,-L/2-1.3),.03,carbon));
+  // rig: a rotating D-section mast in a faired collar; the twin-skin main sweeps the deck
+  const mz=-2.35,mh=TT.mast,mb=dAt(mz);o.mz=mz;o.mh=mh;o.boomY=mb-.02;o.bl=9.2;
+  {const cl=new THREE.Mesh(new THREE.SphereGeometry(1,22,10,0,Math.PI*2,0,Math.PI/2),mat);cl.scale.set(.62,.2,1.25);cl.position.set(0,mb-.01,mz+.1);add(cl)}
+  o.mastG=new THREE.Group();o.mastG.position.set(0,mb,mz);add(o.mastG);const mg=new THREE.CylinderGeometry(.21,.36,mh,24);mg.translate(0,mh/2,0);const mm=new THREE.Mesh(mg,cb);mm.scale.set(.5,1,1.05);o.mastG.add(mm);for(const[f,h]of[[.965,.7],[.62,.35]]){const q=new THREE.Mesh(new THREE.CylinderGeometry(.37-.15*f,.37-.15*f,h,24),M(acc,{roughness:.35}));q.scale.set(.52,1,1.07);q.position.y=mh*f;o.mastG.add(q)}
+  o.head=[0,mb+mh-.25,mz+.2];o.fore=[0,dAt(-L/2+.9)+.08,-L/2+.9];o.jh=[0,mb+mh*.79,mz-.32];o.jl=6.9;o.hounds=[0,mb+mh*.79,mz];o.bsprit=[0,0,0];wire(o.jh,o.fore,.01);for(const sd of[-1,1])wire([0,mb+mh*.8,mz],[sd*2.32,dAt(mz+.5)-.02,mz+.5],.012);
+  // foil arms: curved, chord fore and aft, a T-wing with drooped tips and flaps. The leeward one goes down to fly
+  const fm=M(acc,{roughness:.26,metalness:.12}),za=-1.7;o.arms=[];
+  for(const sd of[-1,1]){const g=new THREE.Group();g.position.set(sd*2.2,dAt(za)-.5,za);add(g);
+    g.add(new THREE.Mesh(ultBeam([[0,.1,0,.92,.3],[sd*.42,-1.05,0,.86,.28],[sd*.60,-2.25,.03,.78,.25],[sd*.42,-3.35,.08,.70,.21],[sd*.02,-4.35,.12,.62,.16]]),fm));
+    const F=V3(sd*.02,-4.36,.12),bl=new THREE.Mesh(bulbGeo(1.9,.135),cb);bl.position.copy(F).add(V3(0,0,.2));g.add(bl);
+    for(const h of[-1,1]){g.add(new THREE.Mesh(ultBeam([[F.x,F.y,F.z+.02,.62,.085],[F.x+h*.8,F.y+.07,F.z+.05,.56,.072],[F.x+h*1.6,F.y+.04,F.z+.13,.44,.055],[F.x+h*2.2,F.y-.10,F.z+.26,.24,.03]]),cb));
+      g.add(new THREE.Mesh(ultBeam([[F.x+h*.12,F.y,F.z+.39,.16,.03],[F.x+h*.8,F.y+.055,F.z+.40,.15,.028],[F.x+h*1.7,F.y+.02,F.z+.42,.12,.02]]),fm))}
+    o.arms.push({g,sd,c:1})}
+  // the stern gantry and the rudder it carries
+  const yG=dAt(L/2)+.34;for(const sd of[-1,1])add(new THREE.Mesh(ultBeam([[sd*1.08,dAt(9.2)+.1,9.1,.5,.2],[sd*.78,yG-.02,9.95,.62,.2],[sd*.34,yG+.06,10.7,.72,.2],[0,yG+.08,10.95,.78,.22]]),pm));
+  {const h=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),pm);h.scale.set(.2,.3,.62);h.position.set(0,yG,L/2+.95);add(h)}
+  o.rudG=new THREE.Group();o.rudG.position.set(0,yG-.05,L/2+.95);add(o.rudG);o.rudG.add(new THREE.Mesh(foilGeo(.58,.42,4.0,.12,.1),carbon));for(const h of[-1,1]){const el=new THREE.Mesh(foilGeo(.42,.2,1.45,.1,.12),carbon);el.position.set(0,-3.95,.12);el.rotation.z=h*Math.PI/2;o.rudG.add(el)}
+  // eight crew, four a side, low in the pods: helm and trimmer forward, cyclors aft; nobody changes sides
+  const roles=['helm','trim','grind','grind'];for(const sd of[-1,1])podZ.forEach((z,i)=>addCrew({z:z+.06,fixed:sd,seat:AC7P.cx((z-AC7P.z0)/(AC7P.z1-AC7P.z0)),y:dAt(z)-.36,role:roles[i]}))}
 /* ---- games/windward/boats3d.js ---- */
 /* windward/boats3d: Windward-only part */
 function acNumTex(b){const c=document.createElement('canvas');c.width=256;c.height=112;const g=c.getContext('2d');g.fillStyle='rgba(255,255,255,.95)';g.font='800 96px "Barlow Semi Condensed",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String((b.id||0)+1),128,60);
@@ -3086,47 +3165,7 @@ function makeBoat30(b){
     o.head=[0,mt-.3,mz];o.fore=[0,dAt(-4.9)+.12,-L/2+.25];o.bsprit=[0,dAt(-4.8)+.15,-L/2-1.3];
     o.msheet=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0,0,0),V3(0,1,0)]),new THREE.LineBasicMaterial({color:0xd8d2c2}));o.msheet.frustumCulled=false;add(o.msheet);
     addCrew({z:3.55,seat:1.25,role:'helm'});addCrew({z:2.45,seat:1.32,role:'trim'});addCrew({z:1.0,rail:1.52,role:'rail'});addCrew({z:-.4,rail:1.5,role:'rail'});
-  }else if(ty==='ac'){   // AC75-style foiling monohull: fine bow, flat deck, centre bustle, two canting T-foil arms, T-rudder, twin-skin deck-sweeper main
-    const L=TT.len,acc=['#22d3cf','#f4f5f2','#ffcc33','#e8392f'][(b.id||0)%4],hc=b.color==='#ffffff'?'#d8262c':b.color,dkC='#16191d';
-    const H={len:L,hw:t=>2.45*(t<.5?Math.pow(Math.sin(t/.5*Math.PI/2),.8):1-.1*((t-.5)/.5)**2),sheer:t=>1.22+.26*Math.pow(1-t,2.2)-.06*t,
-      dp:t=>.32*Math.pow(Math.sin(Math.PI*Math.min(1,.02+t*.99)),.35)+.04,n:4,m:3.4,ns:120,nr:44,
-      colorAt:(y,t)=>{const sw=.36+.55*Math.pow(1-t,2);return y<.3?dkC:(y>sw&&y<sw+.11)?acc:y>H.sheer(t)-.07?dkC:hc}};
-    o.H=H;o.bw=2.45;o.draft=.45;
-    const hm=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.22,metalness:.05,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide});
-    add(new THREE.Mesh(hullGeo2(H),hm));
-    // the bustle: a deep V-sectioned body under the centreline that seals the main foot to the water
-    const B2={len:L*.72,hw:t=>.44*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.04)),.55),sheer:()=>.25,dp:t=>.85*Math.pow(Math.sin(Math.PI*Math.min(1,.03+t*1.02)),.75),n:2,m:1.15,ns:60,nr:24,colorAt:()=>dkC};
-    const bu=new THREE.Mesh(hullGeo2(B2),hm);bu.position.z=L*.1;add(bu);
-    const dAt=z=>H.sheer(z/L+.5);
-    add(new THREE.Mesh(deckGeo2(H,.015,.975),M('#25292e',{roughness:.85,side:THREE.DoubleSide})));
-    for(const sd of[-1,1])add(sheerRail(H,sd,.035,M(acc,{roughness:.35})));
-    if(course&&!b.attract&&!b.ghost){const nm=new THREE.MeshStandardMaterial({map:acNumTex(b),transparent:true,alphaTest:.35,roughness:.3,side:THREE.DoubleSide});   // hull numbers that follow the topsides
-      for(const sd of[-1,1]){const g=new THREE.PlaneGeometry(2.3,1.0,10,3),P=g.attributes.position;for(let k=0;k<P.count;k++){const z=-4.6-sd*P.getX(k),y=.95+P.getY(k);P.setXYZ(k,sd*(hullX(H,z/L+.5,y)+.03),y,z)}g.computeVertexNormals();add(new THREE.Mesh(g,nm),1)}}
-    // crew pods and their cowlings, mainsheet track, jib track, instrument pole at the bow
-    const podZ=[1.4,3.6,5.9],cowlG=new THREE.SphereGeometry(.5,18,8,0,Math.PI*2,0,Math.PI/2).scale(.85,.6,1.5),visG=new THREE.SphereGeometry(.515,18,6,Math.PI*1.25,Math.PI*.5,Math.PI*.12,Math.PI*.26).scale(.85,.6,1.5);for(const sd of[-1,1])for(const z of podZ){const y=dAt(z);box(.78,.12,1.5,M('#0e1013',{roughness:.6}),sd*1.55,y+.03,z,1);const cw=new THREE.Mesh(cowlG,M(hc,{roughness:.22,metalness:.05}));cw.position.set(sd*1.55,y+.03,z-.45);add(cw,1);const vz=new THREE.Mesh(visG,glass);vz.position.copy(cw.position);add(vz,1)}
-    add(tube(V3(-1.9,dAt(7.6)+.06,7.6),V3(1.9,dAt(7.6)+.06,7.6),.045,carbon),1);add(tube(V3(-1.1,dAt(-6.4)+.05,-6.4),V3(1.1,dAt(-6.4)+.05,-6.4),.03,carbon),1);
-    box(.5,.06,2.2,M('#0e1013'),0,dAt(-.5)+.03,-.5,1);
-    add(tube(V3(0,dAt(-L/2)+.0,-L/2+.15),V3(0,dAt(-L/2)+.1,-L/2-1.7),.035,carbon));box(.08,.18,.08,carbon,0,dAt(-L/2)+.2,-L/2-1.75,1);
-    // rig: rotating D-section mast; no boom (the main sweeps the deck)
-    const mz=-2.4,mh=TT.mast,mb=dAt(mz);o.mz=mz;o.mh=mh;o.boomY=mb+.2;o.bl=8.2;
-    o.mastG=new THREE.Group();o.mastG.position.set(0,mb,mz);add(o.mastG);
-    const mg=new THREE.CylinderGeometry(.26,.5,mh,24);mg.translate(0,mh/2,.0);const mm=new THREE.Mesh(mg,M('#15181c',{roughness:.35,metalness:.2}));mm.scale.set(.42,1,1);o.mastG.add(mm);
-    const mt=mb+mh;o.head=[0,mt-.2,mz+.3];o.fore=[0,dAt(-L/2+1.6)+.2,-L/2+1.6];o.hounds=[0,mb+mh*.78,mz];o.bsprit=[0,0,0];
-    wire([0,mb+mh*.78,mz],[0,dAt(-L/2+1.6)+.15,-L/2+1.6],.01);for(const sd of[-1,1])wire([0,mb+mh*.8,mz],[sd*2.3,dAt(mz+.6),mz+.6],.008);
-    // canting foil arms: an anhedral arm hung from the gunwale, a T-wing with a bulb at its tip. Leeward one down when foiling.
-    const fm=M(acc,{roughness:.28,metalness:.1}),za=mz+.7,flapG=foilGeo(.18,.1,1.8,.1,.12);o.arms=[];
-    for(const sd of[-1,1]){const g=new THREE.Group();g.position.set(sd*2.25,dAt(za)-.55,za);add(g);
-      const a1=new THREE.Mesh(foilGeo(.8,.62,3.3,.26,.1),fm);a1.rotation.z=sd*.12;g.add(a1);
-      const E=V3(sd*Math.sin(.12)*3.3,-Math.cos(.12)*3.3,.1),a2=new THREE.Mesh(foilGeo(.62,.5,1.45,.24,.06),fm);a2.position.copy(E);a2.rotation.z=-sd*.45;g.add(a2);const kn=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),fm);kn.scale.set(.9,1,1.5);kn.position.copy(E).add(V3(0,0,.12));g.add(kn);
-      const F=E.clone().add(V3(-sd*Math.sin(.45)*1.45,-Math.cos(.45)*1.45,.1));
-      const bl=new THREE.Mesh(bulbGeo(1.4,.15),fm);bl.position.copy(F).add(V3(0,0,.25));g.add(bl);
-      for(const h of[-1,1]){const w=new THREE.Mesh(foilGeo(.55,.3,1.9,.12,.12),fm);w.position.copy(F);w.rotation.z=h*(Math.PI/2-.17);g.add(w);const fp=new THREE.Mesh(flapG,carbon);fp.position.copy(F).add(V3(0,0,.36));fp.rotation.z=w.rotation.z;g.add(fp)}
-      o.arms.push({g,sd,c:1})}
-    // T-rudder on the transom
-    o.rudG=new THREE.Group();o.rudG.position.set(0,dAt(L/2)-.3,L/2-.35);add(o.rudG);
-    o.rudG.add(new THREE.Mesh(foilGeo(.55,.42,3.1,.12,.12),carbon));for(const h of[-1,1]){const el=new THREE.Mesh(foilGeo(.4,.22,1.05,.11,.05),carbon);el.position.set(0,-3.05,.15);el.rotation.z=h*Math.PI/2;o.rudG.add(el)}
-    // crew in the pods: helm and trimmers aft, grinders forward; they stay on their own side
-    const roles=['grind','trim','helm'];for(const sd of[-1,1])podZ.forEach((z,i)=>addCrew({z,fixed:sd,seat:1.55,y:dAt(z)-.42,role:roles[i]}));
+  }else if(ty==='ac'){ac75Build({b,o,add,box,wire,hullMat,carbon,steel,glass,addCrew});
   }else if(ty==='dinghy'){   // 49er: slim planing hull (1.75 m), solid wings blending into the topsides (2.9 m across), twin trapezes, self-tacking jib on a curved track, square-top main, gennaker on a retracting pole
     const L=TT.len,H={len:L,hw:t=>.875*(t<.55?.08+.92*Math.pow(Math.sin(t/.55*Math.PI/2),.7):1-.16*((t-.55)/.45)**2),sheer:t=>.42+.12*Math.pow(1-t,2),
       dp:t=>.2*Math.pow(Math.sin(Math.PI*Math.min(1,.05+t*.9)),.4)+.02,n:4,m:1.15,colorAt:y=>y<.1?'#eef0f1':y>.36?'#dfe3e6':top};o.H=H;o.bw=.875;o.draft=.22;
@@ -3332,7 +3371,7 @@ function updBoat3(o,rt,dt){
   {
     const bl=o.bl,mz=o.mz,bY=o.boomY,head=o.head,sq=o.sqTop!==undefined?o.sqTop:b.type!=='yacht';
     if(o.wing)f50Upd(o,b,dt,rt,side,a,fl);
-    else if(b.type==='ac'){const cl=[b.bs*Math.sin(a)*bl,bY+.05,mz+.5+Math.cos(a)*bl],hl=[head[0],head[1]-.35,head[2]+3.3],ox=Math.cos(a)*.2,oz=-Math.sin(a)*.2*b.bs;
+    else if(b.type==='ac'){const cl=[b.bs*Math.sin(a)*bl,bY+.05,mz+.35+Math.cos(a)*bl],hl=[head[0],head[1]-.3,head[2]+3.1],ox=Math.cos(a)*.2,oz=-Math.sin(a)*.2*b.bs;
       sailUpd(o.main,[side*ox,bY+.05,mz+.45+oz],[side*ox*.4,head[1],head[2]],cl,side,camb*1.05,fl,.12+.2*fl+(b.rfw||0),1,0,rt,hl);
       sailUpd(o.main2,[-side*ox,bY+.05,mz+.45-oz],[-side*ox*.4,head[1],head[2]],cl,side,Math.max(.01,camb*.55),fl,.12+.2*fl+(b.rfw||0),1,0,rt,hl)}
     else{if(o.gaffG)o.gaffG.rotation.y=b.bs*a*.92;const rm=b.rfm===undefined?1:b.rfm,rw=b.rfw||0,tk=[0,bY+.05,mz],ce=[b.bs*Math.sin(a)*bl*(.86+.14*rm),bY+.05,mz+Math.cos(a)*bl*(.86+.14*rm)];let hq=head,lq=o.gaff?[b.bs*Math.sin(a*.92)*o.gaff[1],head[1]+o.gaff[0],mz+Math.cos(a*.92)*o.gaff[1]]:o.hdl?[o.hdl[0],o.hdl[1],o.hdl[2]]:sq?[head[0],head[1]-.3,head[2]+bl*.32]:null;if(rm<1){const dn=(head[1]-tk[1])*(1-rm),zz=(head[2]-mz)*(1-rm);hq=[head[0],head[1]-dn,head[2]-zz];if(lq)lq=[lq[0],lq[1]-dn,lq[2]-zz]}rfBunt(o,b,tk,ce);
@@ -4164,10 +4203,10 @@ const ACSAIL=new Map();
 function acSailMat(b,jib){const col=b.color==='#ffffff'?'#d8262c':b.color,acc=['#22d3cf','#f4f5f2','#ffcc33','#e8392f'][(b.id||0)%4],key=col+acc+(jib?'j':'m')+(b.id||0);let t=ACSAIL.get(key);
   if(!t){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle='#17191d';g.fillRect(0,0,512,512);
     g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=1;for(let i=-512;i<1024;i+=14){g.beginPath();g.moveTo(i,512);g.lineTo(i+260,0);g.stroke();g.beginPath();g.moveTo(i,0);g.lineTo(i+200,512);g.stroke()}
-    g.fillStyle=col;g.beginPath();if(jib){g.moveTo(0,512);g.lineTo(512,512);g.lineTo(512,300);g.quadraticCurveTo(250,330,0,180);}else{g.moveTo(0,512);g.lineTo(0,330);g.quadraticCurveTo(220,250,512,120);g.lineTo(512,512);}g.closePath();g.fill();
-    g.strokeStyle=acc;g.lineWidth=14;g.beginPath();if(jib){g.moveTo(0,160);g.quadraticCurveTo(250,310,512,280)}else{g.moveTo(0,310);g.quadraticCurveTo(220,232,512,100)}g.stroke();
-    g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,0,512,8);g.fillRect(0,504,512,8);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(0,0,6,512);
-    if(!jib&&course&&!b.attract&&!b.ghost){g.save();g.fillStyle='rgba(255,255,255,.92)';g.font='800 120px "Barlow Semi Condensed",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String((b.id||0)+1),300,420);g.restore()}
+    g.fillStyle=col;g.beginPath();if(jib){g.moveTo(0,512);g.lineTo(512,512);g.lineTo(512,430);g.quadraticCurveTo(250,440,0,330);}else{g.moveTo(0,440);g.quadraticCurveTo(240,400,512,250);g.lineTo(512,400);g.quadraticCurveTo(240,500,0,512);}g.closePath();g.fill();
+    g.strokeStyle=acc;g.lineWidth=14;g.beginPath();if(jib){g.moveTo(0,312);g.quadraticCurveTo(250,424,512,414)}else{g.moveTo(0,424);g.quadraticCurveTo(240,384,512,234)}g.stroke();
+    for(const y of [62,128,196,264,334,410]){g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=4;g.beginPath();g.moveTo(0,y);g.quadraticCurveTo(256,y+7,512,y);g.stroke();g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1.5;g.beginPath();g.moveTo(0,y-4);g.quadraticCurveTo(256,y+3,512,y-4);g.stroke()}if(!jib){g.fillStyle=acc;g.fillRect(0,0,512,20)}g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,504,512,8);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(0,0,6,512);
+    if(!jib&&course&&!b.attract&&!b.ghost){g.save();g.fillStyle='rgba(255,255,255,.92)';g.font='800 120px "Barlow Semi Condensed",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String((b.id||0)+1),270,170);g.restore()}
     t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ACSAIL.set(key,t)}
   return new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.32,roughness:.5,metalness:.05,side:THREE.DoubleSide})}
 function sailMatNo(b){const lam=b.type==='dinghy'||b.type==='cat';if(!course||b.attract||b.ghost)return sailMat(lam);const n=String((b.id||0)+1),key=n+b.color+(lam?'L':'');let t=SAILNO.get(key);
