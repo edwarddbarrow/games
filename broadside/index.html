@@ -1910,7 +1910,11 @@ if(gi>0)objectNormal=yRot(objectNormal,uG[gi].x);}
 #ifdef CANVAS
 varying vec2 vS;uniform sampler2D uMark;
 #endif
-uniform mediump sampler2DArray uA,uB;uniform float uWear,uLit,uTorn,uPatch,uGlow;uniform vec4 uPort[3],uPortC,uHit[12],uCut[4];uniform vec3 uTint;uniform int uNH;
+uniform mediump sampler2DArray uA,uB;uniform float uWear,uLit,uTorn,uPatch,uGlow;
+#ifdef CANVAS
+uniform vec2 uTs[20];
+#endif
+uniform vec4 uPort[3],uPortC,uHit[12],uCut[4];uniform vec3 uTint;uniform int uNH;
 #ifdef FALL
 uniform vec4 uKp;
 #endif
@@ -1982,13 +1986,13 @@ if(yl==6||yl==7){vec2 q=vec2(vL.x+vL.z*.8,vL.y);float a=yn(q*.23)*.5+yn(q*.61+7.
  // shot holes and rips, always in the same places on a given sail, then patches where they were mended
  float sd=vM.y*13.7;vec2 c=vec2(vS.x*5.,vS.y*4.)+sd;vec2 ci=floor(c),cf=fract(c)-.5;float r1=yh(ci+.3),r2=yh(ci+9.1);vec2 cd=cf-vec2(yh(ci+4.)-.5,yh(ci+6.)-.5)*.55;
  float an=atan(cd.y,cd.x),jg=.6+.8*yn(vec2(an*2.6+r1*20.,r2*9.)),rip=smoothstep(.75,.8,r2)*step(.0,cd.y),ds=length(cd*mix(vec2(1.),vec2(2.6,.42),rip));float sz=(.07+.20*r2)*jg;
- if(r1<uTorn*.95){
+ vec2 ts=uTs[int(vM.y+.5)];if(r1<ts.x*.95){
 #ifdef TORN
 if(ds<sz)discard;
 #endif
-if(ds<sz*1.5)diffuseColor.rgb*=.62;}else if(r1<uPatch){vec2 b=abs(cf-vec2(yh(ci+4.)-.5,yh(ci+6.)-.5)*.4)-vec2(.17+.12*r2,.15+.10*r1);float s=max(b.x,b.y);if(s<0.)diffuseColor.rgb*=s>-.018?vec3(.5):mix(vec3(.72,.62,.48),vec3(1.12,1.1,1.02),r2);}
+if(ds<sz*1.5)diffuseColor.rgb*=.62;}else if(r1<ts.y){vec2 b=abs(cf-vec2(yh(ci+4.)-.5,yh(ci+6.)-.5)*.4)-vec2(.17+.12*r2,.15+.10*r1);float s=max(b.x,b.y);if(s<0.)diffuseColor.rgb*=s>-.018?vec3(.5):mix(vec3(.72,.62,.48),vec3(1.12,1.1,1.02),r2);}
 #ifdef TORN
- float ft=uTorn*(.02+.26*smoothstep(.45,.95,uTorn)*yn(vec2(vS.x*9.+sd,2.))+.07*yn(vec2(vS.x*42.,sd)));if(1.-vS.y<ft&&uTorn>.05)discard;
+ float ft=ts.x*(.02+.26*smoothstep(.45,.95,ts.x)*yn(vec2(vS.x*9.+sd,2.))+.07*yn(vec2(vS.x*42.,sd)));if(1.-vS.y<ft&&ts.x>.05)discard;
 #endif
 }
 #endif
@@ -2013,7 +2017,7 @@ vec2 tS=vec2(1.)/shadowMapSize*shadowRadius*1.15;vec3 sc=shadowCoord.xyz;
 shadow=(texture2DCompare(shadowMap,sc.xy,sc.z)*1.6+texture2DCompare(shadowMap,sc.xy+vec2(.95,.31)*tS,sc.z)+texture2DCompare(shadowMap,sc.xy+vec2(-.0,1.)*tS,sc.z)+texture2DCompare(shadowMap,sc.xy+vec2(-.95,.31)*tS,sc.z)+texture2DCompare(shadowMap,sc.xy+vec2(-.59,-.81)*tS,sc.z)+texture2DCompare(shadowMap,sc.xy+vec2(.59,-.81)*tS,sc.z))/6.6;
 `+s.slice(c)};
 let YNZ=null;function yardNz(){if(YNZ)return YNZ;const D=new Uint8Array(4096);let q=7919;for(let i=0;i<4096;i++){q=(q*16807)%2147483647;D[i]=q/2147483647*255}const t=new THREE.DataTexture(D,64,64,THREE.RedFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return YNZ={value:t}}
-function yardMaterial(o){o=o||{};const T=yardArrays(YQ.first||YQ.N),m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1,metalness:1,emissive:0xff9a3a,emissiveIntensity:1}),z4=()=>new THREE.Vector4(),U=m.userData.U=o.U||{uA:T.a,uB:T.b,uNz:yardNz(),uG:{value:o.G||Array.from({length:YG},()=>new THREE.Vector4(0,1,1,0))},uP:{value:o.P||Array.from({length:YG},()=>new THREE.Vector3())},uTm:o.tm||{value:0},uWear:{value:0},uLit:{value:0},uTorn:{value:0},uPatch:{value:0},uGlow:{value:1},uPort:{value:[z4(),z4(),z4()]},uPortC:{value:new THREE.Vector4(0,0,20,.42)},uHit:{value:Array.from({length:12},z4)},uCut:{value:[z4(),z4(),z4(),z4()]},uNH:{value:0},uGun:{value:[new THREE.Vector4(1,1,-1,8),new THREE.Vector4(1,1,-1,8)]},uTint:{value:new THREE.Color(1,1,1)},uMark:{value:o.mark||null},uSunV:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(1,.93,.8)}};
+function yardMaterial(o){o=o||{};const T=yardArrays(YQ.first||YQ.N),m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1,metalness:1,emissive:0xff9a3a,emissiveIntensity:1}),z4=()=>new THREE.Vector4(),U=m.userData.U=o.U||{uA:T.a,uB:T.b,uNz:yardNz(),uG:{value:o.G||Array.from({length:YG},()=>new THREE.Vector4(0,1,1,0))},uP:{value:o.P||Array.from({length:YG},()=>new THREE.Vector3())},uTm:o.tm||{value:0},uWear:{value:0},uLit:{value:0},uTorn:{value:0},uPatch:{value:0},uTs:{value:Array.from({length:YG},()=>new THREE.Vector2())},uGlow:{value:1},uPort:{value:[z4(),z4(),z4()]},uPortC:{value:new THREE.Vector4(0,0,20,.42)},uHit:{value:Array.from({length:12},z4)},uCut:{value:[z4(),z4(),z4(),z4()]},uNH:{value:0},uGun:{value:[new THREE.Vector4(1,1,-1,8),new THREE.Vector4(1,1,-1,8)]},uTint:{value:new THREE.Color(1,1,1)},uMark:{value:o.mark||null},uSunV:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(1,.93,.8)}};
  m.defines={};if(o.canvas)m.defines.CANVAS=1;if(o.far)m.defines.FAR=1;if(o.fall)m.defines.FALL=1;if(o.holes)m.defines.HOLES=1;if(o.cuts)m.defines.CUTS=1;if(o.torn||o.fall)m.defines.TORN=1;if(o.hits)m.defines.HITS=1;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+YV_P).replace('#include <beginnormal_vertex>',YV_NRM).replace('#include <begin_vertex>',YV_POS);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+YF_P+'uniform vec3 uSunV,uSunC;').replace('#include <clipping_planes_fragment>',YF_CLIP).replace('#include <color_fragment>','#include <color_fragment>\n'+YF_MAP).replace('#include <normal_fragment_maps>',(o.canvas?'if(dot(normal,vViewPosition)<0.)normal=-normal;\n':'')+YF_NRM)
@@ -2743,7 +2747,7 @@ class ShipModel{constructor(key,lv,o){this.key=key;this.lv=lv;this.o=o=o||{};thi
   mats(q){const U=this.U,far=q===2,hits=q<2,f=(o)=>yardMaterial(Object.assign({U,far},o));return{far,hits,solid:f({hits}),holes:f({hits,holes:1,cuts:1}),f}}
   level(q){const id=geoId(this.key,this.lv,q,this.o.x),e=YCACHE.get(id)||shipGeo(this.key,this.lv,q,this.o.R,this.o.x);let L=this.lod[q];if(L){if(L.e!==e){L.e=e;L.body.geometry=e.body;if(L.cv&&e.cv)L.cv.geometry=e.cv;if(L.ln&&e.ln)L.ln.geometry=e.ln}return L}
     const U=this.U,g=new THREE.Group(),A=this.mats(q),mk=(geo,mat,canvas)=>{const o=new THREE.Mesh(geo,mat);o.customDepthMaterial=yardDepth(U,canvas);o.receiveShadow=true;g.add(o);return o};L={e,g,A};L.body=mk(e.body,[A.solid,A.holes],false);if(e.cv){A.sail=A.f({canvas:1});L.cv=mk(e.cv,A.sail,true)}if(e.ln){L.ln=new THREE.LineSegments(e.ln,yardLineMat(U));g.add(L.ln)}g.visible=false;this.grp.add(g);this.lod[q]=L;this.dress(L);if(this.cur<0)this.show(q);return L}
-  dress(L){if(!L||!this.st)return;const A=L.A,cut=this.st.cut.length>0,torn=this.U.uTorn.value>.02||cut;const m0=cut?(A.cuts||(A.cuts=A.f({hits:A.hits,cuts:1}))):A.solid;if(L.body.material[0]!==m0)L.body.material=[m0,A.holes];if(L.cv){const c=torn?(A.rag||(A.rag=A.f({canvas:1,torn:1,cuts:1}))):A.sail;if(L.cv.material!==c)L.cv.material=c}for(const m of[A.solid,A.holes,A.cuts,A.sail,A.rag])if(m&&this.env!==undefined)m.envMapIntensity=this.env}
+  dress(L){if(!L||!this.st)return;const A=L.A,cut=this.st.cut.length>0,torn=this.U.uTorn.value>.02||cut||this.U.uTs.value.some(t=>t.x>.02);const m0=cut?(A.cuts||(A.cuts=A.f({hits:A.hits,cuts:1}))):A.solid;if(L.body.material[0]!==m0)L.body.material=[m0,A.holes];if(L.cv){const c=torn?(A.rag||(A.rag=A.f({canvas:1,torn:1,cuts:1}))):A.sail;if(L.cv.material!==c)L.cv.material=c}for(const m of[A.solid,A.holes,A.cuts,A.sail,A.rag])if(m&&this.env!==undefined)m.envMapIntensity=this.env}
   each(f){for(const k in this.lod)f(this.lod[k],+k)}
   show(q){if(this.cur===q)return;this.level(q);this.each((l,i)=>{l.g.visible=i===q});this.cur=q}
   // trim 0 close hauled .. 1 square; side is the lee side
@@ -2753,10 +2757,10 @@ class ShipModel{constructor(key,lv,o){this.key=key;this.lv=lv;this.o=o=o||{};thi
   guns(sd,run,lid,fired){const q=this.U.uGun.value[sd];q.x=run;q.y=lid;q.z=fired===undefined?-1:fired;q.w=Math.max(1,...(this.Y.gunN||[8]).filter(Boolean))}
   // where on the ship's side a shot lands
   hitAt(s,z,y,r){const H=this.Y.H,t=clamp01(H.zt(z)),yy=Math.min(H.R(t)-.05,Math.max(H.keelY(t)+.3,y));return[s*(H.X(t,yy)+(this.Y.hitX||0)),yy,H.tz(t)+H.rake(t,yy),r>0&&yy>H.U(t)+.1?r+10:r]}
-  setDamage(st){Object.assign(this.st,st);const U=this.U,S=this.st,b=this.base||{wear:0,torn:0};U.uWear.value=Math.min(1,b.wear+S.wear*(1-b.wear));U.uTorn.value=Math.min(1,b.torn+S.torn*(1-b.torn));U.uPatch.value=S.patch;U.uNH.value=Math.min(12,S.hits.length);for(let i=0;i<12;i++){const h=S.hits[i];h?U.uHit.value[i].set(...h):U.uHit.value[i].set(0,0,0,0)}for(let i=0;i<4;i++){const c=S.cut[i];c?U.uCut.value[i].set(c[0],c[1],c[2],c[3]||1):U.uCut.value[i].set(0,0,0,0)}const G=U.uG.value;this.inf.forEach((f,i)=>{if(i&&i<YG){const c=S.cut.find(c=>f.z!==undefined&&Math.abs(f.z-c[0])<c[1]&&f.y>c[2]-1);G[i].w=this.nosail||c?1:0}});this.each(l=>this.dress(l))}
+  setDamage(st){Object.assign(this.st,st);const U=this.U,S=this.st,b=this.base||{wear:0,torn:0};U.uWear.value=Math.min(1,b.wear+S.wear*(1-b.wear));U.uTorn.value=Math.min(1,b.torn+S.torn*(1-b.torn));U.uPatch.value=S.patch;U.uTs.value.forEach((v,i)=>{const e=S.sails&&S.sails[i];v.set(e?Math.min(1,b.torn+e.t*(1-b.torn)):U.uTorn.value,e?e.p:S.patch)});U.uNH.value=Math.min(12,S.hits.length);for(let i=0;i<12;i++){const h=S.hits[i];h?U.uHit.value[i].set(...h):U.uHit.value[i].set(0,0,0,0)}for(let i=0;i<4;i++){const c=S.cut[i];c?U.uCut.value[i].set(c[0],c[1],c[2],c[3]||1):U.uCut.value[i].set(0,0,0,0)}const G=U.uG.value;if(!this.posed)this.inf.forEach((f,i)=>{if(i&&i<YG){const c=S.cut.find(c=>f.z!==undefined&&Math.abs(f.z-c[0])<c[1]&&f.y>c[2]-1);G[i].w=this.nosail||c?1:0}});this.each(l=>this.dress(l))}
   light(e){this.env=e;this.each(l=>this.dress(l))}
   /* a piece of her that has come away: mode 1 everything over keep=[z, half width, y] on one mast, 2 one swinging group, 3 the bowsprit forward of z. Drawn from her own geometry about its pivot */
-  piece(mode,keep,groups,piv){const L=this.lod[1]||this.lod[this.cur],U=this.U,G=U.uG.value.map((g,i)=>{const n=g.clone();n.w=groups.has(i)?0:1;return n});G[0].w=0;const U2=Object.assign({},U,{uG:{value:G},uKp:{value:new THREE.Vector4(keep[0],keep[1]||0,keep[2]||0,mode)},uCut:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uTorn:{value:Math.max(.35,U.uTorn.value)}}),g=new THREE.Group(),k=new THREE.Group();k.position.set(-piv[0],-piv[1],-piv[2]);g.add(k);g.position.set(...piv);
+  piece(mode,keep,groups,piv){const L=this.lod[1]||this.lod[this.cur],U=this.U,G=U.uG.value.map((g,i)=>{const n=g.clone();n.w=groups.has(i)?0:1;return n});G[0].w=0;const U2=Object.assign({},U,{uG:{value:G},uKp:{value:new THREE.Vector4(keep[0],keep[1]||0,keep[2]||0,mode)},uCut:{value:[0,1,2,3].map(()=>new THREE.Vector4())},uTorn:{value:Math.max(.35,U.uTorn.value)},uTs:{value:U.uTs.value.map(v=>new THREE.Vector2(Math.max(.35,v.x),v.y))}}),g=new THREE.Group(),k=new THREE.Group();k.position.set(-piv[0],-piv[1],-piv[2]);g.add(k);g.position.set(...piv);
     for(const[geo,cv]of[[L.e.body,false],[L.e.cv,true]])if(geo){const m0=yardMaterial({U:U2,canvas:cv,fall:1}),m=new THREE.Mesh(geo,cv?m0:[m0,m0]);m.receiveShadow=true;m.frustumCulled=false;k.add(m)}return{grp:g,U:U2,keep:groups}}
   dispose(){this.each(l=>{for(const m of Object.values(l.A))if(m&&m.isMaterial)m.dispose();for(const c of l.g.children){if(c.customDepthMaterial)c.customDepthMaterial.dispose();if(c.isLine)c.material.dispose()}})}}
 /* shipyard/crew: one detailed sailor, drawn many times. Eleven bones are bent in the vertex shader from a handful of angles per man, so a ship's whole company is a single
@@ -2882,6 +2886,8 @@ const POSE={
  bucket:(p,u)=>{const t=.5+.5*Math.sin(p);return[.40-.45*t,-.5+.9*t,0,0,.75+.75*t,.05,.55,.25,.55+1.15*t,.05,.75-.45*t,.25,.40,-.35,0,.03]},
  cheer:(p,u)=>{const s=Math.abs(Math.sin(p));return[-.10,0,-.28,0,2.55+.35*s,.28,.45-.3*s,.12*s,2.75-.35*s,.28,.35,.12*s,.10*s,.10*s,0,-.05*s]},
  rail:(p,u)=>[.52,.10*Math.sin(p*.15),-.38,.4*Math.sin(p*.2+u*3),1.05,.18,1.15,.05,1.05,.18,1.15,.38,.02,.32,.03,.03],
+ hammer:(p,u)=>{const t=Math.max(0,Math.sin(p));return[.98,.18,-.45,0,1.05,.22,.65,.05,.75+.95*t,.12,1.15-.7*t,.30,.10,.35,.05,.04]},
+ saw:(p,u)=>{const s=Math.sin(p);return[.78,.2,-.4,0,1.05+.30*s,-.05,.55-.45*s,.35,.85,.18,.4,.12,.45,-.35,.03,.06]},
  row:(p,u)=>{const s=Math.sin(p),c=Math.cos(p);return[.18+.34*s,0,-.12,0,1.22+.12*s,.10,.55-.50*s,1.25-.25*s,1.22+.12*s,.10,.55-.50*s,1.25-.25*s,1.50,1.50,0,.44]},
  paddle:(p,u)=>{const s=Math.sin(p),e=u?1:-1;return[.22+.20*s,.35*e,-.10,0,1.15+.45*s,.18,.55-.2*s,1.45,1.0+.40*s,.10,.8-.3*s,1.45,1.50,1.50,.02,.44]},
  scull:(p,u)=>{const s=Math.sin(p);return[.20+.10*s,.22*s,-.08,.1,1.05+.32*s,.10,.75-.35*s,.18,1.05+.32*s,.05,.75-.35*s,.18,.26,-.24,.05,.02]},
@@ -7384,12 +7390,12 @@ function anchorTick(rd){if(!S||S.sunk){if(S)S.moorLock=false;return}
 const REP_CAP=70;
 function repCap(){return Math.max(REP_CAP,Math.round(S.repFloor||0))}
 function toggleRepair(){if((!S)||mode!=='pirate'||!started||S.sunk)return;if(S.docked){toast('In harbour: the shipwright does the repairs');return}
-  if(!S.repair&&S.hull>=repCap()-.5&&(S.rigK===undefined||S.rigK>=.9)){toast('She is as sound as can be made at sea: a haven\u2019s shipwright can do the rest');return}
-  S.repair=!S.repair;if(S.repair){AIM.sd=0;S.stun=0}toast(S.repair?'Carpenters to work! Patching shot holes and splicing rigging: she sails slowly and the guns are silent until you stop (G)':'Repairs stopped: the gun crews are back at their guns')}
+  if(!S.repair&&S.hull>=repCap()-.5&&(S.rigK===undefined||S.rigK>=.9)){if(!S.mend&&mendNeed()){S.mend=true;toast('Hands aloft! The riggers mend sails and cross new yards as she goes. The guns stay manned');return}if(S.mend&&mendNeed()){toast('The riggers are at it already: a sail at a time');return}toast('She is as sound as can be made at sea: a haven\u2019s shipwright can do the rest');return}
+  S.repair=!S.repair;S.mend=S.repair;if(S.repair){AIM.sd=0;S.stun=0}toast(S.repair?'Carpenters to work! Patching shot holes and splicing rigging: she sails slowly and the guns are silent until you stop (G)':'Repairs stopped: the gun crews are back at their guns')}
 function repairTick(rd){if(!S||!S.repair)return;if(S.sunk||S.docked||PI.board){S.repair=false;return}const ts=C.timeScale||1,cap=repCap();
   if(S.hull<cap)S.hull=Math.min(cap,S.hull+.55*ts*rd);S.leak=Math.max(0,(S.leak||0)-.0004*ts*rd);if(S.rigK!==undefined&&S.rigK<.9)S.rigK=Math.min(.9,S.rigK+.004*ts*rd);
   if(Math.random()<rd*1.5)SND.thud&&SND.thud();
-  if(S.hull>=cap-.01&&(S.rigK===undefined||S.rigK>=.9)){S.repair=false;toast('Repairs done: she is patched to '+Math.round(S.hull)+'%. A haven\u2019s shipwright can do the rest')}}
+  if(S.hull>=cap-.01&&(S.rigK===undefined||S.rigK>=.9)){S.repair=false;toast(mendNeed()?'Her hull is patched to '+Math.round(S.hull)+'% and the guns are manned again. The riggers carry on aloft':'Repairs done: she is patched to '+Math.round(S.hull)+'%. A haven\u2019s shipwright can do the rest')}}
 function repairBlocked(){if(S&&(S.repair||S.careen)){toast(S.careen?'She is hove down on the beach: the guns cannot bear':'The carpenters are at work: stop repairs (G) to fire');return true}return false}
 setInterval(()=>{if((!S))return;const pp=(mode==='pirate'&&!!PI)&&started&&!S.sunk,rb=$('repairBtn'),tr=$('tRepair');if(!rb||!tr)return;
   const need=pp&&!S.docked&&(S.repair||S.hull<repCap()-1||(S.rigK!==undefined&&S.rigK<.88));rb.style.display=pp&&!S.docked?'':'none';tr.style.display=pp&&!S.docked?'':'none';
@@ -7660,7 +7666,7 @@ function careenTry(){const c=careenNear();if(!c)return false;const ts=C.timeScal
 function careenTick(rd){const K=S&&S.careen;if(!K)return;if(S.sunk){S.careen=null;return}K.t+=rd*(C.timeScale||1);S.heel+=(26-S.heel)*Math.min(1,rd*1.2);
   if(Math.random()<rd*1.5)gunSmoke.push({x:S.x+(Math.random()-.5)*10,y:S.y+(Math.random()-.5)*10,z:2,vx:0,vy:0,r:1.5,a:0,l:8});
   if(K.t>=K.T){for(const b of K.fl){if(b.sunk)continue;if(b===S){S.hull=100;S.leak=0;S.flood=0;S.rigK=1;S.holes=[];S.fire=0}else{b.hull=100;if(b.hpMax)b.hp=b.hpMax;b.leak=0;b.dmg=0}}
-    S.careen=null;S.moor=null;S.heel=0;S.stuck=0;{const I=PI.main;if(I&&I.riv&&riverDepth(I,S.x,S.y)>draftOf(S)+1){S.refloat=5*(C.timeScale||1);S.u=0}else floatOff(true)}toast('Careened! '+(K.fl.length>1?'Every hull':'Her hull')+' is scraped, caulked and sound again. Float off and make sail')}}
+    S.brk=null;if(T3)rebuild3(S);S.careen=null;S.moor=null;S.heel=0;S.stuck=0;{const I=PI.main;if(I&&I.riv&&riverDepth(I,S.x,S.y)>draftOf(S)+1){S.refloat=5*(C.timeScale||1);S.u=0}else floatOff(true)}toast('Careened! '+(K.fl.length>1?'Every hull':'Her hull')+' is scraped, caulked and sound again. Float off and make sail')}}
 // the river drawn as a ribbon of water (sea chart and top-down view): wide and deep below the beach, a stream above
 function riverRibbon(c,I,X,Y,sc,col){const P=I.riv;c.save();c.strokeStyle=col;c.lineCap=c.lineJoin='round';
   for(let i=1;i<P.length;i++){c.lineWidth=Math.max(1,2*rivW(i-.5)*sc);c.beginPath();c.moveTo(X(P[i-1].x),Y(P[i-1].y));c.lineTo(X(P[i].x),Y(P[i].y));c.stroke()}c.restore()}
@@ -12029,27 +12035,30 @@ function y3Make(b,k){const TT=TYPES[b.type],lv=y3Liv(b),x=y3Cfg(b),mine=b===S,gr
   o.fl0=[];for(const f of Y.flags||[]){const g=flagMesh(f.w*s,f.h*s,b===S?12:8,skullTex);g.position.set(f.x*s+cx,(f.y>(Y.rigY?Y.rigY[0]:1e9)?Y.rigY[0]+(f.y-Y.rigY[0])*Y.rigY[1]:f.y)*s,f.z*s);inner.add(g);o.fl0.push([g,skullTex]);g.userData.top=f.k==='top';if(f.k==='ens')o.flag=g;else if(!o.pennant)o.pennant=g}if(!o.flag){o.flag=o.pennant;o.pennant=null}regFlagUpd(o,b);
   o.main={set visible(v){o.furlAll=!v;y3Pose(o,b,1)},get visible(){return!o.furlAll}};
   o.ltL=Y.lamps.slice(-3).map((l,i)=>({v:new THREE.Vector3(l[0]*s+cx,l[1]*s,l[2]*s),s:(TT.len>20?2.6:1.6)*Math.max(.7,Math.min(1.2,l[3])),k:'s',c:b.type==='ghost'&&k==='carib/ghost'?LTG:LTW,main:i===0?1:0}));if(!o.ltL.length)o.ltL.push({v:new THREE.Vector3(cx,H.R(1)*s+1,H.L*s*.48),s:2,k:'s',c:LTW,main:1});o.nav=new THREE.Group();
-  ;if(mine)m.each(y3Cast);o.cast=mine;m.U.uTint.value.setScalar(mine?1.16:1.08+.14*y3Hash((b.id||0)+3));if(b.wr===undefined)b.wr=mine||b.fleet?0:(b.merchant?.10:b.navy?.04:.16)+.28*y3Hash((b.id||0)*3+7);y3Wear(o,b,1);y3Pose(o,b,1);return o}
+  ;if(mine)m.each(y3Cast);o.cast=mine;m.U.uTint.value.setScalar(mine?1.16:1.08+.14*y3Hash((b.id||0)+3));if(b.wr===undefined)b.wr=mine||b.fleet?0:(b.merchant?.10:b.navy?.04:.16)+.28*y3Hash((b.id||0)*3+7);m.posed=true;/* from here y3Pose alone says which sails are set */y3Wear(o,b,1);y3Pose(o,b,1);return o}
 const y3Cloth=()=>Y3.cloth||(Y3.cloth=clothMat());
 function y3Cast(l){for(const c of l.g.children)if(c.isMesh){c.castShadow=true;c.receiveShadow=true}}
 // sails, yards, booms and oars follow the wind the same way the old ones did
 function y3Pose(o,b,snap,dt,rt){const m=o.y3,G=m.U.uG.value,side=b.bs>=0?1:-1,k=snap?1:Math.min(1,(dt||.016)*2.6);o.sde+=(side-o.sde)*k;const sd=Math.abs(o.sde)<.04?.04*(o.sde<0?-1:1):o.sde,a=(b.boom||0)*D,yard=(90-(b.boom||0))*.55*D,lf=b.luff||0,eff=b.eff===undefined?.8:b.eff,full=(.25+.75*eff)*(1-lf*.5)+(rt?lf*.25*Math.sin(rt*20):0);
   let vis=1;if(b===S&&!b.sunk&&!b.attract&&typeof FH!=='undefined')vis=FH.plans[fhPlan()].vis;if(o.furlAll||b.docked)vis=.06;else if(b.struck)vis=Math.min(vis,.3);o.vis=o.vis===undefined||snap?vis:o.vis+(vis-o.vis)*Math.min(1,(dt||.016)*2.4);const cut=m.st.cut,v=o.vis,gy=b.brk&&b.brk.y,nj=o.noJib;let q=0;
-  o.yang=-sd*yard;m.inf.forEach((f,i)=>{if(!i||i>=YARD.YG)return;const g=G[i],gone=gy&&gy.includes(i)||cut.some(c=>c[3]!==2&&f.z!==undefined&&Math.abs(f.z-c[0])<c[1]&&f.y>c[2]-1);
+  o.yang=-sd*yard;const v0=v,sf=o.sf;m.inf.forEach((f,i)=>{if(!i||i>=YARD.YG)return;const v=sf&&sf[i]!==undefined?Math.min(v0,sf[i]):v0;const g=G[i],gone=gy&&gy.includes(i)||cut.some(c=>c[3]!==2&&f.z!==undefined&&Math.abs(f.z-c[0])<c[1]&&f.y>c[2]-1);
     if(f.kind==='yard'){/* the lowest sails are brailed up first */const lo=f.yb<(o.y3.Y.H.R(.5)+6),w=v>=.999?0:Math.min(.47,(1-Math.max(.06,lo?v*1.0-.35*(1-v):Math.min(1,v+.42*(v>.3?1:0))))*.5);g.set(o.yang,full,1,gone?1:w)}
     else if(f.kind==='fore')g.set(sd*Math.min(1.45,a)*Math.min(1,(f.k||1)*1.05),Math.max(.12,Math.abs(full)),sd,gone?1:v>=.999?0:Math.min(.46,(1-Math.max(.08,v))*.5));
-    else if(f.kind==='jib')g.set(0,Math.max(.15,Math.abs(full)),sd,v<.35||nj?1:0);else if(f.kind==='oar'){const on=(b.u||0)>.4&&rt;o.row=(o.row||0)+((on?Math.sin(rt*1.6):0)-(o.row||0))*(snap?1:.12);g.set(0,o.row,1,0)}});
+    else if(f.kind==='jib')g.set(0,Math.max(.15,Math.abs(full)),sd,nj||v<.2?1:v>=.62?0:Math.min(.47,(.62-v)*1.12));else if(f.kind==='oar'){const on=(b.u||0)>.4&&rt;o.row=(o.row||0)+((on?Math.sin(rt*1.6):0)-(o.row||0))*(snap?1:.12);g.set(0,o.row,1,0)}});
   for(const y of o.yards)y.yg.rotation.y=o.yang}
 // what the battle has done to her
 function y3Wear(o,b,force){const m=o.y3,H=m.Y.H,mine=b===S,dm=clamp(mine||b.dmg===undefined&&b.hull!==undefined?1-(b.hull===undefined?100:b.hull)/100:(b.dmg||0),0,1),hs=b.holes||[],rk=b.rigK===undefined?1:b.rigK,_=brkMend(o,b,rk),tn=clamp((1-rk)*1.3+(b.dmast?.22:0)+Math.min(6,hs.length)*.035+dm*.45,0,1),fire=b.fire>0?1:0;
-  const sig=hs.length+'|'+Math.round(dm*50)+'|'+Math.round(tn*50)+'|'+(b.dmast?1:0)+'|'+(b.wr*50|0)+'|'+(b.pat||[]).length+'|'+brkSig(b);if(!force&&sig===o.wsig&&!fire)return;const was=Y3.was.get(b);   // kept with the ship, not the model: a refit in port redraws her
+  const sig=hs.length+'|'+Math.round(dm*50)+'|'+Math.round(tn*50)+'|'+(b.dmast?1:0)+'|'+(b.wr*50|0)+'|'+(b.pat||[]).length+'|'+brkSig(b)+'|'+(o.mv||0);if(!force&&sig===o.wsig&&!fire)return;const was=Y3.was.get(b);   // kept with the ship, not the model: a refit in port redraws her
   if(was){if(hs.length<was.n)b.pat=[...(b.pat||[]),...was.hs].slice(-8);   // plugged: new planks show where the shot went in
     if(tn<was.tn-.08)b.pt=Math.min(.85,Math.max(b.pt||0,was.tn*.95));if(dm<was.dm-.25)b.wr=(b.wr||0)*.72}
   b.wr=Math.min(.75,Math.max(b.wr||0,dm*.5+Math.min(8,hs.length)*.02)+(fire?.0006:0));
-  const conv=(h,healed)=>{const L=TYPES.ship.len,z=clamp(h.z/L,-.38,.38)*H.L,t=H.zt(z),lo=.45,hi=H.R(t),f=h.y<3.2?.30+.14*y3Hash(h.z*7):.74+.18*y3Hash(h.z*11);return m.hitAt(h.sd,z,lo+(hi-lo)*f,(healed?-1:1)*(.24+.20*y3Hash(h.z*5+h.y))*Math.pow(H.B/5.5,.55)*1.25)};
-  const open=hs.slice(-9),hits=[...open.map(h=>conv(h)),...(b.pat||[]).slice(-(12-open.length)).map(h=>conv(h,1))].slice(0,12),cut=[];
+  const old=was&&was.sl&&was.slk===m.key&&!force?was.sl:was&&was.slk===m.key?was.sl:null,SL=o.sl||(o.sl=old||m.inf.map(()=>({t:tn,p:b.pt||0,r:tn}))),yard1=!mine||S.docked||S.careen;
+  // a sail tears as she is hit, and stays torn until somebody mends it: the riggers at sea (mend3d.js), or a shipwright in port
+  for(const e of SL){const d=tn-e.r;e.r=tn;if(d>0)e.t=Math.min(1,e.t+d*1.05);else if(yard1&&e.t>tn){e.p=Math.max(e.p,Math.min(.85,e.t));e.t=tn}}
+  const conv=(h,healed)=>{const L=TYPES.ship.len,z=clamp(h.z/L,-.38,.38)*H.L,t=H.zt(z),lo=.45,hi=H.R(t),f=h.y<3.2?.30+.14*y3Hash(h.z*7):.74+.18*y3Hash(h.z*11);return m.hitAt(h.sd,z,lo+(hi-lo)*f,(healed?-1:1)*(.24+.20*y3Hash(h.z*5+h.y))*Math.pow(H.B/5.5,.55)*1.25*(healed?h.g||1:1))};
+  const open=hs.slice(-9),hits=[...open.filter(h=>h.m>0).map(h=>conv({z:h.z,sd:h.sd,y:h.y,g:h.m<.34?.5:h.m<.67?.75:1},1)),...open.map(h=>conv(h)),...(b.pat||[]).slice(-(12-open.length)).map(h=>conv(h,1))].slice(0,12),cut=[];
   for(const i of brkMasts(b))if(o.masts[i])cut.push(y3Cut(o,i));if(b.brk&&b.brk.sp&&o.sprit)cut.push([o.sprit,Math.max(0,Math.min(...o.masts.map(e=>e.z))-o.sprit-.8),-20,2]);
-  o.noJib=!!(b.brk&&b.brk.sp)||cut.some(c=>c[3]!==2&&c[0]<=Math.min(...o.masts.map(e=>e.z))+.5);m.setDamage({wear:clamp(Math.max(b.wr,Math.pow(dm,1.05)*.95),0,1),torn:tn,patch:b.pt||0,hits,cut});o.wsig=sig;Y3.was.set(b,{n:hs.length,hs:hs.slice(-8).map(h=>({z:h.z,sd:h.sd,y:h.y})),tn,dm})}
+  o.noJib=!!(b.brk&&b.brk.sp)||cut.some(c=>c[3]!==2&&c[0]<=Math.min(...o.masts.map(e=>e.z))+.5);m.setDamage({wear:clamp(Math.max(b.wr,Math.pow(dm,1.05)*.95),0,1),torn:tn,patch:b.pt||0,hits,cut,sails:SL});o.wsig=sig;Y3.was.set(b,{n:hs.length,hs:hs.slice(-8).map(h=>({z:h.z,sd:h.sd,y:h.y})),tn,dm,sl:SL,slk:m.key})}
 // which level of detail, from how big she is on the screen
 function y3Lod(o,b,d){const m=o.y3,mine=b===S,big=Math.max(.45,o.TT.len/40),fast=ADQ.mode==='fast'||Y3.lite,c0=m.cur;let q;const h=c=>c0<=c?1.12:.95;   // a little hysteresis
   if(mine)q=fast&&d>45*big?1:d<150*big*(c0<1?1.12:.95)?Y3.top:1;else{const near=COARSE?0:80*big,mid=(COARSE?230:420)*big;q=d<near*h(0)&&!fast?0:d<mid*h(1)?1:2}
@@ -12079,6 +12088,7 @@ function y3Upd(o,rt,dt){dt=Math.max(0,dt||0);const b=o.b,TT=o.TT,WV=T3.WV,L=TT.l
   if(cd<700)y3Guns(o,b,dt);try{cwTick(o,b,dt,Math.hypot(cd,cp.y-6))}catch(e){if(!CW.err){CW.err=String(e&&e.stack||e);console.warn('crew3d',e)}}
   regFlagUpd(o,b);const fv=!b.struck,up=m.st.cut.length===0;for(const[f]of o.fl0)f.visible=fv&&(up||!f.userData.top);if(cd<400)for(const[f]of o.fl0)if(f.visible){f.rotation.y=b.bs*.35;flagWave(f,rt,.1)}
   try{if(cd<700||o.wk)brkUpd(o,b,rt,dt,cd)}catch(e){if(!BRK.err){BRK.err=String(e&&e.stack||e);console.warn('wreck3d',e)}}
+  if(b===S)try{mendTick(o,b,rt,dt)}catch(e){if(!MEND.err){MEND.err=String(e&&e.stack||e);console.warn('mend3d',e)}}
   const td=o.lit===undefined||o.wt===0?todNow():null;if(td){o.lit=clamp((.55-(td.L===undefined?1:td.L))*2.6,0,1);m.U.uLit.value=o.lit;m.each(l=>{if(l.ln)l.ln.material.color.setScalar(.25+.75*(td.L===undefined?1:td.L))})}}
 // shadows are cast by the middle level of detail
 function y3Shadow(r){const sm=r.shadowMap,r0=sm.render;sm.render=function(l,s,c){const o=T3&&S&&T3.boatObj.get(S),m=o&&o.y3,sw=m&&m.cur<1&&m.lod[1]&&l.length?m:null,tq=sw&&sw.cur,cw=l.length&&o&&o.cw?o.cw.co:null,cq=cw&&cw.q<2&&cw.c?cw.q:-1;if(cq>=0){cw.mesh[cq].visible=false;cw.mesh[2].visible=true}if(sw){sw.lod[tq].g.visible=false;sw.lod[1].g.visible=true}try{return r0.call(sm,l,s,c)}finally{if(cq>=0){cw.mesh[cq].visible=true;cw.mesh[2].visible=false}if(sw){sw.lod[tq].g.visible=true;sw.lod[1].g.visible=false}}}}
@@ -12148,6 +12158,10 @@ function cwJobs(o,b){const M=cwMap(o),W=o.cw,J=[],m=o.y3,H=m.Y.H,H2=Math.PI/2,wh
   if(b.fire>0&&o.fireG){const p=o.fireG.position,x=(p.x-o.y3x)/o.y3s,z=p.z/o.y3s;for(let i=0;i<3;i++){const a=i*2.1+.6,X=clamp(x+Math.cos(a)*1.9,-M.half(z),M.half(z)),Z=z+Math.sin(a)*1.9;J.push(['fire'+i,X,M.y(X,Z),Z,Math.atan2(-(x-X),-(z-Z)),'bucket'])}}
   for(const s of[0,1]){const q=hot[s];if(!q||!(q.want||q.hold>0||q.t>=0))continue;M.guns[s].forEach(([x,y,z,sc],i)=>{const sg=s?1:-1,k=1.15*Math.max(.6,sc),yaw=-sg*H2;J.push(['g'+s+i+'a',x-sg*k*1.75,y,z-.42*k-.12,yaw,'gunA',s],['g'+s+i+'b',x-sg*k*1.15,y,z+.62*k+.12,yaw,'gunB',s])})}
   if(b===S&&(S.pump||S.leak>.004))for(let i=0;i<2;i++){const z=H.L*.10;J.push(['pump'+i,i?.75:-.75,M.y(0,z),z,i?H2:-H2,'pump'])}
+  const md=b===S&&o.md;if(md){const a=md.job,h=md.hull;
+    if(a&&a.kind!=='cut'){const z=clamp((a.z||0)+1.4,-H.L*.4,H.L*.4),s=W.hSd,yi=M.yards.find(y=>y.i===a.i);if(a.kind==='sail'&&yi&&(M.shr[0].length||M.shr[1].length))for(let i=0;i<4;i++){const q=i%2;J.push(['m'+a.i+'_'+i,0,0,yi.z,0,'yard',{y:yi,u:(q?1:-1)*(.16+.20*(i>>1)),s:q,mend:1}])}else for(let i=0;i<5;i++){const Z=z+.9*i,X=s*M.half(clamp(Z,-H.L*.42,H.L*.42))*(.70-.11*i);J.push(['mh'+i,X,M.y(X,Z),Z,s>0?-H2-.35:H2+.35,'haul'])}}
+    else if(a)for(let i=0;i<2;i++){const Z=clamp((a.z||0)+i*1.3,-H.L*.4,H.L*.4),X=(a.sd||1)*M.half(Z);J.push(['mc'+i,X,M.y(X,Z),Z,-(a.sd||1)*H2,'hammer'])}
+    if(h){for(let i=0;i<2;i++){const Z=clamp(h.Z+(i-.5)*1.0,-H.L*.42,H.L*.42),X=h.sd*M.half(Z)*1.02;J.push(['mn'+i,X,M.y(X,Z),Z,-h.sd*H2,'hammer'])}const Z=clamp(h.Z+2.6,-H.L*.4,H.L*.4);J.push(['ms',h.sd*M.half(Z)*.45,0,Z,.4,'saw']);J[J.length-1][2]=M.y(J[J.length-1][1],Z)}}
   if(W.work>0&&M.yards.length&&(M.shr[0].length||M.shr[1].length)){const Y=M.yards.filter(y=>y.y<M.yards[M.yards.length-1].y+1),k=b===S?3:1;Y.forEach((y,yi)=>{for(let i=0;i<k;i++){const s=(i+yi)%2,u=(s?1:-1)*(.22+.24*Math.floor((i+1)/2)+.10*(yi%2));J.push(['y'+y.i+'_'+i,0,0,y.z,0,'yard',{y,u,s}])}})}
   if(W.haul>0||W.work>0)for(const mt of(o.masts||[]).slice(0,3)){const s=W.hSd,z=clamp(mt.z+1.6,-H.L*.4,H.L*.4),h=M.half(z)*.80;for(let i=0;i<3;i++)J.push(['h'+Math.round(mt.z)+i,s*h*(1-.17*i),0,z+.95*i,s>0?-H2-.35:H2+.35,'haul'])}
   if(m.Y.tops.length&&M.shr[0].length)J.push(['look',m.Y.tops[0][0],m.Y.tops[0][1],m.Y.tops[0][2]-.6,0,'lookout',{top:m.Y.tops[0]}]);
@@ -12177,7 +12191,8 @@ function cwStep(o,b,a,dt){const M=cwMap(o),TP=CW.tp||(CW.tp=new Float32Array(16)
     else if(act==='lookout'){act='scope';yaw=2.6*Math.sin(a.t*.11);a.prop=2}
     else if(act==='gunA'||act==='gunB'){const q=o.gn[j[6]],B=act==='gunB';if(q.t>=0){if(q.t<.9){act='brace'}else{act=B?'ram':'crouch';a.prop=B?3:0;ph=a.t*3.2}}else if(q.run<.97&&q.want){act='push';ph=a.t*5}else if(o.cw.cheer>0){act='cheer';ph=a.t*6}else act=B?'ready':'crouch',a.prop=0;if(act==='ready')act='stand'}
     else if(act==='haul')ph=a.t*2.6+a.sd*.8;else if(act==='pump')ph=a.t*3.4+(j[0]==='pump1'?Math.PI:0);else if(act==='bucket'){ph=a.t*3.2+a.sd*6;a.prop=4}else if(act==='scrub')ph=a.t*4.5;else if(act==='mop'){ph=a.t*2.4;a.prop=5}
-    else if(act==='yard'){const e=j[6],y=e.y,an=o.yang||0,c=Math.cos(an),s=Math.sin(an),lx=e.u*y.w,lz=(y.fz||0)+.42,X=(y.x0||0)+lx*c+lz*s,Z=y.z-lx*s+lz*c,Yy=y.y-.98;a.x+=(X-a.x)*Math.min(1,dt*2.2);a.z+=(Z-a.z)*Math.min(1,dt*2.2);a.y+=(Yy-a.y)*Math.min(1,dt*2.2);yaw=an;ph=a.t*3.6+a.sd*5;if(o.cw.work<=0)act='stand'}
+    else if(act==='yard'){const e=j[6],y=e.y,an=o.yang||0,c=Math.cos(an),s=Math.sin(an),lx=e.u*y.w,lz=(y.fz||0)+.42,X=(y.x0||0)+lx*c+lz*s,Z=y.z-lx*s+lz*c,Yy=y.y-.98;a.x+=(X-a.x)*Math.min(1,dt*2.2);a.z+=(Z-a.z)*Math.min(1,dt*2.2);a.y+=(Yy-a.y)*Math.min(1,dt*2.2);yaw=an;ph=a.t*3.6+a.sd*5;if(o.cw.work<=0&&!e.mend)act='stand'}
+    else if(act==='hammer')ph=a.t*7+a.sd*6;else if(act==='saw')ph=a.t*6
     if(o.cw.cheer>0&&j[0]==='idle'){act='cheer';ph=a.t*6}else if(o.cw.duck>0&&(j[0]==='idle'||act==='stand')){act='brace'}
     cwYaw(a,yaw,Math.min(1,dt*5));YARD.crewPose(act,ph,u,TP)}
   for(let i=0;i<16;i++)a.P[i]+=(TP[i]-a.P[i])*k}
@@ -12208,7 +12223,7 @@ function c3Pick(c){const T=YARD.CRAFT[ENV_ACT]||YARD.CRAFT.carib,g=c.role==='tra
 function c3Make(c,G){for(const x of C3.all)if(x.c3.G!==T3.pirG&&x.c3.G!==LIFE.G)c3Drop(x);   // boats of a sea we have left
   const[name,n]=c3Pick(c),k='craft/'+name,lv=String(n%4);if(!YARD.FLEET[k])return false;let q=y3Has(k,lv,1,null)?1:2;y3Want(k,lv,2,null);if(!y3Has(k,lv,q,null))YARD.shipRough(k,lv,q,null);
   const m=new YARD.ShipModel(k,lv,{R:T3.r,q,mark:YARD.yardMark(),tm:Y3.tm}),H=m.Y.H,grp=new THREE.Group(),bob=new THREE.Group();grp.add(bob);bob.add(m.grp);m.grp.position.x=-((m.Y.info&&m.Y.info.cx)||0);grp.rotation.order='YXZ';m.U.uSunV=SAILSUN.v;m.U.uSunC=SAILSUN.c;m.U.uTint.value.setScalar(c.role==='smug'?.62:1.24+.12*Math.random());m.U.uWear.value=.05+.2*Math.random();
-  const kind=C3.kind[ENV_ACT]||'pirate',men=(m.Y.men||[]).slice(0,c.moor?1:9);c.c3={m,grp,bob,G,fl:y3Lines(k,H,1,H.L),bw:H.B,y:null,p:0,r:0,sd:1,vis:c.moor?.06:1,t:0,k:0,looks:men.map((_,i)=>YARD.crewLook(kind,i*5+n*3+1,0)),men,oar:m.inf.some(f=>f.kind==='oar'),wl:H.X(.5,.08),wlf:clamp(H.X(.96,.08)/Math.max(.05,H.X(.5,.08)),0,1)};
+  m.posed=true;const kind=C3.kind[ENV_ACT]||'pirate',men=(m.Y.men||[]).slice(0,c.moor?1:9);c.c3={m,grp,bob,G,fl:y3Lines(k,H,1,H.L),bw:H.B,y:null,p:0,r:0,sd:1,vis:c.moor?.06:1,t:0,k:0,looks:men.map((_,i)=>YARD.crewLook(kind,i*5+n*3+1,0)),men,oar:m.inf.some(f=>f.kind==='oar'),wl:H.X(.5,.08),wlf:clamp(H.X(.96,.08)/Math.max(.05,H.X(.5,.08)),0,1)};
   if(m.Y.lamps.length&&typeof glowTex==='function'){const l=m.Y.lamps[0],s=new THREE.Sprite(C3.gl||(C3.gl=new THREE.SpriteMaterial({map:glowTex(),color:0xffb45a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));s.position.set(l[0],l[1],l[2]);s.scale.setScalar(2.4);s.visible=false;m.grp.add(s);c.c3.lamp=s}
   G.add(grp);C3.all.add(c);return true}
 function c3Drop(c){const o=c.c3;if(o.grp.parent)o.grp.parent.remove(o.grp);o.m.dispose();c.c3=null;C3.all.delete(c)}
@@ -12242,11 +12257,11 @@ function c3People(rt){const V=C3.vis;if(!C3.co||C3.sc!==T3.sc){if(!V.length)retu
 const BRK={err:null,pl:null,P:[],n:SMALL.matches?46:90};
 const brkMasts=b=>{const k=b.brk,L=k&&k.m?k.m.slice():[];if(b.dmast&&!L.includes(0))L.unshift(0);return L},brkSig=b=>b.brk?JSON.stringify(b.brk):'';
 const brkOf=b=>b.brk||(b.brk={m:[],y:[],sp:0});
-// repaired rigging: everything is crossed again
-function brkMend(o,b,rk){if(b.brk&&!b.dmast&&!b.sunk&&rk>.93&&!(b.brk.t>Wd.t)){b.brk=null;brkClear(o)}return 0}
+// what is gone stays gone until it is mended: by her own hands at sea (mend3d.js), by the shipwrights in port, or, for other ships, out of your sight
+function brkMend(o,b,rk){const away=b===S?b.docked||b.careen:S&&(S.docked||dist(b,S)>650);if(b.brk&&away&&!b.dmast&&!b.sunk&&rk>.93&&!(b.brk.t>Wd.t)){b.brk=null;brkClear(o)}return 0}
 function brkClear(o){for(const w of o.wk||[]){if(w.p.grp.parent)w.p.grp.parent.remove(w.p.grp);w.p.grp.traverse(m=>{if(m.isMesh)for(const q of[].concat(m.material))q.dispose()})}o.wk=null;if(o.rope){o.rope.visible=false}}
 /* a broadside or chain shot has gone home */
-{const h0=shipHit0;shipHit0=function(t,by,am){const was=!!t.dmast,r=h0(t,by,am);try{if(am!=='fire'&&am!=='reef')brkHit(t,by,am,was)}catch(e){}return r}}
+{const h0=shipHit0;shipHit0=function(t,by,am){const was=!!t.dmast,u0=t.hull,n0=(t.holes||[]).length,r=h0(t,by,am);try{const hurt=t!==S||t.hull<u0||(t.holes||[]).length>n0||!!t.dmast!==was;if(hurt&&am!=='fire'&&am!=='reef')brkHit(t,by,am,was)}catch(e){}return r}}
 function brkHit(b,by,am,was){const o=T3&&T3.boatObj.get(b);if(!o||!o.y3||!o.masts)return;const sd=((by.x-b.x)*Math.cos(b.h)+(by.y-b.y)*Math.sin(b.h))>0?1:-1,k=o.y3s,H=o.y3.Y.H,near=dist(b,S)<450,chain=am==='chain',K=brkOf(b);K.t=Wd.t+20*(C.timeScale||1);
   if(near&&!chain){const h=(b.holes||[])[b.holes?b.holes.length-1:0];brkPlanks(o,b,h?h.sd:sd,h?clamp(h.z/TYPES.ship.len,-.4,.4)*H.L*k:(Math.random()-.5)*H.L*.6*k,6+Math.floor(Math.random()*6))}
   const rk=b.rigK===undefined?1:b.rigK,dm=b===S?1-S.hull/100:(b.dmg||0),yd=o.y3.inf.map((f,i)=>i).filter(i=>{const f=o.y3.inf[i];return f.kind==='yard'&&f.w>3&&!K.y.includes(i)&&!o.y3.st.cut.some(c=>Math.abs(f.z-c[0])<c[1]&&f.y>c[2]-1)});
@@ -12303,6 +12318,70 @@ function brkRopes(o,b,rt){const NR=12,NS=9;if(!o.rope){const g=new THREE.BufferG
   for(;k<A.length;k++)A[k]=0;P.needsUpdate=true;o.rope.visible=true}
 {const d0=damage3D;damage3D=function(rt,dt){for(const[b,o]of T3.boatObj)if(o.y3&&b.mastFall){if(!(o.wk||[]).some(w=>w.kind==='mast'))brkMast(o,b,0,b.mastFall.sd);b.mastFall=null}d0(rt,dt);try{brkPlankTick(rt,dt)}catch(e){if(!BRK.err)BRK.err=String(e.stack)}}}
 {const c0=rebuild3;rebuild3=function(b){const o=T3&&T3.boatObj.get(b);if(o&&o.wk)brkClear(o);return c0(b)}}
+/* ---- games/broadside/mend3d.js ---- */
+/* broadside/mend3d: your own ship is repaired by her people, a job at a time, while she sails. Nothing appears or vanishes in the open.
+ *   Wreckage   whatever still hangs or drags is cut away first
+ *   Masts      a jury topmast comes up from the deck, is swayed upright and stepped, with its yards crossed and sails furled. (The mainmast shot out of her needs a haven.)
+ *   Yards      a broken yard is lowered to the deck; a new one goes up fore and aft, is squared at its place, and only then is the sail let fall
+ *   Bowsprit   hauled inboard, fished and run out again
+ *   Sails      one at a time: clewed up, patched by topmen on the yard, let fall again. The old holes come back as patches
+ *   Hull       carpenters over the rail nail boards across one shot hole at a time
+ * S.mend = the riggers have orders. They finish the job in hand if you stop them or she is hit, and wait while the guns are in action.
+ * Looks only: hull, leak and speed still recover as repairTick says. o.md = {job, hull}, o.sf = how far each sail being handled is let fall (0-1). */
+const MEND={err:null,said:0};
+const mdEase=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
+const mdGone=(o,b,i)=>{const f=o.y3.inf[i];return!!(b.brk&&b.brk.y.includes(i))||o.y3.st.cut.some(c=>c[3]!==2&&f.z!==undefined&&Math.abs(f.z-c[0])<c[1]&&f.y>c[2]-1)};
+const mdTorn=(o,b)=>{const L=[];o.y3.inf.forEach((f,i)=>{if(i&&i<YARD.YG&&(f.kind==='yard'||f.kind==='fore'||f.kind==='jib')&&o.sl&&o.sl[i]&&o.sl[i].t>.08&&!mdGone(o,b,i)&&!(f.kind==='jib'&&o.noJib))L.push(i)});return L.sort((p,q)=>(o.y3.inf[p].y||0)-(o.y3.inf[q].y||0))};
+const mdMasts=b=>(b.brk&&b.brk.m||[]).filter(i=>i>0);
+const mdYards=(o,b)=>(b.brk&&b.brk.y||[]).filter(i=>{const f=o.y3.inf[i];return f&&!o.y3.st.cut.some(c=>c[3]!==2&&Math.abs(f.z-c[0])<c[1]&&f.y>c[2]-1)});
+function mendNeed(){const o=T3&&S&&T3.boatObj.get(S);if(!o||!o.y3)return 0;return(o.wk||[]).filter(w=>!w.loose&&w.kind==='mast').length+mdMasts(S).length+mdYards(o,S).length+(S.brk&&S.brk.sp?1:0)+mdTorn(o,S).length+(S.holes||[]).length+(o.md&&o.md.job?1:0)}
+function mdDrop(p){if(p.grp.parent)p.grp.parent.remove(p.grp);p.grp.traverse(m=>{if(m.isMesh)for(const q of[].concat(m.material))q.dispose()})}
+const mdDeck=(o,z)=>{const y=cwDeck(o,0,z);return y>0?y:o.y3.Y.H.U(clamp(o.y3.Y.H.zt(z),0,1))};
+// take over a piece that is still hanging, so it is lowered rather than swapped
+function mdTake(o,kind,i){const w=(o.wk||[]).find(w=>w.kind===kind&&!w.loose&&(i===undefined||w.i===i));if(!w)return null;o.wk=o.wk.filter(x=>x!==w);if(!o.wk.length)o.wk=null;return w}
+const mdFurl=(p,k)=>p.U.uG.value.forEach((g,i)=>{if(p.keep.has(i))g.w=Math.max(.001,.46*k)});
+const mdSound=(o,p)=>{if(p.sound)return;try{const Y=SND.Y;if(!Y||!Y.ac||Y.ac.state!=='running'||!SND.on)return;const t=Y.now();Y.burst('bandpass',780+Math.random()*260,.045,.035,t,2.2);Y.burst('lowpass',260,.05,.03,t+.004,1)}catch(e){}};
+function mdNext(o,b){const wk=(o.wk||[]).find(w=>!w.loose&&w.kind==='mast');if(wk){if(wk.hit&&wk.k===1)wk.life=Math.min(wk.life,wk.t+3.5);return{kind:'cut',w:wk,t:0,z:wk.z,sd:wk.sd}}
+  const M=o.y3,inf=M.inf,U=M.U,m=mdMasts(b);
+  if(m.length){const i=m[0],e=o.masts[i];if(!e){b.brk.m=b.brk.m.filter(x=>x!==i);return null}const c=y3Cut(o,i),G=new Set();inf.forEach((f,q)=>{if(q&&f.z!==undefined&&Math.abs(f.z-c[0])<c[1]&&f.y>c[2]-1&&!b.brk.y.includes(q))G.add(q)});const p=M.piece(1,c,G,[0,c[2]+.2,c[0]]);mdNew(o,p);mdFurl(p,1);brkIn(o,p.grp);return{kind:'mast',i,p,t:0,T:15,z:c[0],y1:c[2]+.2,G,fw:c[0]>M.Y.H.L*.12?-1:1,top:null}}
+  const y=mdYards(o,b).sort((p,q)=>inf[p].y-inf[q].y);
+  if(y.length){const i=y[0],P=U.uP.value[i],w=mdTake(o,'yard',i);let p;if(w)p=w.p;else{p=M.piece(2,[i],new Set([i]),[P.x,P.y,P.z]);brkIn(o,p.grp)}const g=p.grp;return{kind:'yard',i,p,t:w?0:4,T:14,z:P.z,y1:P.y,x1:P.x,down:!!w,a:[g.position.x,g.position.y,g.rotation.x,g.rotation.y,g.rotation.z]}}
+  if(b.brk&&b.brk.sp){const Y=M.Y,q=Y.spritP,w=mdTake(o,'sprit');let p;if(w)p=w.p;else{p=M.piece(3,[q[2]],new Set(inf.map((f,i)=>f.kind==='jib'?i:-1).filter(i=>i>0)),[0,q[1],q[2]]);brkIn(o,p.grp)}return{kind:'sprit',p,t:w?0:4,T:11,z:q[2]+3,z1:q[2],y1:q[1],a:[p.grp.rotation.x,p.grp.rotation.y]}}
+  const s=mdTorn(o,b);if(s.length){const i=s[0],f=inf[i];return{kind:'sail',i,t:0,T:8,z:f.z===undefined?U.uP.value[i].z:f.z}}
+  return null}
+const mdNew=(o,p)=>p.U.uTs.value.forEach(v=>v.set(0,0));
+// the halyard: from the men on deck up to the masthead and down to what is being hoisted
+function mdLine(o,j,a,top,z){if(!j.ln){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(18),3));j.ln=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x4a3c2c}));j.ln.frustumCulled=false;o.y3.grp.add(j.ln)}const s=o.cw?o.cw.hSd:1,A=j.ln.geometry.attributes.position,d=mdDeck(o,z+2),x=s*o.y3.Y.H.X(clamp(o.y3.Y.H.zt(z+2),0,1),d)*.55;A.array.set([...a,...top,...a.map((v,i)=>i===0?v+.5:v),...top,...top,x,d+1.2,z+2]);A.needsUpdate=true}
+function mdDone(o,b,j){if(j.p)mdDrop(j.p);if(j.ln){j.ln.parent.remove(j.ln);j.ln.geometry.dispose();j.ln.material.dispose()}const sf=o.sf||(o.sf={}),fresh=i=>{sf[i]=.08;if(o.sl&&o.sl[i]){o.sl[i].t=0;o.sl[i].p=0}};
+  if(j.kind==='mast'){b.brk.m=b.brk.m.filter(x=>x!==j.i);let n=0;for(const i of j.G){fresh(i);sf[i]=.08-.12*n++}}else if(j.kind==='yard'){b.brk.y=b.brk.y.filter(x=>x!==j.i);fresh(j.i)}else if(j.kind==='sprit'){b.brk.sp=0;o.y3.inf.forEach((f,i)=>{if(f.kind==='jib')fresh(i)})}
+  if(b.brk&&!b.brk.m.length&&!b.brk.y.length&&!b.brk.sp&&!b.dmast)b.brk=null;o.mv=(o.mv||0)+1;y3Wear(o,b,1);y3Pose(o,b,0,0,0)}
+function mdStep(o,b,j,dt,rt){j.t+=dt;const M=o.y3,sf=o.sf||(o.sf={});
+  if(j.kind==='cut')return!(o.wk||[]).includes(j.w)||j.w.loose||j.t>25;
+  if(j.kind==='sail'){const e=o.sl[j.i];if(!e)return true;if(!j.done){sf[j.i]=Math.max(.08,Math.min(1,sf[j.i]===undefined?1:sf[j.i])-dt*.55);if(j.t>6.5){j.done=1;e.p=Math.max(e.p,Math.min(.85,e.t));e.t=0;o.mv=(o.mv||0)+1;y3Wear(o,b)}}return j.t>j.T}
+  const g=j.p.grp,R=g.rotation,sw=.035*Math.sin(rt*1.5);R.order='YXZ';
+  if(j.kind==='yard'){const H=mdDeck(o,j.z),low=H+.9,gx=j.p.U.uG.value[j.i];
+    if(j.t<4){const k=mdEase(j.t/4);mdFurl(j.p,k);g.position.x=j.a[0]*(1-k)+j.x1*k;g.position.y=j.a[1]+(low-j.a[1])*k;R.set(j.a[2]*(1-k),j.a[3]*(1-k)+1.5*k,j.a[4]*(1-k));gx.x*=1-k*.2}
+    else{if(!j.nw){j.nw=1;mdNew(o,j.p);mdFurl(j.p,1);gx.x=0}const q=(j.t-4)/(j.T-4),k=mdEase(q*1.06),y0=j.down?low:low-2.6*(1-mdEase(q*5));g.position.set(j.x1,Math.min(j.y1,y0+(j.y1-low)*k+(j.down?0:0)),j.z);R.set(sw*(1-k),1.5+(o.yang-1.5)*mdEase((q-.55)/.42),sw*1.6*(1-k))}
+    const mt=(o.masts||[]).reduce((p,c)=>!p||Math.abs(c.z-j.z)<Math.abs(p.z-j.z)?c:p,null);mdLine(o,j,[j.x1-.25,g.position.y+.1,j.z],[0,Math.max(j.y1+1.2,mt&&!mdMastCut(o,mt)?Math.min(mt.y,j.y1+5):j.y1+1.2),mt?mt.z:j.z],j.z)}
+  else if(j.kind==='mast'){const k=j.t/j.T,up=mdEase((k-.18)/.62),lift=mdEase((k-.30)/.66),H=mdDeck(o,j.z),low=H-1.8+2.6*mdEase(k/.16);g.position.set(0,low+(j.y1-low)*lift,j.z);R.set(j.fw*1.36*(1-up)+sw*(1-up),0,sw*(1-up))
+    ;const f=[0,H+9,j.z-j.fw*5],l=Math.max(3,(o.masts[j.i].y-j.y1)*.6);mdLine(o,j,[0,g.position.y+Math.cos(R.x)*l,j.z+Math.sin(R.x)*l],f,j.z)}
+  else{const l=5.5;if(j.t<4){const k=mdEase(j.t/4);R.set(j.a[0]*(1-k),j.a[1]*(1-k),0);g.position.set(0,j.y1+.25*k,j.z1+l*k);mdFurl(j.p,k)}else{if(!j.nw){j.nw=1;mdNew(o,j.p);j.p.U.uG.value.forEach((q,i)=>{if(j.p.keep.has(i))q.w=1})}const k=mdEase((j.t-4)/(j.T-4));R.set(0,0,0);g.position.set(0,j.y1+.25*(1-k),j.z1+l*(1-k))}}
+  return j.t>=j.T}
+const mdMastCut=(o,m)=>o.y3.st.cut.some(c=>c[3]!==2&&Math.abs(m.z-c[0])<c[1]);
+function mendTick(o,b,rt,dt){if(!o.y3||!(dt>0))return;const md=o.md||(o.md={job:null,hull:null,wait:0,hit:b.hull}),port=b.docked||b.careen;
+  // sails that have been handled are let fall again
+  if(o.sf)for(const i in o.sf){if(md.job&&md.job.kind==='sail'&&+i===md.job.i&&!md.job.done)continue;o.sf[i]+=dt*.38;if(o.sf[i]>=1)delete o.sf[i]}
+  if(b.sunk||port){if(md.job){const j=md.job;md.job=null;if(j.kind!=='cut'&&j.kind!=='sail')mdDone(o,b,j)}md.hull=null;b.mend=false;return}
+  if(b.hull<md.hit-1.5){if(b.mend&&!b.repair){b.mend=false;toast('Hit again! The riggers come down: order repairs once it is quiet (G)')}md.wait=6}md.hit=b.hull;md.wait-=dt;
+  if(!b.mend&&!md.job&&b.hull>=99.9&&TYPES[b.type].haunted&&mendNeed())b.mend=true;   // a haunted ship sees to herself
+  const quiet=md.wait<=0&&(b.repair||!(o.cw&&o.cw.hot)),go=b.mend&&quiet&&!(PI&&PI.board);
+  if(!md.job&&go){md.job=mdNext(o,b);if(!md.job&&!md.hull&&!(b.holes||[]).length&&!b.repair){b.mend=false;toast(b.dmast?'The riggers are done. A haven must step you a new mainmast':'The riggers are done: every sail is drawing again')}}
+  if(md.job){const j=md.job;if(mdStep(o,b,j,dt,rt)){md.job=null;if(j.kind!=='cut'&&j.kind!=='sail')mdDone(o,b,j)}else if(j.kind==='mast'||j.kind==='yard'||j.kind==='sprit'){o.creak=(o.creak||0)-dt;if(o.creak<0){o.creak=1.6;SND.thud&&SND.thud()}}}
+  // the carpenters, one hole at a time
+  if(!md.hull&&go&&b.holes&&b.holes.length){const h=b.holes[0],H=o.y3.Y.H;h.m=h.m||0;md.hull={h,sd:h.sd,Z:clamp(h.z/TYPES.ship.len,-.38,.38)*H.L,k:0}}
+  const u=md.hull;if(u){if(!(b.holes||[]).includes(u.h)){md.hull=null;return}const m0=u.h.m;u.h.m=Math.min(1,m0+dt/7.5);u.k-=dt;if(u.k<0){u.k=.45+Math.random()*.2;mdSound(o,u)}const st=m=>m<=.02?0:m<.34?1:m<.67?2:3;
+    if(u.h.m>=1){b.holes=b.holes.filter(x=>x!==u.h);b.pat=[...(b.pat||[]),{z:u.h.z,sd:u.h.sd,y:u.h.y}].slice(-8);const w=Y3.was.get(b);if(w){w.n=b.holes.length;w.hs=b.holes.slice(-8).map(h=>({z:h.z,sd:h.sd,y:h.y}))}md.hull=null;o.mv=(o.mv||0)+1;y3Wear(o,b)}else if(st(u.h.m)!==st(m0)){o.mv=(o.mv||0)+1;y3Wear(o,b)}}}
+{const c0=rebuild3;rebuild3=function(b){const o=T3&&T3.boatObj.get(b);if(o&&o.md&&o.md.job){const j=o.md.job;if(j.p)mdDrop(j.p);if(j.ln&&j.ln.parent)j.ln.parent.remove(j.ln);o.md=null}return c0(b)}}
 /* ---- games/broadside/main.js ---- */
 /* broadside/main: Broadside-only part */
 /* windward/main: debug hook and boot. window.WW exposes live state for tests and tinkering. */
