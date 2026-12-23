@@ -6600,7 +6600,7 @@ function chartDraw(){if(!SEAC.open)return;const cv=$('scC'),r=cv.getBoundingClie
       for(const[col,t,dot]of row){c.fillStyle=col;c.strokeStyle='rgba(0,0,0,.6)';c.beginPath();dot?c.arc(x+5,y-4,4,0,7):c.rect(x,y-9,9,9);c.fill();c.stroke();c.fillStyle='#f3e6c8';c.fillText(t,x+15,y);x+=c.measureText(t).width+30}})}
   chartMap(c,W2,H2,X,Y,sc)}
 // a small map badge on the compass so players know it opens the chart
-function compassMapBadge(c){if((mode!=='pirate'))return;c.save();c.translate(102,102);c.fillStyle='rgba(30,18,8,.9)';c.strokeStyle='#d9a441';c.lineWidth=2;c.beginPath();c.arc(0,0,17,0,7);c.fill();c.stroke();
+function compassMapBadge(c){if(mode!=='pirate'||window.htRow&&htRow())return;c.save();c.translate(102,102);c.fillStyle='rgba(30,18,8,.9)';c.strokeStyle='#d9a441';c.lineWidth=2;c.beginPath();c.arc(0,0,17,0,7);c.fill();c.stroke();
   c.fillStyle='#f3e6c8';c.beginPath();c.moveTo(-10,-7);c.lineTo(-3,-9);c.lineTo(3,-7);c.lineTo(10,-9);c.lineTo(10,7);c.lineTo(3,9);c.lineTo(-3,7);c.lineTo(-10,9);c.closePath();c.fill();
   c.strokeStyle='#7a5a2a';c.lineWidth=1.2;c.beginPath();c.moveTo(-3,-9);c.lineTo(-3,7);c.moveTo(3,-7);c.lineTo(3,9);c.stroke();c.fillStyle='#c0262c';c.beginPath();c.arc(6,-1,1.8,0,7);c.fill();
   if(PI&&PI.bury&&PI.bury.some(b=>b.found&&!b.dug)){c.fillStyle='#ff3030';c.beginPath();c.arc(12,-12,4.5,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=1.2;c.stroke()}c.restore()}
@@ -10030,7 +10030,7 @@ function navDraw2D(sx,sy){if(!NAV.dest||!NAV.route||!S||mode!=='pirate')return;c
 function navSync(){const b=$('navBtn');if(b){const show=mode==='pirate'&&started&&!!S&&!S.attract&&!!NAV.dest;b.hidden=!show;b.classList.toggle('on',NAV.on);b.setAttribute('aria-pressed',NAV.on?'true':'false');b.title=NAV.on?'Take the helm back (J)':'Steer for me (J)';if(show)navPlace(b)}
   const bar=$('navBar');if(bar){bar.hidden=!(SEAC.open&&NAV.dest);const s=bar.querySelector('[data-n=go]');if(s)s.textContent=NAV.on?'\u2638 Steering\u2026':'\u2638 Steer for me'}}
 // the wheel button sits under the compass, below the zoom buttons when they share that corner
-function navPlace(b){const c=$('compass'),P=b.offsetParent;if(!c||!P)return;const r=c.getBoundingClientRect(),pr=P.getBoundingClientRect(),z=$('fabZ');let y=r.bottom;
+function navPlace(b){const c=$('compass'),P=b.offsetParent;if(!c||!P)return;const r=c.getBoundingClientRect(),pr=P.getBoundingClientRect(),z=$('fabZ');let y=window.htRow&&htRow()?$('inst').getBoundingClientRect().bottom:r.bottom;
   if(z&&z.offsetParent){const q=z.getBoundingClientRect();if(q.width&&Math.abs((q.left+q.right)/2-(r.left+r.right)/2)<70&&q.top<r.bottom+80)y=Math.max(y,q.bottom)}
   const t=Math.round(y-pr.top+10)+'px',rt=Math.round(pr.right-(r.left+r.right)/2-22)+'px';if(b.style.top!==t)b.style.top=t;if(b.style.right!==rt)b.style.right=rt}
 {const o=hud;hud=function(){o();navSync()}}
@@ -11402,10 +11402,17 @@ setInterval(()=>{const r=document.documentElement,open=r.hasAttribute('data-hudx
     if(started&&!paused&&!MP.on){togglePause();pausedByLog=true}seen=CLOG.log.e.length;b.classList.remove('new');CLOG.open(CLOG.log.e.length)};   // opens at the latest entry
   b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();openLog();b.blur()});
   const c=$('compass');if(c&&c.parentNode)c.parentNode.appendChild(b);
+  // on a computer the instrument panel has room: chart and log are a pair of labelled buttons in it, between the wind key and the small chart
+  const row=document.createElement('div');row.id='instBtns';row.hidden=true;const mb=document.createElement('button');mb.id='mapBtn2';mb.type='button';mb.title='Sea chart (Tab)';mb.setAttribute('aria-label','Open the sea chart');
+  mb.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#f3e6c8" stroke="#5a3519" stroke-width="1.3" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#8a6a44" stroke-width="1.1"/><circle cx="17.8" cy="11" r="1.7" fill="#c0262c"/></svg><span>Chart</span>';
+  mb.addEventListener('pointerdown',e=>e.stopPropagation());mb.addEventListener('click',e=>{e.stopPropagation();chartOpen();mb.blur()});row.appendChild(mb);b.insertAdjacentHTML('beforeend','<span class="lb">Log</span>');
+  const pc=$('polarC'),ins=c&&c.parentNode;if(pc&&ins){ins.insertBefore(row,pc)}
+  st.textContent+='#logBtn .lb{display:none}#instBtns{display:flex;gap:8px;justify-content:center;margin:4px 0 6px}#instBtns[hidden]{display:none}#instBtns button{position:relative!important;left:auto!important;top:auto!important;width:72px!important;height:34px!important;min-width:0!important;min-height:0!important;aspect-ratio:auto;box-sizing:border-box!important;margin:0!important;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:9px!important;border:1.5px solid #d9a441;background:linear-gradient(#5a3a1c,#2e1b0c);color:#f3e6c8;font:600 14px/1 "Barlow Semi Condensed",system-ui,sans-serif;cursor:pointer;pointer-events:auto;box-shadow:0 2px 5px rgba(0,0,0,.4)}#instBtns button[hidden]{display:none}#instBtns button:hover{background:linear-gradient(#6d4824,#3a2411)}#instBtns #logBtn .lb{display:inline}#instBtns button.dot::after{content:"";position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:#ff3030;border:1.5px solid #fff}';
+  const wide=()=>!!(pc&&pc.offsetWidth>0&&c.offsetWidth>=100);window.htRow=()=>!row.hidden;
   addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!e.repeat&&mode==='pirate'&&started&&!/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||'')&&$('clBook')?.hidden!==false){e.preventDefault();openLog()}});
   // resume when the book closes (only if opening it paused the game)
   const watch=()=>{const bk=$('clBook');if(!bk){setTimeout(watch,500);return}new MutationObserver(()=>{if(bk.hidden&&pausedByLog){pausedByLog=false;if(paused)togglePause()}}).observe(bk,{attributes:true,attributeFilter:['hidden']})};watch();
-  setInterval(()=>{const show=started&&htLogOn()&&!SEAC.open&&!document.querySelector('.ov:not([hidden]),#melee:not([hidden]),#rfight:not([hidden]),#kfight:not([hidden])');b.hidden=!show;document.documentElement.classList.toggle('hasLog',show);if(!show)return;
+  setInterval(()=>{const show=started&&htLogOn()&&!SEAC.open&&!document.querySelector('.ov:not([hidden]),#melee:not([hidden]),#rfight:not([hidden]),#kfight:not([hidden])');b.hidden=!show;const w=mode==='pirate'&&!!PI&&wide();if(row.hidden===w)row.hidden=!w;const home=w?row:ins;if(home&&b.parentNode!==home)home.appendChild(b);if(w)mb.classList.toggle('dot',!!(PI.bury&&PI.bury.some(q=>q.found&&!q.dug)));document.documentElement.classList.toggle('hasLog',show);if(!show)return;if(w){const n=CLOG.log?CLOG.log.e.length:0;b.classList.toggle('new',n>seen&&n>1);return}
     const n=CLOG.log?CLOG.log.e.length:0;b.classList.toggle('new',n>seen&&n>1);
     const r=c.getBoundingClientRect(),P=b.offsetParent&&b.offsetParent.getBoundingClientRect();if(!P||!r.width)return;
     const l=Math.round(r.left-P.left+r.width/2-20)+'px',t=Math.round(r.bottom-P.top+6)+'px';if(b.style.left!==l)b.style.left=l;if(b.style.top!==t)b.style.top=t},300)}
