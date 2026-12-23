@@ -3808,7 +3808,7 @@ $('o_penStyle').onchange=e=>{O.penStyle=e.target.value;saveOpts();toast(O.penSty
  *   wind     long (13 s) stereo noise shaped like real wind: a low body, two wandering "moans", and turbulence that grows with the wind you feel
  *   rigging  the wires sing at the real pitch for the wind speed and wire size (f = 0.2 V / d), from about 13 knots
  *   water    a bubble track along the hull that quickens with boat speed, a wash that surges as the bow meets each wave you see; foiling cuts it to a hum
- *   events   bow slaps timed to the waves, crests breaking around you (more in more wind), sails flogging flap by flap, halyards tapping, raindrops
+ *   events   bow slaps timed to the waves, crests breaking around you (more in more wind), sails shaking as soft overlapping ripples of cloth, halyards tapping, raindrops
  * makeScape(ac,out) builds the textures once, spread over a few frames; set(w) moves everything. Nothing repeats in step, so there is no loop to hear. */
 function makeScape(ac,out,sync){
   const SR=24000,X={ready:false},rnd=Math.random,jobs=[],B={};
@@ -3820,16 +3820,17 @@ function makeScape(ac,out,sync){
   jobs.push(()=>B.wind=buf(13.7,2,d=>{const p=pinkGen();for(let i=0;i<d.length;i++)d[i]=p();seam(d,SR)}));
   jobs.push(()=>B.bub=buf(9.3,2,d=>{for(let i=0;i<620;i++)bubble(d,Math.floor(rnd()*(d.length-SR*.3)),260*Math.pow(7,rnd()*rnd()+rnd()*.25),.05+.2*rnd()*rnd());seam(d,SR>>1)}));
   jobs.push(()=>B.rain=buf(6.9,2,d=>{for(let i=0;i<2600;i++){const at=Math.floor(rnd()*(d.length-900)),v=.05+.4*Math.pow(rnd(),5),k=.02+rnd()*.05,f=.25+rnd()*.9;for(let j=0;j<240;j++)d[at+j]+=Math.sin(j*f)*(.4+rnd()*.6)*Math.exp(-j*k)*v}for(let i=0;i<60;i++)bubble(d,Math.floor(rnd()*(d.length-3000)),700+rnd()*1500,.08);seam(d,SR>>2)}));
-  jobs.push(()=>B.flap=[0,1,2,3,4].map(()=>buf(.34,1,d=>{const f=62+rnd()*40,t2=.02+rnd()*.05;let lp=0;for(let i=0;i<d.length;i++){const t=i/SR,sn=(t<t2?.35:Math.exp(-(t-t2)*34)),w=rnd()*2-1;lp+=(w-lp)*(.12+.45*Math.exp(-Math.abs(t-t2)*60));d[i]=(lp*sn*1.1+Math.sin(6.283*f*t*(1-t))*Math.exp(-t*17)*.28)*Math.min(1,i/60)*(1-i/d.length)}})));
+  // one ripple running down the cloth: it swells and dies away softly, with no crack and no thump
+  jobs.push(()=>B.flap=[0,1,2,3,4,5].map(()=>buf(.62,1,d=>{const n=d.length,pk=.3+rnd()*.18,f=7+rnd()*6,ph=rnd()*6.28;let a=0,b=0,h=0;for(let i=0;i<n;i++){const u=i/n,e=u<pk?.5-.5*Math.cos(Math.PI*u/pk):.5+.5*Math.cos(Math.PI*(u-pk)/(1-pk)),k=.05+.13*e;a+=(rnd()*2-1-a)*k;b+=(a-b)*(k+.04);h+=(b-h)*.035;d[i]=(b-h)*e*e*(.72+.28*Math.sin(6.283*f*i/SR+ph))*2.6}})));
   jobs.push(()=>B.clink=[0,1,2].map(n=>buf(.4,1,d=>{const f=[1450,1720,2050][n];for(let i=0;i<d.length;i++){const t=i/SR;d[i]=(Math.sin(6.283*f*t)*Math.exp(-t*22)+.5*Math.sin(6.283*f*2.31*t)*Math.exp(-t*38)+.7*Math.sin(6.283*190*t)*Math.exp(-t*45))*.5*Math.min(1,i/20)}})));
-  jobs.push(()=>B.slap=[0,1,2,3].map(()=>buf(1.5,1,d=>{let a=0,b=0;const pk=.03+rnd()*.03;for(let i=0;i<d.length;i++){const t=i/SR,e=t<pk?t/pk:Math.exp(-(t-pk)*(4+rnd()*.4)),w=rnd()*2-1;const k=.03+.3*Math.exp(-t*5);a+=(w-a)*k;b+=(a-b)*.5;d[i]=b*e*1.5+Math.sin(6.283*(92-t*60)*t)*Math.exp(-t*15)*.3*Math.min(1,i/80)}for(let i=0;i<46;i++)bubble(d,Math.floor((.08+rnd()*.8)*SR),350+rnd()*1300,.12*rnd());for(let i=0;i<2400;i++)d[d.length-1-i]*=i/2400})));
+  jobs.push(()=>B.slap=[0,1,2,3].map(()=>buf(1.5,1,d=>{let a=0,b=0;const pk=.08+rnd()*.05;for(let i=0;i<d.length;i++){const t=i/SR,e=t<pk?t/pk:Math.exp(-(t-pk)*(4+rnd()*.4)),w=rnd()*2-1;const k=.03+.3*Math.exp(-t*5);a+=(w-a)*k;b+=(a-b)*.5;d[i]=b*e*1.5+Math.sin(6.283*(92-t*60)*t)*Math.exp(-t*12)*.10*Math.min(1,t/.05)}for(let i=0;i<46;i++)bubble(d,Math.floor((.08+rnd()*.8)*SR),350+rnd()*1300,.12*rnd());for(let i=0;i<2400;i++)d[d.length-1-i]*=i/2400})));
   jobs.push(()=>B.crest=[0,1,2].map(()=>buf(4.2,1,d=>{let a=0,b=0;const pk=1+rnd()*.5;for(let i=0;i<d.length;i++){const t=i/SR,e=t<pk?Math.pow(t/pk,2.2):Math.exp(-(t-pk)*1.5),w=rnd()*2-1,k=.05+.38*e;a+=(w-a)*k;b+=(a-b)*(k+.15);d[i]=b*e*(.75+.25*Math.sin(t*23+Math.sin(t*9)*3))}for(let i=0;i<150;i++){const t=pk+rnd()*rnd()*2.4;bubble(d,Math.floor(t*SR),700+rnd()*2200,.06*rnd())}for(let i=0;i<4800;i++)d[d.length-1-i]*=i/4800})));
   const pan=v=>{if(!ac.createStereoPanner){return ac.createGain()}const p=ac.createStereoPanner();p.pan.value=v;return p};
   const loop=(b,type,f,q)=>{const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=0;s.loopEnd=b.duration-(b===B.wind?1:b===B.bub?.5:.25);fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(out);s.start(0,rnd()*b.duration*.6);return{s,f:fl.frequency,g:g.gain}};
   const shot=(b,v,rate,p,lp)=>{if(v<.004)return;const s=ac.createBufferSource(),g=ac.createGain(),q=pan(p||0);s.buffer=b;s.playbackRate.value=rate||1;g.gain.value=v;if(lp){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;s.connect(f);f.connect(g)}else s.connect(g);g.connect(q);q.connect(out);s.start()};
   const pick=a=>a[Math.floor(rnd()*a.length)];let L=null;
   jobs.push(()=>{L={body:loop(B.wind,'lowpass',200,.4),m1:loop(B.wind,'bandpass',330,3.2),m2:loop(B.wind,'bandpass',560,5),air:loop(B.wind,'bandpass',2100,.5),r1:loop(B.wind,'bandpass',260,34),r2:loop(B.wind,'bandpass',330,40),
-    bub:loop(B.bub,'highpass',160,.4),run:loop(B.wind,'lowpass',420,.3),fizz:loop(B.wind,'highpass',2600,.4),rain:loop(B.rain,'highpass',500,.4),spout:loop(B.wind,'lowpass',150,1),foil:loop(B.wind,'bandpass',420,16)};X.ready=true});
+    bub:loop(B.bub,'highpass',160,.4),run:loop(B.wind,'lowpass',420,.3),fizz:loop(B.wind,'highpass',2600,.4),rain:loop(B.rain,'highpass',500,.4),spout:loop(B.wind,'lowpass',150,1),foil:loop(B.wind,'bandpass',420,16),cloth:loop(B.wind,'bandpass',620,.7)};X.ready=true});
   if(sync)while(jobs.length)jobs.shift()();else{const go=()=>{if(jobs.length){jobs.shift()();setTimeout(go,16)}};setTimeout(go,30)}
   const N={a:0,b:0,c:0,f:0,cl:0,cr:1,vp:0,arm:true,sl:0,surge:0};
   /* w: aws, tws (knots), u (knots), fly 0-1, luff 0-1, rain 0-1, spout 0-1, bowV (m/s the water rises at the bow), wire (m), metal (halyards tap), len (m), up 0-1, k overall */
@@ -3851,8 +3852,10 @@ function makeScape(ac,out,sync){
     N.sl-=dt;if(w.bowV>N.vp)N.vp=w.bowV;else if(N.vp>.25&&w.bowV<N.vp*.8){if(N.sl<=0&&w.u>1.5){const p=cl((N.vp-.2)/1.5,0,1)*cl(.25+w.u/11,0,1.4)*(1-.9*w.fly);shot(pick(B.slap),p*.8*k,cl(1.35-w.len/60-p*.25+rnd()*.15,.6,1.4),rnd()*.6-.3,700+p*4200);N.sl=.5}N.vp=0}else N.vp*=Math.exp(-dt*2);
     // crests breaking nearby
     N.cr-=dt*cl((w.tws-8)/9,0,2.4);if(N.cr<=0){N.cr=1.4+rnd()*3.4;const near=rnd();shot(pick(B.crest),(.08+.75*near*near)*cl((w.tws-6)/18,.1,1.2)*k,.75+rnd()*.45,rnd()*1.8-.9,900+4500*near)}
-    // flogging sails, one flap at a time
-    if(w.luff>.08){N.f-=dt*(2.4+V*.55)*(.5+.5*w.luff);if(N.f<=0){N.f=.55+rnd()*.9;shot(pick(B.flap),(.12+.88*w.luff)*cl(w.aws/20,.06,1.15)*(.45+rnd()*.55)*1.9*k,cl(1.5-w.len/45,.7,1.45)*(.85+rnd()*.3),rnd()*.5-.25)}}
+    // shaking sails: a rustle that shivers with the cloth, and soft ripples overlapping on top of it. Big sails are slower and lower
+    const lf=cl((w.luff-.08)/.92,0,1),lv=Math.pow(lf,.8)*cl(w.aws/20,.08,1.1),big1=cl(w.len/35,0,1);N.fp=(N.fp||0)+dt*6.283*(2.2+V*.32)*(1.25-.6*big1)*(1+.25*N.a);
+    to(L.cloth.g,lv*.34*(.62+.26*Math.sin(N.fp)+.12*Math.sin(N.fp*1.73+1))*Math.exp(.18*N.b)*k,.045);to(L.cloth.f,(760-330*big1)*(1+.10*N.a),.15);
+    if(lf>0){N.f-=dt*(3+V*.42)*(1.2-.5*big1);if(N.f<=0){N.f=.5+rnd()*1.0;shot(pick(B.flap),lv*(.35+rnd()*.5)*.62*k,(1.25-.5*big1)*(.8+rnd()*.4),rnd()*.6-.3)}}
     // halyards tapping the mast in the puffs
     if(w.metal>0){N.cl-=dt*cl((w.aws-9)/9,0,2)*Math.exp(.5*N.a);if(N.cl<=0){N.cl=rnd()<.6?.16+rnd()*.12:.9+rnd()*2.6;shot(pick(B.clink),(.02+.05*rnd())*w.metal*cl(w.aws/22,0,1.2)*k,.96+rnd()*.08,.25)}}};
   return X}
