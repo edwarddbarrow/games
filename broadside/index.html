@@ -2981,7 +2981,7 @@ function init3D(){
   // WW_GRADE: ACES filmic, then a gentle film grade (a touch more colour, cool shadows, warm highlights, soft S-curve). It runs in each
   // material's own tone-mapping step, so it costs a few ALU ops and no extra pass.
   {const K='vec3 CustomToneMapping( vec3 color ) { return color; }';if(THREE.ShaderChunk.tonemapping_pars_fragment.includes(K))THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace(K,
-    'vec3 CustomToneMapping( vec3 color ) { vec3 c=ACESFilmicToneMapping(color);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.1),0.);c+='+(document.documentElement.dataset.game==='broadside'?'vec3(.008,-.002,-.012)':'vec3(-.004,.001,.006)')+'*(1.-l)*(1.-l)+vec3(.012,.004,-.012)*l*l;c=saturate(c);return mix(c,c*c*(3.-2.*c),.16); }');
+    'vec3 CustomToneMapping( vec3 color ) { vec3 c=ACESFilmicToneMapping(color);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.1),0.);c+=vec3(-.004,.001,.006)*(1.-l)*(1.-l)+vec3(.012,.004,-.012)*l*l;c=saturate(c);return mix(c,c*c*(3.-2.*c),.16); }');
    r.toneMapping=THREE.CustomToneMapping}
 
   // reflection environment: the same sky above the horizon, dark sea below it; re-captured every few seconds as light and weather change
@@ -4107,7 +4107,7 @@ function render3D(rt){
   {const TT=TYPES[S.type]||TYPES.yacht,e=Math.max(TT.len,TT.mast)*.75+3,sc2=t3.sun.shadow.camera;if(sc2.right!==e){sc2.left=sc2.bottom=-e;sc2.right=sc2.top=e;sc2.updateProjectionMatrix()}}
   if(rt-t3.envT>(SMALL.matches?6:3)||rt<t3.envT){t3.envT=rt;t3.envU.uL.value=TD.L;t3.envU.uSunI.value=.4*TD.si*(1-cl*.85);const nrt=t3.pmrem.fromScene(t3.envSc,0,.1,200);t3.sc.environment=nrt.texture;if(t3.envRT)t3.envRT.dispose();t3.envRT=nrt}t3.skyU.uSunI.value*=TD.disc;t3.skyU.uNight.value=TD.n*(1-cl*.8);t3.skyU.uSunC.value.setRGB(...TD.sun);t3.seaU.uSunC.value.setRGB(...TD.sun);
   if(SUNGLARE){const sv=t3.SUN,vis=clamp(sv.y*12+.6,0,1)*(1-cl*.9)*(1-fogK),low=1-clamp(sv.y/.5,0,1);SUNGLARE.position.copy(t3.cam.position).addScaledVector(sv,2400);const z=2400*(.16+.12*low)*(TD.n>.5?.45:1);SUNGLARE.scale.set(z,z,1);SUNGLARE.material.color.setRGB(TD.sun[0],TD.sun[1]*.97,TD.sun[2]*.92);SUNGLARE.material.opacity=vis*(TD.n>.5?.25:.55)*TD.si;SUNGLARE.visible=vis>.01}t3.seaU.uLight.value=TD.L;t3.seaU.uSpec.value=TD.si*(1-cl*.85)*(window.__specK===undefined?1:window.__specK);
-  const U=t3.seaU,WV=t3.WV;if(U.uGust)U.uGust.value=.10;U.uSeaT.value.setRGB(...EV().sea);U.uShT.value.setRGB(...EV().sh);U.uT.value=rt;for(let i=0;i<NWV;i++){U.uWa.value[i].fromArray(WV.a,i*4);U.uWb.value[i].fromArray(WV.b,i*4)}for(let j=0;j<NDW;j++)U.uDw.value[j].fromArray(WV.dw,j*4);U.uQt.value=WV.Qt;
+  const U=t3.seaU,WV=t3.WV;if(U.uGust)U.uGust.value=0;U.uSeaT.value.setRGB(...EV().sea);U.uShT.value.setRGB(...EV().sh);U.uT.value=rt;for(let i=0;i<NWV;i++){U.uWa.value[i].fromArray(WV.a,i*4);U.uWb.value[i].fromArray(WV.b,i*4)}for(let j=0;j<NDW;j++)U.uDw.value[j].fromArray(WV.dw,j*4);U.uQt.value=WV.Qt;
   {const cp=t3.cam.position,Lw=[];for(const [b,o] of t3.boatObj){if(!o.grp.visible||b.sunk)continue;Lw.push([Math.hypot(b.x-cp.x,b.y-cp.z),b,o])}Lw.sort((a,c)=>a[0]-c[0]);
    for(let i=0;i<4;i++){const e=Lw[i];if(!e||e[0]>700){U.uWk.value[i].set(0,0,0,0);continue}const b=e[1],o=e[2],TT=TYPES[b.type]||TYPES.yacht;   // boats leave Kelvin wakes; a flying foiler barely touches the water
      U.uWk.value[i].set(b.x,b.y,b.h,Math.max(0,b.u||0)*.5144);U.uWk2.value[i].set(TT.len,TT.beam,1-.85*(o.fly||0),0)}}U.uOff.value.set(WV.cx,WV.cz);
@@ -9980,62 +9980,107 @@ function waterTex(){const n=256,R=Engine.rng.create(90210),W=[];for(let i=0;i<90
 // noise() from a small texture instead of four sine hashes per call (view3d's NZT)
 function nzTexture(){const n=256,a=new Uint16Array(n*n),fr=v=>v-Math.floor(v);for(let y=0;y<n;y++)for(let x=0;x<n;x++)a[y*n+x]=THREE.DataUtils.toHalfFloat(fr(Math.sin(x*127.1+y*311.7)*43758.5453));
   const t=new THREE.DataTexture(a,n,n,THREE.RedFormat,THREE.HalfFloatType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
-/* ---- games/broadside/water.js ---- */
-/* broadside/water: the sea surface, in the same style as Windward's but keeping everything Broadside's sea does round land.
- *   It re-cuts the shared sea shader (view3d's SEA_FS): the ripples, the body colour and the foam are replaced; the swell, coast map,
- *   reflections off cliffs, wakes along the track, reefs, shoals, wrecks and surf stay as they were.
- *   Ripples and foam come from textures (shared/watertex.js), and noise is read from a texture too, so it is cheaper than before. */
-function bsWaterFS(fs){const cut=(a,b,x)=>{const i=fs.indexOf(a),j=fs.indexOf(b,i);if(i<0||j<0)throw new Error('water: '+a);fs=fs.slice(0,i)+x+fs.slice(j)};
-  fs=fs.replace('void main(){','uniform sampler2D uRip,uFoam;uniform vec2 uSd;\nvoid main(){');
-  // the wake as in Windward: the arms are broken crests, not smooth white bands
-  const sub=(a,b)=>{if(!fs.includes(a))throw new Error('water: '+a);fs=fs.replace(a,b)};
-  sub('    float bow=smoothstep(-Lh*.2','    arm*=smoothstep(.45,.85,noise(p*.7)*.6+noise(p*2.1)*.5)*1.1;\n    float bow=smoothstep(-Lh*.2');
-  sub('smoothstep(220.,2600.,dist)*.52)','(1.-exp(-pow(dist/2100.,1.35)))*.80)');
-  cut('  // short wind ripples','  // boat wakes: shaded',`
-  vec2 sd=uSd,sp0=vec2(-sd.y,sd.x),w=vec2(dot(p,sp0),dot(p,sd));float n0=noise(p*.031+uT*.02),n1=noise(p*.0083-uT*.006),sea=uSea*ca.r;
+/* ---- shared/watermain.js ---- */
+/* shared/watermain: the open-water surface both games draw. Windward uses it as it is; Broadside adds land, reefs and long wakes (broadside/water.js).
+ *   Ripple texture  a tileable patch of real wind chop (90 waves, spread about the wind), read at three sizes and drifting at different speeds,
+ *                   so the surface is finely textured close up and smooths itself into the distance (mipmaps) instead of shimmering
+ *   Foam texture    a web of bubbles. A breaking crest shows all of it; as the foam dies only the thick threads are left, so it goes lacy
+ *   Colour          slate to navy, taken mostly from the sky; green only where light comes through a thin crest
+ *   Fresnel         rough-water version: a choppy sea never turns to a mirror at the horizon, it melts into the haze
+ * Cheaper than what it replaces: 6 texture reads for about 60. */
+const WATER_MAIN=`uniform sampler2D uRip,uFoam;uniform vec2 uSd;
+void main(){
+  if(inHull(vW))discard;
+  #ifdef DEPTHONLY
+  gl_FragColor=vec4(0.);return;
+  #endif
+  vec2 p=vP0,sd=uSd,pa=vec2(-sd.y,sd.x);float pf=0.;
+  if(uMap.w!=0.){float mv=dot(p,uMap.xy);pf+=uMap.w*1.45*mv/(1.+abs(mv)*.9);}
+  for(int i=0;i<12;i++){vec4 q=uPuff[i];if(q.w==0.)continue;vec2 d=p-q.xy;float r=max(q.z,1.),e=dot(d,d)/(r*r);if(e<7.)pf+=q.w*exp(-e);}
+  float n0=noise(p*.031+uT*.02),n1=noise(p*.0083-uT*.006);pf*=.7+.6*n0;
+  float wl=uTws*(1.+pf);
+  vec3 V=cameraPosition-vW;float dist=length(V);V/=dist;vec3 Ls=normalize(uSun),col;
+  vec2 fw=fwidth(p);float px=max(max(fw.x,fw.y),1e-4);
+  vec2 gs=vRg;float ny=1.,J=1.,Jl=1.,hh=0.;
+  for(int i=0;i<12;i++){vec4 a=uWa[i],b=uWb[i];float aa=1.-smoothstep(.12,.3,px/b.w),f=a.z*dot(a.xy,p)-b.x*uT+b.y,c=cos(f),s=sin(f);
+    gs+=a.xy*(a.z*a.w*c*aa);float qk=b.z*a.z*aa;ny-=qk*s;J-=qk*s;Jl-=qk*(s*.62+c*.78);hh+=a.w*s*aa;}   // Jl: the same crests a moment ago, now just upwind
+  float crest=clamp(hh/max(uAmp,.05)*.6+.5,0.,1.);
+  // wind chop from the texture, in the wind's own frame
+  vec2 w=vec2(dot(p,pa),dot(p,sd));
   vec3 r1=texture2D(uRip,w/11.3+vec2(.13,-uT*.105)).rgb-.5,r2=texture2D(uRip,vec2(w.x*.94+w.y*.34,w.y*.94-w.x*.34)/4.1+vec2(uT*.03,-uT*.2)).rgb-.5,r3=texture2D(uRip,vec2(w.x*.97-w.y*.24,w.y*.97+w.x*.24)/37.+vec2(-uT*.01,-uT*.052)).rgb-.5;
-  float rough=clamp(.3+wl/14.,.25,2.1)*(.55+.9*n0)*(1.+.9*max(pf,-.4))*mix(.62,1.,ca.r)*(1.+.5*ca.g),nd=1.-smoothstep(.05,.5,px),crest0=clamp(hh/max(uAmp,.05)*.6+.5,0.,1.);
-  vec2 rs=r1.xy*.40+(r2.xy*mat2(.94,.34,-.34,.94))*.52*(.3+.7*nd)+(r3.xy*mat2(.97,-.24,.24,.97))*.34;rs*=rough*(.75+.5*crest0);gs+=sp0*rs.x+sd*rs.y;
-  float fnr=1.-smoothstep(.008,.03,px);vec3 r0=vec3(0.);if(fnr>0.){r0=texture2D(uRip,vec2(w.x*.87-w.y*.5,w.y*.87+w.x*.5)/1.27+vec2(-uT*.09,-uT*.31)).rgb-.5;gs+=(sp0*r0.x+sd*r0.y)*.26*fnr*rough;}   // right beside the ship: the finest ripples
-`);
-  sub('float ny=1.,J=1.,hh=0.;','float ny=1.,J=1.,Jl=1.,hh=0.;');sub('ny-=qk;J-=qk;','ny-=qk;J-=qk;Jl-=b.z*a.z*aa*(s*.62+c*.78);');
-  cut('  float fres=.02','  // whitecaps where crests pile up',`
-  float sg=.10*rough+.06*sea,NV=max(dot(N,V),0.),fres=.02+.98*pow(1.-NV,5.*exp(-2.2*sg))/(1.+16.*pow(sg,1.5));
+  float rough=clamp(.3+wl/14.,.25,2.1)*(.55+.9*n0)*(1.+.9*max(pf,-.4)),near=1.-smoothstep(.05,.5,px);
+  vec2 rs=r1.xy*vec2(1.,1.)*.40+(r2.xy*mat2(.94,.34,-.34,.94))*.52*(.3+.7*near)+(r3.xy*mat2(.97,-.24,.24,.97))*.34;
+  rs*=rough*(.75+.5*crest);gs+=pa*rs.x+sd*rs.y;
+  gPx=px;float wf=0.,wf1,wf2,kh=kelvin(p,wf);if(wf>0.||kh!=0.){float e=.3,k1=kelvin(p+vec2(e,0.),wf1),k2=kelvin(p+vec2(0.,e),wf2);gs+=vec2(k1-kh,k2-kh)/e;}
+  vec3 N=normalize(vec3(-gs.x,max(ny,.25),-gs.y));
+  // what the water mirrors
+  float sg=.10*rough+.06*uSea,NV=max(dot(N,V),0.),fres=.02+.98*pow(1.-NV,5.*exp(-2.2*sg))/(1.+16.*pow(sg,1.5));
   vec3 R=reflect(-V,N);R.y=abs(R.y)+.06+sg*.4;R=normalize(R);
-  vec3 sky=mix(uSkyHor,uSkyTop,pow(clamp(R.y,0.,1.),.55));float cgr=smoothstep(.78-uCloud*.6,1.05-uCloud*.45,noise(R.xz/(R.y+.2)*1.6+uT*.004)*.65+noise(R.xz/(R.y+.2)*4.1)*.35);
-  sky=mix(sky,mix(uSkyHor*1.04+.03,uSkyHor*.74,uCloud*.8),cgr*.7);
-  // open water is deep navy; it greens and brightens in the shelter of the land
-  float shel=1.-ca.r,Lw=max(uLight,.36);
-  vec3 deep=mix(mix(vec3(.066,.178,.272),vec3(.058,.222,.290),shel*.8),vec3(.098,.162,.186),uCloud)*Lw*uSeaT,scat=mix(vec3(.115,.325,.40),vec3(.15,.27,.29),uCloud)*Lw*uSeaT;
-  float crest=crest0,dl=max(dot(N,Ls),0.),pk=clamp(pow(crest,2.)*.8+(1.-J)*.6,0.,1.),thru=pow(clamp(dot(V,-normalize(Ls+N*.6)),0.,1.),2.);
-  col=mix(deep,scat,clamp(.10+.10*(1.-sea)+.34*dl*(1.-uCloud*.5)+pk*.22+r1.z*.42*nd+r3.z*.22,0.,1.));
-  col+=vec3(.05,.23,.20)*uLight*(1.-uCloud*.55)*pk*(.10+1.15*thru+.3*pow(1.-NV,2.))*clamp(Ls.y*1.6+.2,0.,1.)*uSeaT;
-  col*=mix(.88,1.12,smoothstep(.12,.9,crest))*(.94+.12*n1)*(1.+.55*r2.z*nd);
-  float wsv=wsh*(.45+.75*smoothstep(.25,.75,noise(p*.21)*.6+noise(p*.63+3.)*.4));col=mix(col,vec3(.09,.38,.43)*uLight*uSeaT,wsv*.42);
+  vec3 sky=mix(uSkyHor,uSkyTop,pow(clamp(R.y,0.,1.),.55));float cg=smoothstep(.78-uCloud*.6,1.05-uCloud*.45,noise(R.xz/(R.y+.2)*1.6+uT*.004)*.65+noise(R.xz/(R.y+.2)*4.1)*.35);
+  sky=mix(sky,mix(uSkyHor*1.04+.03,uSkyHor*.74,uCloud*.8),cg*.7);
+  // the body of the water
+  vec3 deep=mix(vec3(.058,.150,.235),vec3(.098,.162,.186),uCloud)*max(uLight,.36)*uSeaT,scat=mix(vec3(.105,.295,.36),vec3(.15,.27,.29),uCloud)*max(uLight,.36)*uSeaT;
+  float dl=max(dot(N,Ls),0.),pk=clamp(pow(crest,2.)*.8+(1.-J)*.6,0.,1.),thru=pow(clamp(dot(V,-normalize(Ls+N*.6)),0.,1.),2.);
+  col=mix(deep,scat,clamp(.10+.34*dl*(1.-uCloud*.5)+pk*.22+r1.z*.35*near,0.,1.));
+  col+=vec3(.05,.23,.20)*uLight*(1.-uCloud*.55)*pk*(.10+1.15*thru+.3*pow(1.-NV,2.))*clamp(Ls.y*1.6+.2,0.,1.);
+  col*=mix(.80,1.10,smoothstep(.12,.9,crest))*(.94+.12*n1)*(1.+.55*r2.z*near);
   col=mix(col,sky,clamp(fres,0.,.92));
   col*=1.-.22*clamp(pf/.3,0.,1.);col=mix(col,col*1.07+vec3(.018,.024,.026)*uLight,clamp(-pf/.25,0.,1.));
+  // sun: glints on the facets, and a broad broken path underneath it
   vec3 H=normalize(Ls+V);float sp=mix(420.,70.,smoothstep(15.,500.,dist));col+=uSunC*pow(max(dot(N,H),0.),sp)*(.35+sp/520.)*uSpec;
   {vec3 Rm=reflect(-V,vec3(0.,1.,0.));float sig=.004+.017*clamp(wl/20.,0.,1.)+.012*smoothstep(150.,1500.,dist),path=exp(-(1.-max(dot(Rm,Ls),0.))/sig);
-   float g=smoothstep(.10,.34,r1.z*.6+r2.z*.7+r3.z*.3+r0.z*.5*fnr);col+=uSunC*path*mix(.26,1.5*g+.08,nd)*uSpec*(1.-uCloud*.75)*clamp(Ls.y*4.+.3,0.,1.);}
-`);
-  cut('  // whitecaps where crests pile up','  // DEPTH HOOK',`
-  float ws=smoothstep(7.5,20.,wl)*ca.r,wc=max(ws,ca.g*.55),th=uQt*(.44-.15*ws),ptc=smoothstep(.28,.62,mix(n1,n0,.55)+.12*sea);
-  float brk=smoothstep(1.-th,1.-th*1.75,J)*smoothstep(-.1,.55,hh/max(uAmp*.4,.05));
+   float g=smoothstep(.10,.34,r1.z*.6+r2.z*.7+r3.z*.3);col+=uSunC*path*mix(.26,1.5*g+.08,near)*uSpec*(1.-uCloud*.75)*clamp(Ls.y*4.+.3,0.,1.);}
+  // foam: how much of the web shows (cov) from breaking crests, the lace they leave behind, long wind streaks, and the hulls
+  float ws=smoothstep(7.5,20.,wl),th=uQt*(.44-.15*ws),ptc=smoothstep(.28,.62,mix(n1,n0,.55)+.12*uSea);
+  float brk=smoothstep(1.-th,1.-th*1.75,J)*smoothstep(-.1,.55,hh/max(uAmp*.4,.05)),old=smoothstep(1.-th*.85,1.-th*1.9,Jl);
   vec3 f1=texture2D(uFoam,w/vec2(7.3,8.6)+rs*.03+vec2(0.,-uT*.012)).rgb,f2=texture2D(uFoam,w.yx/2.3+vec2(.37,uT*.02)).rgb;
-  float web=f1.r*.66+f2.r*.34,soft=.34+.5*smoothstep(.1,1.2,px),tex=web;
-  float old=smoothstep(1.-th*.85,1.-th*1.9,Jl);
-  float cov=wc*(.30+.70*ptc)*max(brk*.95,old*.60);
-  cov=max(cov,smoothstep(.45,.9,ca.b)*smoothstep(.25,.6,ca.r)*smoothstep(.6,.95,sin(f9)*.5+.5)*.85);   // the swell breaks as it runs into shoal water
-  if(sea>0.02){float br=smoothstep(.30,.68,hh/max(uAmp,.05)+.34*(n0-.5)+r3.z*.4);cov=max(cov,sea*br*(.3+.7*ptc)*.72);}   // far out, the big crests spill
+  float cov=ws*(.30+.70*ptc)*max(brk*.95,old*.60);
+  if(uSea>0.){float br=smoothstep(.30,.68,hh/max(uAmp,.05)+.34*(n0-.5)+r3.z*.4);cov=max(cov,uSea*br*(.3+.7*ptc)*.72);}
+  float web=f1.r*.66+f2.r*.34,soft=.34+.5*smoothstep(.1,1.2,px);
   float fo=smoothstep(1.-cov-soft*.35,1.-cov+soft,web+.22*cov)*smoothstep(0.,.12,cov);
-  vec2 sw=w+rs*1.2+vec2(r3.x*5.,0.);float str=texture2D(uFoam,vec2(sw.x/13.+n1*.8,sw.y/61.)).r*.6+texture2D(uFoam,vec2(sw.x/4.7+.4,sw.y/23.)).r*.4,stk=ws*smoothstep(.34,.92,str+.18*(n0-.5))*ptc*smoothstep(.12,.75,web)*(.30+.35*sea)*(.5+.7*n1);
-  float wk=clamp(wf*.8,0.,1.)*clamp(.25+1.25*(noise(p*.37)*.6+noise(p*1.1+7.)*.4),0.,1.),wkf=smoothstep(.98-wk,1.42-wk,web*.8+.30*wk+.24*f2.g+.10*f1.b)*smoothstep(0.,.1,wk);
-  col=mix(col,vec3(.17,.36,.39)*Lw*uSeaT,clamp(wk*.55+brk*ws*.20*ptc,0.,.6));
-  float wq=clamp(wfo*wsh*1.15+wfo*.16,0.,.86)*(.42+.72*smoothstep(.22,.72,noise(p*.29+5.)*.55+noise(p*.9)*.45)),wfl=smoothstep(1.-wq*.72,1.52-wq*.72,web*.80+.26*wq+.24*f2.g+.10*r2.z)*smoothstep(0.,.1,wq)*.9;
-  fo=clamp(max(max(fo*.9,wkf*.9),wfl),0.,1.)*mix(1.,.45+.62*f2.g,nd)*(.72+.34*smoothstep(.2,.9,web));fo*=1.-.42*smoothstep(.55,1.,cov)*(1.-smoothstep(.2,.75,f2.r*.6+f1.r*.5));
+  vec2 sw=w+rs*1.2+vec2(r3.x*5.,0.);float str=texture2D(uFoam,vec2(sw.x/13.+n1*.8,sw.y/61.)).r*.6+texture2D(uFoam,vec2(sw.x/4.7+.4,sw.y/23.)).r*.4,stk=ws*smoothstep(.34,.92,str+.18*(n0-.5))*ptc*smoothstep(.12,.75,web)*(.30+.35*uSea)*(.5+.7*n1);
+  float wk=clamp(wf*.8,0.,1.)*clamp(.25+1.25*(noise(p*.37)*.6+noise(p*1.1+7.)*.4),0.,1.),wfo=smoothstep(.98-wk,1.42-wk,web*.8+.30*wk+.24*f2.g+.10*f1.b)*smoothstep(0.,.1,wk);
+  col=mix(col,vec3(.17,.36,.39)*uLight*uSeaT,clamp(wk*.55+brk*ws*.20*ptc,0.,.6));   // air carried under turns the water pale
+  fo=clamp(max(fo*.9,wfo*.95),0.,1.)*mix(1.,.45+.62*f2.g,near)*(.72+.34*smoothstep(.2,.9,web));
   vec3 fc=mix(vec3(.80,.86,.89),vec3(.97),.35+.65*dl)*mix(vec3(1.),uSunC,.22)*(.28+.72*uLight)*mix(1.,.84,uCloud);
   col=mix(col,fc*.9,clamp(stk,0.,.4));col=mix(col,fc,fo);
-`);return fs}
+  col*=1.-uGust*clamp(pf,0.,1.);
+  // distance: the sea takes on the haze, then the fog
+  float hz=1.-exp(-pow(dist/2100.,1.35));col=mix(col,uSkyHor*.97+uSunC*pow(max(dot(-V,Ls),0.),6.)*.18*uSpec,hz*.85);
+  col=mix(col,uFogCol,1.-exp(-pow(dist*uFogDen,2.)));
+  gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2)),1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+/* ---- games/broadside/water.js ---- */
+/* broadside/water: the same open-water surface as Windward (shared/watermain.js), line for line, with Broadside's additions slotted in:
+ *   the coast map (shelter, shoaling, swell thrown back off cliffs), the long wake along the track, shoals, reefs, wrecks and surf, horizon mist.
+ * Out of the lee of the land every one of those is zero, so open water is exactly Windward's. */
+function bsWaterFS(fs){const m0=fs.indexOf('void main(){');let pre=fs.slice(0,m0),M=WATER_MAIN;
+  const sub=(a,b)=>{if(M.split(a).length!==2)throw new Error('water: '+a);M=M.replace(a,()=>b)},cut=(a,b)=>{const i=fs.indexOf(a),j=fs.indexOf(b,i);if(i<0||j<0)throw new Error('water: '+a);return fs.slice(i,j)};
+  // Windward's wake shape: broken crests for arms, side ridges growing from the bow
+  const psub=(a,b)=>{if(!pre.includes(a))throw new Error('water: '+a);pre=pre.replace(a,()=>b)};
+  psub('    float bow=smoothstep(-Lh*.2','    arm*=smoothstep(.45,.85,noise(p*.7)*.6+noise(p*2.1)*.5)*1.1;\n    float bow=smoothstep(-Lh*.2');
+  sub('vec2 fw=fwidth(p);','float hzm=uHzF>0.?smoothstep(uHzN,uHzF,dist):0.;vec4 ca,cb;coastAt(p,ca,cb);float cga=ca.r*(1.+.55*ca.b)*(1.+.4*ca.g),sea=uSea*ca.r;\n  vec2 fw=fwidth(p);');
+  sub('float aa=1.-smoothstep(.12,.3,px/b.w),f=','float aa=(1.-smoothstep(.12,.3,px/b.w))*cga,f=');
+  sub('  float crest=clamp(hh','  float f9=0.;{vec4 a=uWa[9],b=uWb[9];f9=a.z*dot(a.xy,p)-b.x*uT+b.y;if(ca.a>.01){vec2 n=cb.rg*2.-1.,rd=a.xy-2.*dot(a.xy,n)*n;float fr=a.z*dot(rd,p)-b.x*uT+b.y*1.7,aa=1.-smoothstep(.12,.3,px/b.w);gs+=rd*(a.z*a.w*ca.a*cos(fr)*aa);hh+=a.w*ca.a*sin(fr)*aa;}}\n  float crest=clamp(hh');
+  sub('(1.+.9*max(pf,-.4)),near','(1.+.9*max(pf,-.4))*mix(.62,1.,ca.r)*(1.+.5*ca.g),near');
+  sub('gs+=pa*rs.x+sd*rs.y;',`gs+=pa*rs.x+sd*rs.y;
+  float fnr=1.-smoothstep(.008,.03,px);if(fnr>0.){vec3 r0=texture2D(uRip,vec2(w.x*.87-w.y*.5,w.y*.87+w.x*.5)/1.27+vec2(-uT*.09,-uT*.31)).rgb-.5;gs+=(pa*r0.x+sd*r0.y)*.26*fnr*rough;}   // right beside the ship: the finest ripples
+  float wsh=0.,wfo=0.,wsl=wakeTrail(p,wsh,wfo);gs*=1.-.45*wsl;   // the lane she leaves lies smoother`);
+  sub('  col=mix(col,sky,clamp(fres,0.,.92));',`  float shel=1.-ca.r;col=mix(col,col*vec3(.92,1.16,1.08)+vec3(0.,.012,.012)*uLight,shel*.8);   // greener in the shelter of the land
+  col=mix(col,vec3(.09,.38,.43)*uLight*uSeaT,wsh*(.45+.75*smoothstep(.25,.75,noise(p*.21)*.6+noise(p*.63+3.)*.4))*.36);
+  col=mix(col,sky,clamp(fres,0.,.92));`);
+  sub('float ws=smoothstep(7.5,20.,wl),','float ws=smoothstep(7.5,20.,wl)*ca.r,');
+  sub('float cov=ws*(','float cov=max(ws,ca.g*.55)*(');
+  sub('  if(uSea>0.){','  cov=max(cov,smoothstep(.45,.9,ca.b)*smoothstep(.25,.6,ca.r)*smoothstep(.6,.95,sin(f9)*.5+.5)*.85);   // the swell breaks as it runs into shoal water\n  if(sea>.02){');
+  M=M.replace(/uSea\*br/g,'sea*br').replace('*(.3+.7*ptc)*.72)','*(.15+.85*ptc)*.56)').replace('.12*uSea)','.12*sea)').replace('.35*uSea)','.35*sea)').replace('.06*uSea','.06*sea');
+  sub('  fo=clamp(max(fo*.9,wfo*.95),0.,1.)',`  float wq=clamp(wfo*wsh*1.15+wfo*.16,0.,.86)*(.42+.72*smoothstep(.22,.72,noise(p*.29+5.)*.55+noise(p*.9)*.45)),wfl=smoothstep(1.-wq*.72,1.52-wq*.72,web*.80+.26*wq+.24*f2.g+.10*r2.z)*smoothstep(0.,.1,wq)*.9;
+  fo=clamp(max(max(fo*.9,wkF*.95),wfl),0.,1.)`);
+  sub(',wfo=smoothstep(.98-wk',',wkF=smoothstep(.98-wk');
+  sub('  col*=1.-uGust*clamp(pf,0.,1.);',cut('  // DEPTH HOOK','  col*=1.-uGust').replace('#ifndef NOLAND','#ifndef NOLAND2'));
+  sub('  gl_FragColor=vec4(pow(','  col=mix(col,uFogCol,hzm);\n  gl_FragColor=vec4(pow(');
+  return pre+M}
 function bsWaterInit(){const m=T3.sea.material;if(m.userData.water)return;let fs;try{fs=bsWaterFS(m.fragmentShader)}catch(e){console.warn(e);return}const t=waterTex(),nz={value:nzTexture()};Object.assign(m.uniforms,{uRip:{value:t.r},uFoam:{value:t.f},uSd:{value:new THREE.Vector2(0,1)},uNz:nz});m.fragmentShader=fs;m.defines=Object.assign({},m.defines,{NZT:1});m.userData.water=true;m.needsUpdate=true;
   const f=T3.foamM.material;Object.assign(f.uniforms,{uFoam:{value:t.f},uLight:m.uniforms.uLight,uSunC:m.uniforms.uSunC,uCloud:m.uniforms.uCloud});
   f.fragmentShader=`uniform sampler2D uFoam;uniform float uLight,uCloud;uniform vec3 uSunC;varying float vA;varying vec2 vU,vP;void main(){float d=length(vU-.5)*2.;if(d>1.)discard;vec4 b1=texture2D(uFoam,vP/19.);vec2 q=vP+(b1.bb-.5)*.7;float cov=clamp(vA*3.4,0.,1.)*(1.-d*d)*(.55+.6*b1.b),w=texture2D(uFoam,q/3.7).r*.50+texture2D(uFoam,q.yx/1.45).r*.30+texture2D(uFoam,q/.9).g*.20;
