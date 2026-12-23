@@ -4649,7 +4649,8 @@ function groundTick(rd){if(!PI)return;
   for(const b of boats){if(b.sunk||b.capT>0||b.net||b.docked||b.anch||b.kedge)continue;const dr=draftOf(b),kd=keelDepth(b),rf=DEPR,ov=dr-kd;b.kd=kd;
     if(b.stuck>0){b.stuck-=rd;b.u=0;b.vx*=.5;b.vy*=.5;if(b.stuck<=0){b.stuck=0;b.refloat=2.5*(C.timeScale||1);if(b===S)toast(ov>0?'She floats free! Bear away into deeper water':'Afloat again')}continue}
     if(b.refloat>0)b.refloat-=rd;
-    if(ov<=0){b.grind=0;continue}
+    if(ov<=0){b.grind=0;b.kStop=false;continue}
+    if(b.kStop){b.u=Math.min(b.u||0,.4);b.vx*=.8;b.vy*=.8;continue}   // kedging stopped by the player: she sits on the sand, unharmed, until floated off or she works herself clear
     // the keel is on the bottom: she slows hard, and stops dead if she hits hard enough
     const v0=b.u||0,reef=rf&&rf.type==='reef';b.u=Math.max(0,b.u*(1-Math.min(.9,rd*(1.4+ov*3.2))));
     if(b.refloat>0)b.u=Math.max(b.u,Math.min(v0,1.2));
@@ -6254,9 +6255,9 @@ function laneSync(){if((!S))return;const r=document.documentElement,touch=r.hasA
 // aground: the Board button becomes Float off, and the crew kedge her out to the deepest water nearby
 function agroundS(){return !!((S&&!S.sunk&&PI&&mode==='pirate')&&!S.docked&&!PI.board&&(S.kedge||S.stuck>0||(S.kd!==undefined&&S.kd<draftOf(S)+.15&&(S.u||0)<2.2)))}
 // pressing the button again stops the job where she lies: sail on if there is water under her, or press once more to carry on
-function kedgeStop(){const K=S&&S.kedge;if(!K)return false;if(K.t<.35)return true;S.kedge=null;S.stuck=0;S.u=0;const ts=C.timeScale||1,ag=keelDepth(S)<draftOf(S)+.15;S.refloat=ag?0:5*ts;S.grind=10*ts;
+function kedgeStop(){const K=S&&S.kedge;if(!K)return false;if(K.t<.35)return true;S.kedge=null;S.stuck=0;S.u=0;const ts=C.timeScale||1,ag=keelDepth(S)<draftOf(S)+.15;S.refloat=ag?0:5*ts;S.grind=0;S.kStop=ag;
   toast(ag?'Kedging stopped. She still touches bottom: press Float off to carry on':'Kedging stopped. She is afloat: make sail');return true}
-function floatOff(force){if(!force&&!agroundS())return false;if(S.kedge)return true;S.kedge=kedgePlan();S.stuck=0;S.u=0;
+function floatOff(force){if(!force&&!agroundS())return false;if(S.kedge)return true;S.kedge=kedgePlan();S.kStop=false;S.stuck=0;S.u=0;
   toast('Kedge off! The crew row an anchor out to deep water and heave her off on the capstan');return true}
 // where to kedge: the bearing that reaches the deepest water soonest without crossing land, looking out 150 m
 function kedgePlan(skip){const dr=draftOf(S);let best=null,bv=-1e9;
