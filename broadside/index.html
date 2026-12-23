@@ -1922,10 +1922,11 @@ function step(S,I,dt,W,boats){if(S.moorLock){S.u=0;S.v=0;S.vx=0;S.vy=0;S.dh=0;re
   const FV=T.foilV||[2,6],fL=T.foil?(S.foil||0)*clamp((S.u-FV[0])/(FV[1]-FV[0]),0,1):0;   // foils carry the hull once it has speed
   if(T.crewMom){const wS=S.bs>=0?-1:1;if(S.crewP===undefined)S.crewP=wS;const tg=wS*(atwa>115?.35:1);S.crewP+=(tg-S.crewP)*Math.min(1,dt*1.6);S.crewDisp=S.crewP*wS}   // crew cross on each tack
   const stall=e<0?1+(-e)/30:1;
-  const ht=T.heel*C.heelSens*(S.aws/14)**2*(17*Math.cos(S.boom*D)*nf*stall+S.spin*14*Math.sin(atwa*D))*(1-.75*fL)-(T.crewMom||0)*(S.crewDisp||0);
+  S.htW=T.heel*C.heelSens*(S.aws/14)**2*17*Math.cos(S.boom*D)*nf*stall*(1-.75*fL);S.htC=(T.crewMom||0)*(S.crewDisp||0);   // rfh, rfd: heel and drive left when reefed (windward/reef.js)
+  const ht=S.htW*(S.rfh===undefined?1:S.rfh)+T.heel*C.heelSens*(S.aws/14)**2*S.spin*14*Math.sin(atwa*D)*(1-.75*fL)-S.htC;
   if(S.capT>0){S.capT-=dt;S.heel+=(85-S.heel)*Math.min(1,dt*3);if(S.capT<=0)S.heel=10}else S.heel+=(ht-S.heel)*Math.min(1,dt*1.5);if(S.heel>90)S.heel=90;
   const hp=S.heel>T.heelMax?Math.max(.4,1-(S.heel-T.heelMax)/35):1;
-  S.target=S.capT>0?0:w.tws*tab(T.P,atwa)*(T.kite?1+S.spin*(tab(T.SP,atwa)-1):1)*S.eff*hp*(S.rigK===undefined?1:S.rigK)*(1+(T.foilK||.3)*fL)*(S.stun>0?1.32:1)*(S.navy||S.fleet?1-.28*(S.dmg||0):1)*(S.dmgK===undefined?1:S.dmgK);if(T.foilDr)S.target*=1-T.foilDr*(S.foil||0)*(1-clamp(S.u/FV[0],0,1));   // foils out below take-off speed are only drag
+  S.tRaw=w.tws*tab(T.P,atwa)*S.eff*(1+(T.foilK||.3)*fL);S.target=S.capT>0?0:(S.rfd===undefined?1:S.rfd)*w.tws*tab(T.P,atwa)*(T.kite?1+S.spin*(tab(T.SP,atwa)-1):1)*S.eff*hp*(S.rigK===undefined?1:S.rigK)*(1+(T.foilK||.3)*fL)*(S.stun>0?1.32:1)*(S.navy||S.fleet?1-.28*(S.dmg||0):1)*(S.dmgK===undefined?1:S.dmgK);if(T.foilDr)S.target*=1-T.foilDr*(S.foil||0)*(1-clamp(S.u/FV[0],0,1));   // foils out below take-off speed are only drag
   if(S.oars&&S.target<S.oars)S.target=S.oars;
   if(T.VM){const vm=tab(T.VM,atwa);S.target/=Math.pow(1+Math.pow(S.target/vm,4),.25)}   // hull speed, drag and loads: speed saturates
   S.u+=(S.target-S.u)*(S.target>S.u?C.accel*T.acc:C.drag*T.drg)*dt;
@@ -4106,7 +4107,7 @@ function render3D(rt){
   {const TT=TYPES[S.type]||TYPES.yacht,e=Math.max(TT.len,TT.mast)*.75+3,sc2=t3.sun.shadow.camera;if(sc2.right!==e){sc2.left=sc2.bottom=-e;sc2.right=sc2.top=e;sc2.updateProjectionMatrix()}}
   if(rt-t3.envT>(SMALL.matches?6:3)||rt<t3.envT){t3.envT=rt;t3.envU.uL.value=TD.L;t3.envU.uSunI.value=.4*TD.si*(1-cl*.85);const nrt=t3.pmrem.fromScene(t3.envSc,0,.1,200);t3.sc.environment=nrt.texture;if(t3.envRT)t3.envRT.dispose();t3.envRT=nrt}t3.skyU.uSunI.value*=TD.disc;t3.skyU.uNight.value=TD.n*(1-cl*.8);t3.skyU.uSunC.value.setRGB(...TD.sun);t3.seaU.uSunC.value.setRGB(...TD.sun);
   if(SUNGLARE){const sv=t3.SUN,vis=clamp(sv.y*12+.6,0,1)*(1-cl*.9)*(1-fogK),low=1-clamp(sv.y/.5,0,1);SUNGLARE.position.copy(t3.cam.position).addScaledVector(sv,2400);const z=2400*(.16+.12*low)*(TD.n>.5?.45:1);SUNGLARE.scale.set(z,z,1);SUNGLARE.material.color.setRGB(TD.sun[0],TD.sun[1]*.97,TD.sun[2]*.92);SUNGLARE.material.opacity=vis*(TD.n>.5?.25:.55)*TD.si;SUNGLARE.visible=vis>.01}t3.seaU.uLight.value=TD.L;t3.seaU.uSpec.value=TD.si*(1-cl*.85)*(window.__specK===undefined?1:window.__specK);
-  const U=t3.seaU,WV=t3.WV;if(U.uGust)U.uGust.value=.24;U.uSeaT.value.setRGB(...EV().sea);U.uShT.value.setRGB(...EV().sh);U.uT.value=rt;for(let i=0;i<NWV;i++){U.uWa.value[i].fromArray(WV.a,i*4);U.uWb.value[i].fromArray(WV.b,i*4)}for(let j=0;j<NDW;j++)U.uDw.value[j].fromArray(WV.dw,j*4);U.uQt.value=WV.Qt;
+  const U=t3.seaU,WV=t3.WV;if(U.uGust)U.uGust.value=.10;U.uSeaT.value.setRGB(...EV().sea);U.uShT.value.setRGB(...EV().sh);U.uT.value=rt;for(let i=0;i<NWV;i++){U.uWa.value[i].fromArray(WV.a,i*4);U.uWb.value[i].fromArray(WV.b,i*4)}for(let j=0;j<NDW;j++)U.uDw.value[j].fromArray(WV.dw,j*4);U.uQt.value=WV.Qt;
   {const cp=t3.cam.position,Lw=[];for(const [b,o] of t3.boatObj){if(!o.grp.visible||b.sunk)continue;Lw.push([Math.hypot(b.x-cp.x,b.y-cp.z),b,o])}Lw.sort((a,c)=>a[0]-c[0]);
    for(let i=0;i<4;i++){const e=Lw[i];if(!e||e[0]>700){U.uWk.value[i].set(0,0,0,0);continue}const b=e[1],o=e[2],TT=TYPES[b.type]||TYPES.yacht;   // boats leave Kelvin wakes; a flying foiler barely touches the water
      U.uWk.value[i].set(b.x,b.y,b.h,Math.max(0,b.u||0)*.5144);U.uWk2.value[i].set(TT.len,TT.beam,1-.85*(o.fly||0),0)}}U.uOff.value.set(WV.cx,WV.cz);
@@ -9986,12 +9987,18 @@ function nzTexture(){const n=256,a=new Uint16Array(n*n),fr=v=>v-Math.floor(v);fo
  *   Ripples and foam come from textures (shared/watertex.js), and noise is read from a texture too, so it is cheaper than before. */
 function bsWaterFS(fs){const cut=(a,b,x)=>{const i=fs.indexOf(a),j=fs.indexOf(b,i);if(i<0||j<0)throw new Error('water: '+a);fs=fs.slice(0,i)+x+fs.slice(j)};
   fs=fs.replace('void main(){','uniform sampler2D uRip,uFoam;uniform vec2 uSd;\nvoid main(){');
+  // the wake as in Windward: the arms are broken crests, not smooth white bands
+  const sub=(a,b)=>{if(!fs.includes(a))throw new Error('water: '+a);fs=fs.replace(a,b)};
+  sub('    float bow=smoothstep(-Lh*.2','    arm*=smoothstep(.45,.85,noise(p*.7)*.6+noise(p*2.1)*.5)*1.1;\n    float bow=smoothstep(-Lh*.2');
+  sub('smoothstep(220.,2600.,dist)*.52)','(1.-exp(-pow(dist/2100.,1.35)))*.80)');
   cut('  // short wind ripples','  // boat wakes: shaded',`
   vec2 sd=uSd,sp0=vec2(-sd.y,sd.x),w=vec2(dot(p,sp0),dot(p,sd));float n0=noise(p*.031+uT*.02),n1=noise(p*.0083-uT*.006),sea=uSea*ca.r;
   vec3 r1=texture2D(uRip,w/11.3+vec2(.13,-uT*.105)).rgb-.5,r2=texture2D(uRip,vec2(w.x*.94+w.y*.34,w.y*.94-w.x*.34)/4.1+vec2(uT*.03,-uT*.2)).rgb-.5,r3=texture2D(uRip,vec2(w.x*.97-w.y*.24,w.y*.97+w.x*.24)/37.+vec2(-uT*.01,-uT*.052)).rgb-.5;
-  float rough=clamp(.3+wl/14.,.25,2.1)*(.55+.9*n0)*(1.+.9*max(pf,-.4))*mix(.42,1.,ca.r)*(1.+.5*ca.g),nd=1.-smoothstep(.05,.5,px),crest0=clamp(hh/max(uAmp,.05)*.6+.5,0.,1.);
+  float rough=clamp(.3+wl/14.,.25,2.1)*(.55+.9*n0)*(1.+.9*max(pf,-.4))*mix(.62,1.,ca.r)*(1.+.5*ca.g),nd=1.-smoothstep(.05,.5,px),crest0=clamp(hh/max(uAmp,.05)*.6+.5,0.,1.);
   vec2 rs=r1.xy*.40+(r2.xy*mat2(.94,.34,-.34,.94))*.52*(.3+.7*nd)+(r3.xy*mat2(.97,-.24,.24,.97))*.34;rs*=rough*(.75+.5*crest0);gs+=sp0*rs.x+sd*rs.y;
+  float fnr=1.-smoothstep(.008,.03,px);vec3 r0=vec3(0.);if(fnr>0.){r0=texture2D(uRip,vec2(w.x*.87-w.y*.5,w.y*.87+w.x*.5)/1.27+vec2(-uT*.09,-uT*.31)).rgb-.5;gs+=(sp0*r0.x+sd*r0.y)*.26*fnr*rough;}   // right beside the ship: the finest ripples
 `);
+  sub('float ny=1.,J=1.,hh=0.;','float ny=1.,J=1.,Jl=1.,hh=0.;');sub('ny-=qk;J-=qk;','ny-=qk;J-=qk;Jl-=b.z*a.z*aa*(s*.62+c*.78);');
   cut('  float fres=.02','  // whitecaps where crests pile up',`
   float sg=.10*rough+.06*sea,NV=max(dot(N,V),0.),fres=.02+.98*pow(1.-NV,5.*exp(-2.2*sg))/(1.+16.*pow(sg,1.5));
   vec3 R=reflect(-V,N);R.y=abs(R.y)+.06+sg*.4;R=normalize(R);
@@ -9999,38 +10006,39 @@ function bsWaterFS(fs){const cut=(a,b,x)=>{const i=fs.indexOf(a),j=fs.indexOf(b,
   sky=mix(sky,mix(uSkyHor*1.04+.03,uSkyHor*.74,uCloud*.8),cgr*.7);
   // open water is deep navy; it greens and brightens in the shelter of the land
   float shel=1.-ca.r,Lw=max(uLight,.36);
-  vec3 deep=mix(mix(vec3(.045,.150,.245),vec3(.045,.200,.275),shel*.8),vec3(.090,.158,.184),uCloud)*Lw*uSeaT,scat=mix(vec3(.095,.32,.39),vec3(.15,.27,.29),uCloud)*Lw*uSeaT;
+  vec3 deep=mix(mix(vec3(.066,.178,.272),vec3(.058,.222,.290),shel*.8),vec3(.098,.162,.186),uCloud)*Lw*uSeaT,scat=mix(vec3(.115,.325,.40),vec3(.15,.27,.29),uCloud)*Lw*uSeaT;
   float crest=crest0,dl=max(dot(N,Ls),0.),pk=clamp(pow(crest,2.)*.8+(1.-J)*.6,0.,1.),thru=pow(clamp(dot(V,-normalize(Ls+N*.6)),0.,1.),2.);
-  col=mix(deep,scat,clamp(.10+.34*dl*(1.-uCloud*.5)+pk*.24+r1.z*.35*nd,0.,1.));
-  col+=vec3(.05,.27,.23)*uLight*(1.-uCloud*.55)*pk*(.12+1.2*thru+.3*pow(1.-NV,2.))*clamp(Ls.y*1.6+.2,0.,1.)*uSeaT;
-  col*=mix(.80,1.10,smoothstep(.12,.9,crest))*(.94+.12*n1)*(1.+.5*r2.z*nd);
-  col=mix(col,vec3(.09,.42,.42)*uLight*uSeaT,wsh*.6);
+  col=mix(deep,scat,clamp(.10+.10*(1.-sea)+.34*dl*(1.-uCloud*.5)+pk*.22+r1.z*.42*nd+r3.z*.22,0.,1.));
+  col+=vec3(.05,.23,.20)*uLight*(1.-uCloud*.55)*pk*(.10+1.15*thru+.3*pow(1.-NV,2.))*clamp(Ls.y*1.6+.2,0.,1.)*uSeaT;
+  col*=mix(.88,1.12,smoothstep(.12,.9,crest))*(.94+.12*n1)*(1.+.55*r2.z*nd);
+  float wsv=wsh*(.45+.75*smoothstep(.25,.75,noise(p*.21)*.6+noise(p*.63+3.)*.4));col=mix(col,vec3(.09,.38,.43)*uLight*uSeaT,wsv*.42);
   col=mix(col,sky,clamp(fres,0.,.92));
   col*=1.-.22*clamp(pf/.3,0.,1.);col=mix(col,col*1.07+vec3(.018,.024,.026)*uLight,clamp(-pf/.25,0.,1.));
   vec3 H=normalize(Ls+V);float sp=mix(420.,70.,smoothstep(15.,500.,dist));col+=uSunC*pow(max(dot(N,H),0.),sp)*(.35+sp/520.)*uSpec;
   {vec3 Rm=reflect(-V,vec3(0.,1.,0.));float sig=.004+.017*clamp(wl/20.,0.,1.)+.012*smoothstep(150.,1500.,dist),path=exp(-(1.-max(dot(Rm,Ls),0.))/sig);
-   float g=smoothstep(.10,.34,r1.z*.6+r2.z*.7+r3.z*.3);col+=uSunC*path*mix(.26,1.5*g+.08,nd)*uSpec*(1.-uCloud*.75)*clamp(Ls.y*4.+.3,0.,1.);}
+   float g=smoothstep(.10,.34,r1.z*.6+r2.z*.7+r3.z*.3+r0.z*.5*fnr);col+=uSunC*path*mix(.26,1.5*g+.08,nd)*uSpec*(1.-uCloud*.75)*clamp(Ls.y*4.+.3,0.,1.);}
 `);
   cut('  // whitecaps where crests pile up','  // DEPTH HOOK',`
   float ws=smoothstep(7.5,20.,wl)*ca.r,wc=max(ws,ca.g*.55),th=uQt*(.44-.15*ws),ptc=smoothstep(.28,.62,mix(n1,n0,.55)+.12*sea);
   float brk=smoothstep(1.-th,1.-th*1.75,J)*smoothstep(-.1,.55,hh/max(uAmp*.4,.05));
   vec3 f1=texture2D(uFoam,w/vec2(7.3,8.6)+rs*.03+vec2(0.,-uT*.012)).rgb,f2=texture2D(uFoam,w.yx/2.3+vec2(.37,uT*.02)).rgb;
   float web=f1.r*.66+f2.r*.34,soft=.34+.5*smoothstep(.1,1.2,px),tex=web;
-  float old=0.;if(px<.6){float J2=1.;vec2 q=p+wd*1.8;for(int i=0;i<6;i++){vec4 a=uWa[i],b=uWb[i];J2-=b.z*a.z*cg*sin(a.z*dot(a.xy,q)-b.x*uT+b.y);}old=smoothstep(1.-th*.85,1.-th*1.9,J2)*(1.-smoothstep(.35,.6,px));}
+  float old=smoothstep(1.-th*.85,1.-th*1.9,Jl);
   float cov=wc*(.30+.70*ptc)*max(brk*.95,old*.60);
   cov=max(cov,smoothstep(.45,.9,ca.b)*smoothstep(.25,.6,ca.r)*smoothstep(.6,.95,sin(f9)*.5+.5)*.85);   // the swell breaks as it runs into shoal water
   if(sea>0.02){float br=smoothstep(.30,.68,hh/max(uAmp,.05)+.34*(n0-.5)+r3.z*.4);cov=max(cov,sea*br*(.3+.7*ptc)*.72);}   // far out, the big crests spill
   float fo=smoothstep(1.-cov-soft*.35,1.-cov+soft,web+.22*cov)*smoothstep(0.,.12,cov);
   vec2 sw=w+rs*1.2+vec2(r3.x*5.,0.);float str=texture2D(uFoam,vec2(sw.x/13.+n1*.8,sw.y/61.)).r*.6+texture2D(uFoam,vec2(sw.x/4.7+.4,sw.y/23.)).r*.4,stk=ws*smoothstep(.34,.92,str+.18*(n0-.5))*ptc*smoothstep(.12,.75,web)*(.30+.35*sea)*(.5+.7*n1);
   float wk=clamp(wf*.8,0.,1.)*clamp(.25+1.25*(noise(p*.37)*.6+noise(p*1.1+7.)*.4),0.,1.),wkf=smoothstep(.98-wk,1.42-wk,web*.8+.30*wk+.24*f2.g+.10*f1.b)*smoothstep(0.,.1,wk);
-  col=mix(col,vec3(.17,.36,.39)*Lw*uSeaT,clamp(wk*.45+brk*ws*.20*ptc,0.,.6));
-  fo=clamp(max(max(fo*.9,wkf*.9),wfo*(.45+.7*web)),0.,1.)*mix(1.,.45+.62*f2.g,nd)*(.72+.34*smoothstep(.2,.9,web));
+  col=mix(col,vec3(.17,.36,.39)*Lw*uSeaT,clamp(wk*.55+brk*ws*.20*ptc,0.,.6));
+  float wq=clamp(wfo*wsh*1.15+wfo*.16,0.,.86)*(.42+.72*smoothstep(.22,.72,noise(p*.29+5.)*.55+noise(p*.9)*.45)),wfl=smoothstep(1.-wq*.72,1.52-wq*.72,web*.80+.26*wq+.24*f2.g+.10*r2.z)*smoothstep(0.,.1,wq)*.9;
+  fo=clamp(max(max(fo*.9,wkf*.9),wfl),0.,1.)*mix(1.,.45+.62*f2.g,nd)*(.72+.34*smoothstep(.2,.9,web));fo*=1.-.42*smoothstep(.55,1.,cov)*(1.-smoothstep(.2,.75,f2.r*.6+f1.r*.5));
   vec3 fc=mix(vec3(.80,.86,.89),vec3(.97),.35+.65*dl)*mix(vec3(1.),uSunC,.22)*(.28+.72*uLight)*mix(1.,.84,uCloud);
   col=mix(col,fc*.9,clamp(stk,0.,.4));col=mix(col,fc,fo);
 `);return fs}
 function bsWaterInit(){const m=T3.sea.material;if(m.userData.water)return;let fs;try{fs=bsWaterFS(m.fragmentShader)}catch(e){console.warn(e);return}const t=waterTex(),nz={value:nzTexture()};Object.assign(m.uniforms,{uRip:{value:t.r},uFoam:{value:t.f},uSd:{value:new THREE.Vector2(0,1)},uNz:nz});m.fragmentShader=fs;m.defines=Object.assign({},m.defines,{NZT:1});m.userData.water=true;m.needsUpdate=true;
   const f=T3.foamM.material;Object.assign(f.uniforms,{uFoam:{value:t.f},uLight:m.uniforms.uLight,uSunC:m.uniforms.uSunC,uCloud:m.uniforms.uCloud});
-  f.fragmentShader=`uniform sampler2D uFoam;uniform float uLight,uCloud;uniform vec3 uSunC;varying float vA;varying vec2 vU,vP;void main(){float d=length(vU-.5)*2.;if(d>1.)discard;vec4 b1=texture2D(uFoam,vP/19.);vec2 q=vP+(b1.bb-.5)*.7;float cov=clamp(vA*4.6,0.,1.)*(1.-d*d)*(.55+.6*b1.b),w=texture2D(uFoam,q/3.7).r*.50+texture2D(uFoam,q.yx/1.45).r*.30+texture2D(uFoam,q/.9).g*.20;
+  f.fragmentShader=`uniform sampler2D uFoam;uniform float uLight,uCloud;uniform vec3 uSunC;varying float vA;varying vec2 vU,vP;void main(){float d=length(vU-.5)*2.;if(d>1.)discard;vec4 b1=texture2D(uFoam,vP/19.);vec2 q=vP+(b1.bb-.5)*.7;float cov=clamp(vA*3.4,0.,1.)*(1.-d*d)*(.55+.6*b1.b),w=texture2D(uFoam,q/3.7).r*.50+texture2D(uFoam,q.yx/1.45).r*.30+texture2D(uFoam,q/.9).g*.20;
     float a=smoothstep(.88-cov*.85,1.36-cov*.85,w+.42*cov);gl_FragColor=vec4(vec3(.93,.965,.985)*mix(vec3(1.),uSunC,.25)*(.28+.72*uLight)*mix(1.,.86,uCloud),a*.8);}`;f.needsUpdate=true}
 /* ---- games/broadside/perf.js ---- */
 /* broadside/perf: keep it smooth on iPhone, iPad and computer without blurring the ships.
@@ -10039,7 +10047,7 @@ function bsWaterInit(){const m=T3.sea.material;if(m.userData.water)return;let fs
  *                     underneath. Passes: sea+sky into a smaller HDR target; that target onto the screen (tone mapped as
  *                     usual); the sea's depth at full resolution (no colour) so hulls still sink into the water; then
  *                     everything else on top, sharp and antialiased.
- *   Auto              the sea's resolution adjusts itself (50-100%) to hold the frame rate, remembered per device; only if the
+ *   Auto              the sea's resolution adjusts itself (35-100%, sharpened as it is scaled up) to hold the frame rate, remembered per device; only if the
  *                     sea is already at 50% and still slow does the rest step down (never below 1.5x), then the lighter sea shader
  *   Settings          Graphics: Automatic / Highest / Balanced / Fastest (stored in bs_gfx)
  *   60 fps cap        120 Hz screens draw every other frame (the simulation is fixed-step, so nothing moves differently)
@@ -10049,26 +10057,26 @@ const GFX_MODES={auto:{n:'Automatic: sharp ships, the sea adjusts'},high:{n:'Hig
 const ADQ={mode:'auto',pr:2,k:1,ema:1/60,t:0,good:0,low:false,init:false,raisedT:-1e9,ban:0,rt:null,blit:null,dsc:null,dsea:null,sky:null,raw:null};
 try{const m=localStorage.getItem('bs_gfx');if(GFX_MODES[m])ADQ.mode=m}catch(e){}
 const prMax=()=>Math.min(window.devicePixelRatio||1,2);
-function adqApply(){if(!T3)return;Engine.render3d.resize(T3,W,H,ADQ.pr);try{localStorage.setItem('bs_pr2',ADQ.pr+','+ADQ.k)}catch(e){}}
-function adqLow(on){if(!T3||!T3.sea)return;on=on!==false;if(ADQ.low===on)return;ADQ.low=on;const m=T3.sea.material,d=Object.assign({},m.defines);if(on)d.LOWQ=1;else if(!SMALL.matches)delete d.LOWQ;m.defines=d;m.needsUpdate=true;
-  try{localStorage.setItem('bs_lowq',on?'1':'0')}catch(e){}}
+function adqApply(){if(!T3)return;Engine.render3d.resize(T3,W,H,ADQ.pr);try{localStorage.setItem('bs_pr3',ADQ.pr+','+ADQ.k)}catch(e){}}
+function adqLow(on){if(!T3||!T3.sea)return;on=on!==false;if(ADQ.low===on)return;ADQ.low=on;const m=T3.sea.material,d=Object.assign({},m.defines);if(on)d.LOWQ=1;else delete d.LOWQ;m.defines=d;m.needsUpdate=true;
+  try{localStorage.setItem('bs_lowq2',on?'1':'0')}catch(e){}}
 function gfxMode(m){ADQ.mode=GFX_MODES[m]?m:'auto';try{localStorage.setItem('bs_gfx',ADQ.mode)}catch(e){}const G=GFX_MODES[ADQ.mode];
-  if(ADQ.mode==='auto'){let s='';try{s=localStorage.getItem('bs_pr2')||''}catch(e){}const[a,b]=s.split(',').map(Number);ADQ.pr=clamp(a||prMax(),1,prMax());ADQ.k=clamp(b||(COARSE?.75:1),.5,1);let lq='0';try{lq=localStorage.getItem('bs_lowq')||'0'}catch(e){}adqLow(lq==='1')}
+  if(ADQ.mode==='auto'){let s='';try{s=localStorage.getItem('bs_pr3')||''}catch(e){}const[a,b]=s.split(',').map(Number);ADQ.pr=clamp(a||prMax(),1,prMax());ADQ.k=clamp(b||(COARSE?.75:1),.35,1);let lq='0';try{lq=localStorage.getItem('bs_lowq2')||'0'}catch(e){}adqLow(lq==='1')}
   else{ADQ.pr=Math.min(prMax(),G.pr||2);ADQ.k=G.k;adqLow(!!G.lowq)}ADQ.ban=0;ADQ.good=0;if(T3)Engine.render3d.resize(T3,W,H,ADQ.pr)}
 function adqInit(){ADQ.init=true;bsWaterInit();if(COARSE&&T3){T3.r.shadowMap.type=THREE.PCFShadowMap;T3.sun.shadow.mapSize.set(1024,1024);if(T3.sun.shadow.map){T3.sun.shadow.map.dispose();T3.sun.shadow.map=null}}gfxMode(ADQ.mode);splitInit()}
 {const r0=resize3D;resize3D=function(){if(!T3)return r0();if(!ADQ.init)adqInit();Engine.render3d.resize(T3,W,H,ADQ.pr)}}
 // the split render
 function splitInit(){const t3=T3;if(!t3||ADQ.raw)return;const r=t3.r;ADQ.raw=r.render.bind(r);
   ADQ.sky=t3.sc.children.find(o=>o.material&&o.material.uniforms===t3.skyU)||null;
-  ADQ.blit=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{tMap:{value:null}},depthTest:false,depthWrite:false,
+  ADQ.blit=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{tMap:{value:null},uPx:{value:new THREE.Vector2()},uSh:{value:0}},depthTest:false,depthWrite:false,
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:'uniform sampler2D tMap;varying vec2 vUv;void main(){gl_FragColor=texture2D(tMap,vUv);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));
+    fragmentShader:'uniform sampler2D tMap;uniform vec2 uPx;uniform float uSh;varying vec2 vUv;void main(){vec3 c=texture2D(tMap,vUv).rgb,a=texture2D(tMap,vUv+vec2(uPx.x,0.)).rgb,b=texture2D(tMap,vUv-vec2(uPx.x,0.)).rgb,d=texture2D(tMap,vUv+vec2(0.,uPx.y)).rgb,e=texture2D(tMap,vUv-vec2(0.,uPx.y)).rgb;vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));gl_FragColor=vec4(clamp(c+(c*4.-a-b-d-e)*uSh,lo*.85,hi*1.12),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));
   ADQ.blit.frustumCulled=false;ADQ.bsc=new THREE.Scene();ADQ.bsc.add(ADQ.blit);ADQ.bcam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   const sm=t3.sea.material;ADQ.dmat=new THREE.ShaderMaterial({uniforms:sm.uniforms,vertexShader:sm.vertexShader,fragmentShader:sm.fragmentShader,side:sm.side,defines:{DEPTHONLY:1},colorWrite:false});
   ADQ.dsea=new THREE.Mesh(t3.sea.geometry,ADQ.dmat);ADQ.dsea.frustumCulled=false;ADQ.dsea.matrixAutoUpdate=false;ADQ.dsc=new THREE.Scene();ADQ.dsc.add(ADQ.dsea);
   r.render=function(sc,cam){if(sc!==t3.sc||ADQ.k>=.99||view==='top')return ADQ.raw(sc,cam);try{return splitRender(sc,cam)}catch(e){ADQ.k=1;console.warn('split render off',e);return ADQ.raw(sc,cam)}}}
 function splitRender(sc,cam){const t3=T3,r=t3.r,sea=t3.sea,sky=ADQ.sky,gb=r.getDrawingBufferSize(new THREE.Vector2()),w=Math.max(16,Math.round(gb.x*ADQ.k)),h=Math.max(16,Math.round(gb.y*ADQ.k));
-  if(!ADQ.rt){ADQ.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:true});ADQ.rt.texture.colorSpace=THREE.LinearSRGBColorSpace}
+  if(!ADQ.rt){ADQ.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:true,samples:COARSE?0:4});ADQ.rt.texture.colorSpace=THREE.LinearSRGBColorSpace}
   if(ADQ.rt.width!==w||ADQ.rt.height!==h)ADQ.rt.setSize(w,h);
   sc.updateMatrixWorld();if(cam.parent===null)cam.updateMatrixWorld();
   const vis=new Map();for(const o of sc.children)if(o!==sea&&o!==sky&&o.visible&&!o.isLight){vis.set(o,true);o.visible=false}   // lights stay on, so lit materials keep their programs
@@ -10078,7 +10086,7 @@ function splitRender(sc,cam){const t3=T3,r=t3.r,sea=t3.sea,sky=ADQ.sky,gb=r.getD
     r.setRenderTarget(ADQ.rt);r.autoClear=true;ADQ.raw(sc,cam);
     for(const o of vis.keys())o.visible=true;sea.visible=false;const skyV=sky&&sky.visible;if(sky)sky.visible=false;
     // 2 onto the screen
-    r.setRenderTarget(null);r.autoClear=false;r.clear(true,true,true);ADQ.blit.material.uniforms.tMap.value=ADQ.rt.texture;ADQ.raw(ADQ.bsc,ADQ.bcam);
+    r.setRenderTarget(null);r.autoClear=false;r.clear(true,true,true);{const U=ADQ.blit.material.uniforms;U.tMap.value=ADQ.rt.texture;U.uPx.value.set(1/w,1/h);U.uSh.value=clamp((1.05-ADQ.k)*.9,.1,.5)}ADQ.raw(ADQ.bsc,ADQ.bcam);
     // 3 the sea's depth, full size, no colour
     ADQ.dsea.matrixWorld.copy(sea.matrixWorld);ADQ.raw(ADQ.dsc,cam);
     // 4 everything else, sharp
@@ -10086,10 +10094,12 @@ function splitRender(sc,cam){const t3=T3,r=t3.r,sea=t3.sea,sky=ADQ.sky,gb=r.getD
     sea.visible=true;if(sky)sky.visible=skyV}
   finally{r.autoClear=ac;r.shadowMap.autoUpdate=su;for(const o of vis.keys())o.visible=true}}
 // automatic: the sea's resolution first, then (rarely) the rest
-function adqTick(dt){if(ADQ.mode!=='auto'||!T3||view==='top'||document.hidden||!(dt>0)||dt>.25||!started||paused)return;ADQ.ema=ADQ.ema*.92+dt*.08;ADQ.t+=dt;if(ADQ.t<1.5)return;ADQ.t=0;const now=performance.now();
-  if(ADQ.ema>1/47){ADQ.good=0;if(now-ADQ.raisedT<12000)ADQ.ban=now+90000;
-    if(ADQ.k>.51){ADQ.k=Math.max(.5,ADQ.k-.125);adqApply()}else if(ADQ.pr>1.51){ADQ.pr=Math.max(1.5,ADQ.pr-.25);adqApply()}else adqLow(true)}
-  else if(ADQ.ema<1/56){if(++ADQ.good>=4&&now>ADQ.ban){if(ADQ.pr<prMax()-.01){ADQ.pr=Math.min(prMax(),ADQ.pr+.25);ADQ.raisedT=now;adqApply()}else if(ADQ.k<.99){ADQ.k=Math.min(1,ADQ.k+.125);ADQ.raisedT=now;adqApply()}ADQ.good=0}}else ADQ.good=0}
+function adqTick(dt){if(ADQ.mode!=='auto'||!T3||!started||paused||view==='top'||document.hidden||!(dt>0)||dt>1){ADQ.skip=3;return}
+  if(ADQ.skip>0){ADQ.skip--;return}dt=Math.min(dt,.25);ADQ.ema=ADQ.ema*.92+dt*.08;ADQ.t+=dt;if(ADQ.t<(ADQ.ema>1/35?.8:1.5))return;ADQ.t=0;const now=performance.now();
+  if(ADQ.ema>1/47){ADQ.good=0;if(now-ADQ.raisedT<12000)ADQ.ban=now+90000;const big=ADQ.ema>1/30;
+    if(ADQ.k>.51){ADQ.k=big?.5:Math.max(.5,ADQ.k-.125);adqApply()}else if(!ADQ.low&&!ADQ.lq0)adqLow(true);else if(big&&ADQ.k>.36){ADQ.k=.35;adqApply()}else if(ADQ.pr>1.51){ADQ.pr=Math.max(1.5,ADQ.pr-.25);adqApply()}   // the boats are the last thing to give, and never below 1.5x
+    ADQ.ema=1/52;ADQ.skip=6}   // let the change settle before judging it
+  else if(ADQ.ema<1/56){if(++ADQ.good>=4&&now>ADQ.ban){ADQ.good=0;ADQ.raisedT=now;if(ADQ.pr<prMax()-.01){ADQ.pr=Math.min(prMax(),ADQ.pr+.25);adqApply()}else if(ADQ.k<.49){ADQ.k=.5;adqApply()}else if(ADQ.low)adqLow(false);else if(ADQ.k<.99){ADQ.k=Math.min(1,ADQ.k+.125);adqApply()}else ADQ.raisedT=-1e9}}else ADQ.good=0}
 {const f0=frame;let acc=0,last=0;frame=function(rd,now){acc+=rd;if(last&&now-last<12.5&&view!=='top')return;const dt=last?(now-last)/1000:1/60;last=now;const r=acc;acc=0;adqTick(dt);return f0(r,now)}}
 // Settings: Graphics
 {const ref=$('o_puff'),host=ref&&ref.closest('label'),wrap=document.createElement('div');wrap.innerHTML='<h3>Graphics</h3><select id="o_gfx" aria-label="Graphics">'+Object.entries(GFX_MODES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')+'</select>';
