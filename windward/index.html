@@ -305,6 +305,8 @@ summary{font-weight:700;font-size:16px;min-height:44px;display:flex;align-items:
     <li>The Offshore course is one long lap: a beat, a fast reach, a spinnaker leg and a short beat home.</li>
     <li>Two laps, all marks to port. Start when the countdown hits zero; finish back through the start line.</li>
     <li>Port tack gives way to starboard. Same tack: windward boat and boat clear astern keep clear. Inside overlapped boat gets room at a mark.</li>
+    <li>The boat ahead leaves dirty air downwind of her sails: tack or move sideways for clear wind. Tack when the wind heads you, and keep going when it lifts you.</li>
+    <li>On a computer: R looks behind, Z rewinds, L turns race lines on, V changes view, T reefs. On a phone or tablet, drag to look round and hold ⟲ to rewind.</li>
     <li>Hit a boat when you should have kept clear: two turns. Touch a mark: one turn. Over the line early: dip back below it.</li>
     <li>Dark patches on the water are gusts. Squalls bring strong wind and big shifts; fog hides marks and boats.</li>
   </ul></details>
@@ -437,6 +439,13 @@ body.inmenu #fincard{display:none}
 #lesson button{min-height:36px;padding:0 12px;font-size:14px}
 #lesson [data-l=x]{min-height:28px;width:32px;padding:0;flex:none}
 #lesson.min p,#lesson.min .row{display:none}
+#lesson .lh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#lesson .lh b{font-size:16px}
+#lesson .lb2{position:relative;height:18px;border-radius:9px;background:rgba(255,255,255,.16);overflow:hidden}
+#lesson .lb2 i{position:absolute;left:0;top:0;bottom:0;width:0;background:#2f9e6e;transition:width .15s linear}
+#lesson .lb2::after{content:attr(data-t);position:absolute;inset:0;text-align:center;font-size:12px;line-height:18px;font-weight:600}
+#lesson .row{display:flex;gap:8px;justify-content:flex-end}
+#lesson .solid{background:#ffd54a;color:#10222b;border-color:#ffd54a}
 @media (max-width:700px),(max-height:500px){#lesson{bottom:auto;top:calc(104px + var(--st));font-size:13px;padding:10px 12px}#lesson p{margin:4px 0 6px}}
 /* ---- phone mode: an iPhone or any small touch screen ---- */
 /* the right-hand buttons, laid out for the right thumb: port and starboard side by side in the corner, the bow guns above and between them,
@@ -446,6 +455,8 @@ body.inmenu #fincard{display:none}
 #mpC .row button{flex:1 1 0;min-height:48px;margin:0}
 #mpC .row button.solid{flex-grow:1.6}
 @keyframes mmPulse{50%{transform:scale(1.06);box-shadow:0 0 0 4px #f2d27a}}
+/* a phone held sideways: along the bottom, between the wheel and the sail buttons, clear of the boat */
+@media (max-height:500px) and (orientation:landscape){#lesson{top:auto;bottom:calc(6px + var(--sb,0px));left:calc(148px + var(--sl,0px));right:calc(142px + var(--sr,0px));width:auto;max-width:460px;transform:none;margin:0 auto;font-size:12px;line-height:1.25;padding:6px 10px}#lesson .lh b{font-size:14px}#lesson p{margin:2px 0 4px;line-height:1.25}#lesson .row{margin-top:5px}#lesson button{min-height:30px;font-size:12px}#lesson .lb2{height:15px}#lesson .lb2::after{line-height:15px;font-size:11px}}
 </style>
 <style>
 :root[data-repair] #touch #tKite,:root[data-repair] #touch #tStbd{opacity:.45}
@@ -459,7 +470,7 @@ body.inmenu #fincard{display:none}
       <button data-mm="fleet"><b>Fleet race</b><span>Two laps against AI boats, with racing rules and penalties</span></button>
       <button data-mm="solo"><b>Solo race</b><span>Two laps against the clock. Retry to race your ghost</span></button>
       <button data-mm="daily"><b>Daily challenge</b><span>Today's course, the same for everyone. Set a time</span></button>
-      <button data-mm="school"><b>Sailing school</b><span>Five short lessons: trim, tacking, gybing, spinnaker, right of way</span></button>
+      <button data-mm="school"><b>Sailing school</b><span>Short lessons: trim, tacking, spinnaker, foils, reefing, the rules, starts, marks, clear air and wind shifts</span></button>
       <button data-mm="free"><b>Free sail</b><span>No course, no rivals: just wind and water</span></button>
       
       <button data-mm="online"><b>Online race</b><span>Race up to three friends on their own devices, with AI boats making up the fleet</span></button>
@@ -4010,15 +4021,26 @@ addEventListener('keyup',e=>{if(e.code===(document.documentElement.dataset.game=
 /* ---- games/windward/school.js ---- */
 /* windward/school: Windward-only part */
 const ASSIST_N={auto:'auto-trim',opt:'the ideal sail line',vec:'wind vectors'};
+const scTouch=()=>PHONE()||matchMedia('(hover:none) and (pointer:coarse)').matches,scText=(t,L)=>t.replace('{A}',Math.round(vmgs(L.boat||O.boat,C.tws).ua)).replace(/\{([^|}]*)\|([^}]*)\}/g,(m,a,b)=>scTouch()?a:b);
+const FAILS={close:'Too close! You had to keep clear. Resetting…',contact:'Contact! You had to keep clear. Resetting…',mark:'You touched the mark. Resetting…',early:'Over the line before the gun: in a race you would have to go back. Resetting…',late:'Too long after the gun. Start your run at the line sooner. Resetting…',miss:'You sailed past the mark. Leave it on your left and turn around it. Resetting…'};
+function scCourse(){const k=courseKind,bt=O.boat;courseKind='Windward';O.boat='yacht';course=genCourse(0);course.n=1;course.type='Windward';const d=startDepth('yacht');courseKind=k;O.boat=bt;C.windDir=course.wd;Wd=createWorld(R.seed^0x2c1b3c6d);return d}
+function scCoach(x,y,h,u,ty,nm){const c=mkBoat(createBoat(x,y,h,u,ty),nm,'#b91c1c',true,1,1);c.coach=true;c.hdg=wrap(h-Wd.mwf);c.sheet=.12;boats.push(c);return c}
 function startLesson(){const i=SC&&SC.goI!==undefined?SC.goI:SC?SC.i:nextLesson(),L=SCH[i];
-  const saveC=SC&&SC.saveC?SC.saveC:{...C},saveO=SC&&SC.saveO?SC.saveO:{opt:O.opt,vec:O.vec,auto:O.auto,lay:O.lay};
-  Object.assign(C,saveC,{tws:12,gust:.15,gustFreq:1,shift:5,squalls:0,fog:0,rain:0,spouts:0,rogue:0,sea:0,clouds:.3});
-  Object.assign(O,saveO);if(L.id==='trim'){O.auto=false;O.opt=true}if(L.id==='tack')O.vec=true;syncOpts();
-  SC={i,p:0,done:false,saveC,saveO,side:0,pend:null,minD:1e9,lastD:0,fail:null,failT:0};
-  const ty=L.boat||(O.boat),wf=Wd.mwf,hd={reach:wf-90*D,beat:wf-46*D,run:wf-150*D,rules:wf+48*D}[L.setup];
-  S=mkBoat(createBoat(0,0,hd,L.setup==='run'?5:L.setup==='rules'?5.2:4,ty),'You','#ffffff',false,1,0);S.sheet=L.setup==='reach'?1:L.setup==='run'?.85:L.setup==='rules'?.2:.12;boats=[S];R.state='free';cam={x:S.x,y:S.y};
-  if(L.setup==='rules'){const sp=5.2*KT,sc=5.8*KT,T=22,M={x:Math.sin(hd)*sp*T,y:-Math.cos(hd)*sp*T},hc=wf-46*D,c=mkBoat(createBoat(M.x-Math.sin(hc)*sc*T,M.y+Math.cos(hc)*sc*T,hc,5.8,ty),'Starboard boat','#b91c1c',true,1,1);c.coach=true;c.sheet=.12;boats.push(c)}
-  toast('Lesson '+(i+1)+': '+L.t)}
+  const saveC=SC&&SC.saveC?SC.saveC:{...C},saveO=SC&&SC.saveO?SC.saveO:{opt:O.opt,vec:O.vec,auto:O.auto,lay:O.lay,rewind:O.rewind,lines:O.lines};
+  Object.assign(C,saveC,{tws:L.wind||12,gust:.15,gustFreq:1,shift:L.shift||5,squalls:0,fog:0,rain:0,spouts:0,rogue:0,sea:0,clouds:.3});if(L.shift)C.shiftPeriod=130;
+  Object.assign(O,saveO);if(L.id==='trim'){O.auto=false;O.opt=true}if(L.id==='tack')O.vec=true;if(L.id==='look')O.rewind=true;if(L.id==='reef')O.auto=false;syncOpts();
+  SC={i,p:0,done:false,saveC,saveO,side:0,pend:null,minD:1e9,lastD:0,fail:null,failT:0,a:0,b:0,f:{},v0:view};
+  let d0=0;if(L.setup==='course')d0=scCourse();
+  const ty=L.boat||(O.boat),wf=Wd.mwf,ua=vmgs(ty,C.tws).ua,St=L.setup,hd={reach:wf-90*D,reach2:wf-80*D,reach3:wf-105*D,beat:wf-(ua+2)*D,run:wf-150*D,rules:wf+48*D,wind:wf-60*D,course:wf-(ua+3)*D,dirty:wf-(ua+1)*D}[St];
+  S=mkBoat(createBoat(0,0,hd,{run:5,rules:5.2,wind:5.5,dirty:5,reach3:10}[St]||4,ty),'You','#ffffff',false,1,0);S.sheet={reach:1,reach2:.6,reach3:.45,run:.85,rules:.2,wind:.25}[St]||.12;boats=[S];R.state='free';
+  if(L.id==='foil')S.foilDown=false;
+  if(St==='rules'){const sp=5.2*KT,sc=5.8*KT,T=22,M={x:Math.sin(hd)*sp*T,y:-Math.cos(hd)*sp*T},hc=wf-46*D;scCoach(M.x-Math.sin(hc)*sc*T,M.y+Math.cos(hc)*sc*T,hc,5.8,ty,'Starboard boat')}
+  if(St==='wind'){const hc=wf-46*D;scCoach(-Math.cos(hc)*34+Math.sin(hc)*6,-Math.sin(hc)*34-Math.cos(hc)*6,hc,5.6,ty,'Leeward boat')}
+  if(St==='dirty'){const c=scCoach(0,0,wf-46*D,5.6,ty,'Leader');c.vx=Math.sin(c.h)*5.6*KT;c.vy=-Math.cos(c.h)*5.6*KT;const q=airCone(c);c.x=-q.x*26;c.y=-q.y*26}
+  if(L.id==='start'){const q=lanePt({slot:0,type:ty},d0*1.35);S.x=q.x;S.y=q.y;S.u=2;S.sheet=.4;R.state='pre';R.t0=Wd.t+60}
+  if(L.id==='mark'){const M=course.marks[0];S.x=M.x-Math.sin(hd)*130+Math.cos(hd)*13;S.y=M.y+Math.cos(hd)*130+Math.sin(hd)*13;S.started=true;R.state='racing';R.t0=Wd.t;S.seqI=0}
+  if(L.id==='pen'){S.pen=1;S.penStart=0;S.penRot=0;S.penIdle=0;S.penT=0;S.penDir=-1}
+  cam={x:S.x,y:S.y}}
 function lessonTick(dt,rd){if(!SC||mode!=='school'||SC.done)return;const L=SCH[SC.i],at=Math.abs(S.twa)/D,sd=S.twa>=0?1:-1;
   if(SC.fail){SC.failT+=rd;if(SC.failT>2.5)setupRace(true);return}
   if(L.id==='trim'){if(S.eff>.88&&S.u>2&&at>55&&at<125)SC.p+=rd}
@@ -4026,28 +4048,50 @@ function lessonTick(dt,rd){if(!SC||mode!=='school'||SC.done)return;const L=SCH[S
     if(SC.pend!==null){if(at>32&&at<75&&S.u>2.5&&Wd.t-SC.pend>3){SC.p++;SC.pend=null;if(SC.p<L.goal){SND.chime();toast('Good tack: '+SC.p+' of 3')}}else if(Wd.t-SC.pend>50){SC.pend=null;toast('That tack lost too much speed: turn firmly through the wind')}}}
   else if(L.id==='gybe'){if(SC.side&&sd!==SC.side&&at>95){if(S.capT<=0&&S.broach<=0){SC.p++;if(SC.p<L.goal){SND.chime();toast('Clean gybe: '+SC.p+' of 2')}}else toast('Not a clean gybe: try again')}}
   else if(L.id==='kite'){if(S.spin>.9&&at>105&&S.capT<=0&&S.broach<=0)SC.p+=S.u*KT*dt}
-  else if(L.id==='rules'){const c=boats.find(b=>b.coach);if(c){const d=dist(c,S);SC.minD=Math.min(SC.minD,d);if(d<11&&S.twa<0&&!SC.fail){SC.fail='close';SND.whistle()}else if(SC.minD<75&&d>40&&d>SC.lastD)SC.p=1;SC.lastD=d}}
+  else if(L.id==='rules'){const c=boats.find(b=>b.coach);if(c){const d=dist(c,S);SC.minD=Math.min(SC.minD,d);if(d<11&&S.twa<0&&!SC.fail){SC.fail='close';SND.whistle()}else if((SC.minD<75||(SC.a+=rd)>18)&&d>40&&d>SC.lastD)SC.p=1;SC.lastD=d}}
+  else if(L.id==='beat'){if(Math.abs(at-vmgs(S.type,C.tws).ua)<7&&S.u>S.target*.8&&S.u>2)SC.p+=rd}
+  else if(L.id==='look'){if(scTouch()&&Math.abs(RIG.dYaw||0)>1.2)SC.f.back=1;scLook()}
+  else if(L.id==='foil'){const V=TYPES[S.type].foilV;if((S.foil||0)*clamp((S.u-V[0])/(V[1]-V[0]),0,1)>.4)SC.p+=rd}
+  else if(L.id==='reef'){if(S.reef>0&&S.reef===S.rfB&&!S.rfBusy)SC.p+=rd}
+  else if(L.id==='wind'){const c=boats.find(b=>b.coach),d=c?dist(c,S):99;SC.p+=rd;if(d<10&&!SC.fail){SC.fail='close';SND.whistle()}}
+  else if(L.id==='pen'){if(!(S.pen>0))SC.p=1}
+  else if(L.id==='start'){if(R.state==='racing'){if(S.ocs)SC.fail='early';else if(S.started)SC.p=1;else if(Wd.t-R.t0>14*C.timeScale)SC.fail='late'}}
+  else if(L.id==='mark'){if(S.seqI>0)SC.p=1;else{const M=course.marks[0];if((S.x-M.x)*course.U.x+(S.y-M.y)*course.U.y>140||dist(M,S)>330)SC.fail='miss'}}
+  else if(L.id==='dirty'){if((S.dirt||0)>.08)SC.a=1;if(SC.a&&(S.dirt||0)<.04&&at<80&&S.u>2.5)SC.p+=rd}
+  else if(L.id==='shift'){const sh=wrap(Wd.mwf-C.windDir*D)/D*sd;if(at<70&&S.u>2.5&&sh>2){if(sd>0)SC.a+=rd;else SC.b+=rd}SC.p=Math.min(10,SC.a)+Math.min(10,SC.b)}
   SC.side=sd;if(SC.p>=L.goal)lessonPass()}
+function scLook(){const L=SCH[SC.i];if(L.id!=='look'||SC.done)return;const f=SC.f;if(view!==SC.v0)f.view=1;if(RIG.back)f.back=1;if(RW.held)f.rw=1;const n=(f.view||0)+(f.back||0)+(f.rw||0);if(n>SC.p){SC.p=n;if(n<L.goal){SND.chime();toast((f.view?'✓':'○')+' view   '+(f.back?'✓':'○')+' look behind   '+(f.rw?'✓':'○')+' rewind')}}}
 function lessonPass(){SC.done=true;const L=SCH[SC.i];TUT.pass(L);SND.fanfare();
   let msg='Lesson passed!';if(O.fade&&L.fade.length){const off=TUT.fade(L,SC.saveO);if(off.length)msg+=' '+off.map(k=>ASSIST_N[k]).join(' and ')+' now off for races'}toast(msg)}
 function endSchool(){if(!SC)return;Object.assign(C,SC.saveC);Object.assign(O,SC.saveO);SC=null;syncOpts();saveOpts();syncSliders();$('lesson').hidden=true}
 function lessonHud(){if(mode!=='school'||!SC){TUT.hide();return}
-  const L=SCH[SC.i];
+  const L=SCH[SC.i];scLook();
   TUT.show(SC.i,{key:SC.i+L.id+SC.done+(SC.fail?'f':''),done:SC.done,
-    text:SC.fail?(SC.fail==='close'?'Far too close! On port tack you must keep clear of a starboard-tack boat. Resetting…':'Contact! The starboard-tack boat had right of way. Resetting…'):SC.done?'Passed! '+(SC.i<SCH.length-1?'Keep sailing, or start the next lesson.':'You have finished the sailing school. Time to race.'):L.d,
-    progress:Math.min(1,SC.p/L.goal),label:(L.id==='kite'||L.id==='trim'?Math.floor(Math.min(SC.p,L.goal)):SC.p)+' / '+L.goal+' '+L.unit})}
+    text:SC.fail?FAILS[SC.fail==='contact'&&L.id==='mark'?'mark':SC.fail]:SC.done?'<b>Passed!</b> '+scText(L.tip,L)+(SC.i<SCH.length-1?'':' <b>That is the whole course: time to race.</b>'):scText(L.d,L),
+    progress:Math.min(1,SC.p/L.goal),label:Math.floor(Math.min(SC.p,L.goal))+' / '+L.goal+' '+L.unit})}
 /* ---- shared/school.js ---- */
-/* windward/school: the Sailing school mode: five lessons with goals, resets on failure and fading assists */
+/* windward/school: the Sailing school mode. Each lesson has a goal, resets on failure and can switch off an assist you no longer need.
+ *   {id, t title, d text ({on touch|on a computer}), tip shown when passed, goal, unit, setup heading, boat (otherwise your own), course true: a real course and start line, fade} */
 const SCH=[
- {id:'trim',t:'Trim the sail',d:'You are sailing across the wind (a beam reach). The sail is let right out and flapping. Sheet in (↑ or Sheet in) until it stops flapping, then hold good trim for 20 seconds. The green line shows the ideal sail angle.',goal:20,unit:'s of good trim',setup:'reach',fade:['auto','opt']},
- {id:'tack',t:'Tacking',d:'Sailing upwind, turn the bow through the wind onto the other tack. Turn firmly so you do not stall head to wind (in irons), keep the sheet in, and build speed again. Make 3 good tacks.',goal:3,unit:'tacks',setup:'beat',fade:['vec']},
- {id:'gybe',t:'Gybing',d:'Sailing downwind, turn the stern through the wind so the boom swings across. Ease the sheet out first and turn smoothly. Make 2 clean gybes without capsizing or broaching.',goal:2,unit:'gybes',setup:'run',fade:[]},
- {id:'kite',t:'Spinnaker',d:'Bear away to about 140° off the wind and hoist the spinnaker (Kite or E). Sail 300 m with it full. Head up past about 100° and it collapses; too much heel and you broach.',goal:300,unit:'m under spinnaker',setup:'run',boat:'yacht',fade:[]},
- {id:'rules',t:'Right of way',d:'You are on port tack (wind over your left side). A boat on starboard tack is coming. Port gives way to starboard (Rule 10): tack, or bear away and pass behind her stern, without touching.',goal:1,unit:'boat avoided',setup:'rules',fade:[]}];
+ {id:'trim',t:'Trim the sail',d:'You are sailing across the wind (a beam reach) with the sail flapping. {Hold <b>Sheet in</b>|Hold <b>↑</b>} until it stops, then hold good trim for 20 seconds. The green line shows the ideal sail angle.',tip:'When in doubt, let it out: ease until the front of the sail just flutters, then pull in a touch. A sail pulled in too far is slow and only makes the boat heel.',goal:20,unit:'s of good trim',setup:'reach',fade:['auto','opt']},
+ {id:'look',t:'Look around',d:'Three things to try. {Tap the camera button|Press <b>V</b>} to change the view. {Drag on the water to look behind you|Hold <b>R</b> to look behind}. Then {hold <b>⟲</b>|hold <b>Z</b>} to rewind a mistake.',tip:'Look behind before every tack and gybe. {Race lines, in the menu under Settings,|<b>L</b> turns on race lines, which} show the wind, dirty air, gaps and who gives way.',goal:3,unit:'done',setup:'reach',fade:[]},
+ {id:'beat',t:'Sail upwind',d:'No boat can sail straight into the wind. Sheet right in and turn up until you are about {A}° off the wind. Closer than that and she stalls; wider and you sail too far. Hold it for 15 seconds.',tip:'Speed first, then height. If she feels slow, bear away a few degrees, let her accelerate, and ease her back up. VMG is how fast you are really getting to the mark.',goal:15,unit:'s in the groove',setup:'reach2',fade:[]},
+ {id:'tack',t:'Tacking',d:'Sailing upwind, turn the bow through the wind onto the other tack. Turn firmly so you do not stall head to wind (in irons), keep the sheet in, and build speed again. Make 3 good tacks.',tip:'Each tack costs boat lengths, so have a reason: a wind shift, clear air, or the layline to the mark.',goal:3,unit:'tacks',setup:'beat',fade:['vec']},
+ {id:'gybe',t:'Gybing',d:'Sailing downwind, turn the stern through the wind so the boom swings across. Ease the sheet out first and turn smoothly. Make 2 clean gybes without capsizing or broaching.',tip:'Gybe at full speed: the faster you go, the lighter the wind in the sail. Fast boats rarely sail straight downwind; they zigzag from gybe to gybe.',goal:2,unit:'gybes',setup:'run',fade:[]},
+ {id:'kite',t:'Spinnaker',d:'Bear away to about 140° off the wind and hoist the spinnaker ({<b>Kite</b>|<b>E</b>}). Sail 300 m with it full. Head up past about 100° and it collapses; too much heel and you broach.',tip:'In a gust, turn down with it to stay upright. Drop the kite a few lengths before the leeward mark, not at it.',goal:300,unit:'m under spinnaker',setup:'run',boat:'yacht',fade:[]},
+ {id:'foil',t:'Foils',d:'You have an IMOCA 60, which can lift herself on foils. Put them out ({<b>Foils</b>|<b>F</b>}), sail about 100° off the wind and trim for speed. Once she is fast enough she rises. Stay up for 10 seconds.',tip:'Foils pay on a reach in a breeze. In light air or hard upwind they are only drag, so bring them in. The AC and SailGP boats are the same idea, all the time: keep the speed up through every turn or you drop off the foils.',goal:10,unit:'s foiling',setup:'reach3',boat:'imoca',wind:19,fade:[]},
+ {id:'reef',t:'Reefing',d:'It is blowing hard and she is heeling too far, which is slow. Take in a reef ({<b>Reef</b>|<b>T</b>}). The label under your speed says if she needs another, or if you have taken in too much. Hold the right sail for 15 seconds.',tip:'If you are heeled over and the rudder drags, less sail is faster. Reef before the squall arrives, and shake it out when it has gone.',goal:15,unit:'s well balanced',setup:'beat',boat:'yacht',wind:25,fade:[]},
+ {id:'rules',t:'Port gives way',d:'You are on port tack (wind over your left side). A boat on starboard tack is coming. Port gives way to starboard (Rule 10): tack, or bear away and pass behind her stern, without touching.',tip:'Decide early. Passing close behind her stern costs far less than a late tack. On starboard, hold your course so others can keep clear.',goal:1,unit:'boat avoided',setup:'rules',boat:'yacht',fade:[]},
+ {id:'wind',t:'Windward keeps clear',d:'Now you are both on the same tack, and she is close to leeward (your left), sailing higher than you. The windward boat keeps clear (Rule 11). Turn up or tack to stay clear for 15 seconds.',tip:'A boat close astern keeps clear too (Rule 12), and an inside boat overlapped at a mark must be given room (Rule 18). To leeward, you can luff a rival up to spoil her attack.',goal:15,unit:'s kept clear',setup:'wind',boat:'yacht',fade:[]},
+ {id:'pen',t:'Take a penalty',d:'You have fouled another boat. Turn a full circle, all in one direction, to clear it. {Hold a steering button|Hold <b>←</b> or <b>→</b>} until it counts 360°.',tip:'Hitting a boat costs two turns, touching a mark one. Get clear of others and do them at once: you cannot finish while any are owed.',goal:1,unit:'turn done',setup:'beat',boat:'yacht',fade:[]},
+ {id:'start',t:'Make a good start',d:'Cross the line just after the gun, at full speed. The panel shows your distance, how long it takes you to get there, and the time you have to burn. Steer from side to side or ease the sheet to burn it, then sheet in and go.',tip:'Being two lengths late in clear air beats being early: over the line at the gun means going back, and if too many are over everyone restarts. If one end is marked as favoured, start nearer to it.',goal:1,unit:'good start',setup:'course',boat:'yacht',fade:[]},
+ {id:'mark',t:'Round a mark',d:'Mark 1 is ahead. Leave it on your port (left) side: sail just past it, then turn left around it and ease the sheet as you bear away. Do not touch it.',tip:'Go in wide and come out close: start the turn early so that you leave right beside the buoy. Come to the windward mark on starboard tack, when others must keep clear.',goal:1,unit:'mark rounded',setup:'course',boat:'yacht',fade:[]},
+ {id:'dirty',t:'Find clear air',d:'The boat ahead is spoiling your wind. Dirty air streams away downwind of every sail, and in it you are slower and cannot point as high. Tack or change your line, and sail 10 seconds in clear air.',tip:'Downwind it works the other way: sit behind the leader and your shadow slows her. When you are ahead, stay between your rivals and the next mark.',goal:10,unit:'s in clear air',setup:'dirty',boat:'yacht',fade:[]},
+ {id:'shift',t:'Play the shifts',d:'The wind swings from side to side. When it lets you point nearer the mark you are <b>lifted</b>: keep going. When it pushes you away you are <b>headed</b>: tack. Sail 10 seconds lifted on each tack.',tip:'Look for dark patches on the water: they are gusts, so sail towards them. One side of the course often has more wind. The start panel tells you which, though it can change.',goal:20,unit:'s lifted',setup:'beat',boat:'yacht',shift:16,fade:[]}];
 let SC=null;
 const TUT=Engine.tutorial.create({lessons:SCH,storeKey:'ww_school',el:$('lesson'),onAction:a=>{if(a==='r')setupRace(true);else if(a==='p')lessonGo(SC.i-1);else if(a==='n')lessonGo(SC.i+1)}});
 const nextLesson=TUT.next;
-function coachAI(b){b.sheet=clamp(b.sheet+clamp(clamp((b.opt-5)/83,0,1)-b.sheet,-.03,.03),0,1);return{rudder:clamp(wrap(b.wf-46*D-b.h)/(8*D),-1,1)}}
+function coachAI(b){b.sheet=clamp(b.sheet+clamp(clamp((b.opt-5)/83,0,1)-b.sheet,-.03,.03),0,1);return{rudder:clamp(wrap(b.wf+(b.hdg===undefined?-46*D:b.hdg)-b.h)/(8*D),-1,1)}}
 function lessonGo(i){if(!SC)return;SC.goI=clamp(i,0,SCH.length-1);setupRace(true)}
 /* ---- games/windward/setup.js ---- */
 /* windward/setup: Windward-only part */
@@ -4776,7 +4820,7 @@ function shiftTick(){if(course&&BSH.plan.length&&(R.state==='racing'||R.state===
 /* windward/startstate: every start (race, restart, free sail, daily, online) begins the same way, whatever was left on last time:
  *   auto-trim off (turn it on in Settings while you sail; it goes off again at the next start), foils out and set, spinnaker stowed. */
 {const o=setupRace;setupRace=function(){const r=o.apply(this,arguments);if(mode!=='school'&&O.auto){O.auto=false;syncOpts();saveOpts()}
-  for(const b of boats){const T=TYPES[b.type]||{};b.spinOn=false;b.spin=0;if(T.foil){b.foilDown=true;b.foil=1}}return r}}
+  for(const b of boats){const T=TYPES[b.type]||{};b.spinOn=false;b.spin=0;if(T.foil&&!(mode==='school'&&SC&&SCH[SC.i].id==='foil')){b.foilDown=true;b.foil=1}}return r}}
 /* ---- games/windward/windmap.js ---- */
 /* windward/windmap: the wind is not the same all over the course, so one side usually pays.
  *   Each lap has its own map, drawn from the race seed (the same for everyone in a daily or online race):
