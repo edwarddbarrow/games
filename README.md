@@ -8,8 +8,8 @@ Live at https://edwarddbarrow.github.io/games/ (GitHub Pages from `main`, root).
 | `broadside/` | Broadside (pirates) |
 | `gravity/` | Gravity (sailing space-time; Broadside's mechanics in space) |
 | `toybox/` | Toybox Turbo (kart racer) |
-| `paperskies/` | Paper Skies (paper plane folding and flying) |
-| `podstorm/` | Podstorm (podracing) |
+| `paperskies/` | Paper Skies (paper plane folding and flying) - retired, not on the main page |
+| `podstorm/` | Podstorm (podracing) - retired, not on the main page |
 | `allhallows/` | All Hallows (magical-school mystery board game; `gloamhallow/` redirects here) |
 
 ## Publishing an update
