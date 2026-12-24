@@ -747,7 +747,7 @@ const WA=1.3,GRAV=19;   // well width in radii; pull along the path, m/s^2 per u
 const wellH=(b,d)=>{const a=b.R*WA,q=1+d*d/(a*a);return -b.k*b.R/q},wellS=(b,d)=>{const a2=b.R*b.R*WA*WA,q=1+d*d/a2;return b.k*b.R*2*d/a2/(q*q)};
 function waveH(x,y){let h=0;for(const w of G.waves)h+=w.A*Math.sin(w.kx*x+w.ky*y-w.w*G.t+w.p);for(const r of G.rings){const q=(Math.hypot(x-r.x,y-r.y)-r.r)/r.w;if(q>-3&&q<3)h+=r.A*Math.exp(-q*q)}return h}
 // the hills die away close to a world, so orbits run smooth
-function calmAt(x,y){let k=1;for(const b of G.bodies){const d=Math.hypot(x-b.x,y-b.y)/orbitR(b);if(d<1.7)k*=.1+.9*sstep(.8,1.7,d)}return k}
+function calmAt(x,y){let k=1;for(const b of G.bodies){const d=Math.hypot(x-b.x,y-b.y)/calmR(b);if(d<1.7)k*=.1+.9*sstep(.8,1.7,d)}return k}
 function sheetH(x,y){let h=waveH(x,y)*calmAt(x,y);for(const b of G.bodies)h+=wellH(b,Math.hypot(x-b.x,y-b.y));return h}
 // downhill slope from the wells alone / with the waves
 function wellSlope(x,y){let gx=0,gy=0;for(const b of G.bodies){const dx=b.x-x,dy=b.y-y,d=Math.hypot(dx,dy)||1;if(d>b.R*14)continue;const s=wellS(b,d)/d;gx+=dx*s;gy+=dy*s}return{x:gx,y:gy}}
@@ -779,16 +779,16 @@ function fieldSync(){const U=FIELD_U;G.bodies.forEach((b,i)=>{if(i<MAXB)U.uB.val
 let shipN=1;
 /* ---- orbits ---- */
 const orbMass=b=>b.kind==='hole'?1.5:clamp(b.R/600,.16,1.35),orbV=b=>b.kind==='hole'?340:4.73*Math.pow(b.R,.6);   // circular speed at 1.8 radii: 75 round a moon, 170 round Tether, 280 round Old Bram
-const dangerR=b=>b.R*(b.kind==='hole'?2.4:b.kind==='star'?1.42:1.34),orbitR=b=>b.R*(b.kind==='hole'?6:b.kind==='moon'?3.7:2.7);
+const dangerR=b=>b.R*(b.kind==='hole'?2.4:b.kind==='star'?1.42:1.34),calmR=b=>b.R*(b.kind==='hole'?6:b.kind==='moon'?3.7:2.7),orbitR=b=>b.kind==='hole'?b.R*8:b.kind==='moon'?b.R*5:Math.min(b.R*4.3,b.R+2400);
 const gripOf=b=>b<.5?lerp(.3,1,b*2):lerp(1,2.1,b*2-1);   // how hard gravity holds her for a given bend
 // the world whose orbit she is in, or null
 function orbitOf(s){let o=null,q=1;for(const b of G.bodies){const d=dist(s,b)/orbitR(b);if(d<q){q=d;o=b}}return o}
 // where a slingshot along her heading would go: the world (or station, or course mark) nearest her line. {t,name,off,d}
 function slingAim(s){let best=null;const own=s.orbB,reach=slingReach(s);const L=G.bodies.filter(b=>b!==own&&!(b.par&&own&&b.par===own.id&&dist(b,s)<2500));if(G.course)L.push({x:G.course.x,y:G.course.y,R:60,name:G.course.name||'your mark',mark:1});
-  for(const b of L){const d=dist(s,b);if(d<700||d>reach*1.15)continue;const off=Math.abs(wrap(brg(s,b)-s.h)),w=off-Math.atan(b.R*1.6/d),z=w-(b.mark?.1:0)+(b.kind==='moon'?.12:0);if(w<.13&&(!best||z<best.w))best={t:b,name:b.name,w:z,off,d}}return best}
+  for(const b of L){const d=dist(s,b);if(d<700||d>reach*2.3)continue;const off=Math.abs(wrap(brg(s,b)-s.h)),w=off-Math.atan(b.R*1.6/d),z=w-(b.mark?.1:0)+(b.kind==='moon'?.12:0);if(w<.13&&(!best||z<best.w))best={t:b,name:b.name,w:z,off,d}}return best}
 const slingV=s=>{const b=s.orbB,v=b?orbV(b):90;return Math.max(Math.abs(s.u),v)*(1.15+1.05*s.orb)},slingSecs=s=>(2.2+5.2*s.orb)*(s.orbB?.6+.5*orbMass(s.orbB):.6),slingReach=s=>slingV(s)*(slingSecs(s)+1.6);
-function slingshot(){const s=G.me;if(!alive(s)||G.docked||s.held)return;if(!s.orbB||s.orb<.18){toast(s.orbB?'Not enough yet: ride the orbit round to wind up the slingshot':'No world to swing from: fall into an orbit first');return}
-  const a=slingAim(s),v=slingV(s),T=slingSecs(s),b=s.orbB;let h=s.h;if(a){const t=a.t,al=a.t.mark?0:Math.asin(clamp(t.R*1.95/a.d,0,.9)),k=brg(s,t);h=Math.abs(wrap(k-al-s.h))<Math.abs(wrap(k+al-s.h))?k-al:k+al}
+function slingshot(){const s=G.me;if(!alive(s)||G.docked||s.held)return;if(!s.orbB||s.orb<.1){toast(s.orbB?'Not enough yet: ride the orbit round to wind up the slingshot':'No world to swing from: fall into an orbit first');return}
+  const a=slingAim(s),v=slingV(s),b=s.orbB,T=Math.max(slingSecs(s),a?(a.d-(a.t.mark?300:orbitR(a.t)*.6))/v*1.12+.4:0);let h=s.h;if(a){const t=a.t,al=a.t.mark?0:Math.asin(clamp(t.R*1.95/a.d,0,.9)),k=brg(s,t);h=Math.abs(wrap(k-al-s.h))<Math.abs(wrap(k+al-s.h))?k-al:k+al}
   s.slingB=b;s.slingT=s.slingT0=T;s.slingV=v;s.slingH=wrap(h);s.slingTo=a?a.t.id||null:null;s.u=Math.max(s.u,v*.6);s.orb=0;s.plan=0;setTW(1);HOOK.emit('sling',s,{from:b,to:a&&a.name,v,T});toast(a?'Slingshot! Away to '+a.name:'Slingshot!','good');
   for(const f of fleet())if(dist(f,s)<1500&&!f.held){f.slingT=T;f.slingV=v;f.slingH=s.slingH;f.slingB=b}}
 /* ---- ships ---- */
@@ -812,7 +812,7 @@ function stepShip(s,dt){const C=CLS[s.cls],L=leanAt(s.x,s.y),g=slopeAt(s.x,s.y),
   const acc=C.acc*(s.mods.acc||1),brake=s.plan===2||still;s.fall=sl*Math.min(1,Math.abs(s.u)/40)*grip;
   if(sling){const q=s.slingT/(s.slingT0||s.slingT||1);s.u+=(s.slingV-s.u)*Math.min(1,dt*3.2);s.h=wrap(s.h+clamp(wrap(s.slingH-s.h),-1.3*dt,1.3*dt));if(me)s.slingH=wrap(s.slingH+s.rud*.3*dt);
     // steer clear of anything in the way, and stop for the world she was thrown to
-    for(const b of G.bodies){const d=dist(s,b);if(b!==s.slingB&&d<orbitR(b)*.98){s.slingT=0;if(me){s.catch=2.2;HOOK.emit('catch',s,b)}}else if(d<b.R*8&&b!==s.slingB){const a=wrap(brg(s,b)-s.slingH);if(Math.abs(a)<1.2&&Math.abs(Math.sin(a)*d)<b.R*1.6)s.slingH=wrap(s.slingH-Math.sign(a||1)*.5*dt)}}}
+    for(const b of G.bodies){const d=dist(s,b);if(b!==s.slingB&&d<orbitR(b)*(b.id===s.slingTo?.75:.6)){s.slingT=0;if(me){s.catch=2.2;HOOK.emit('catch',s,b)}}else if(d<b.R*8&&b!==s.slingB){const a=wrap(brg(s,b)-s.slingH);if(Math.abs(a)<1.2&&Math.abs(Math.sin(a)*d)<b.R*1.6)s.slingH=wrap(s.slingH-Math.sign(a||1)*.5*dt)}}}
   else{const fast=s.u-tg;s.catch=Math.max(0,(s.catch||0)-dt);
     s.u+=(tg-s.u)*acc*(fast>0?(brake?1.1:s.catch>0?1.6:.11+.5*clamp((s.u-V(s)*2.4)/(V(s)*3),0,1)):1)*dt;s.u+=GRAV*sl*(still?0:brake?.25:grip)*dt}
   s.u=clamp(s.u,-10,1400);
@@ -831,14 +831,15 @@ function stepShip(s,dt){const C=CLS[s.cls],L=leanAt(s.x,s.y),g=slopeAt(s.x,s.y),
 // in orbit: gravity bends her path round the world, speed builds, the slingshot winds up, and the red zone pulls
 function orbitStep(s,dt,grip,sling){s.px=(s.px||0)*(1-Math.min(1,dt*3));s.py=(s.py||0)*(1-Math.min(1,dt*3));const b=sling||s.held||s.plan===2?null:orbitOf(s);
   if(b!==s.orbB){if(b){if(!s.orbB||b.R>s.orbB.R)HOOK.emit('orbit',s,b)}if(!(s.slingT>0))s.orbL=s.orbB;s.orbB=b;s.orbA=0}
-  if(!b){s.orb=Math.max(0,s.orb-dt*.3);s.red=0;return}const d=dist(s,b),rD=dangerR(b),rO=orbitR(b),dep=clamp((rO-d)/(rO-rD),0,1),rel=wrap(brg(s,b)-s.h),side=rel>0?1:-1,tan=Math.abs(Math.sin(rel)),v=orbV(b)*Math.sqrt(b.R*1.8/d)*(b.kind==='hole'?1.4:1)*Math.pow(V(s)/70,.3),auto=G.helmsman;
+  if(!b){s.orb=Math.max(0,s.orb-dt*.3);s.red=0;return}const d=dist(s,b),rD=dangerR(b),rO=orbitR(b),dep=clamp((rO-d)/(rO-rD),0,1),rel=wrap(brg(s,b)-s.h),side=rel>0?1:-1,tan=Math.max(.22,Math.abs(Math.sin(rel))),v=orbV(b)*Math.pow(b.R*1.8/d,.28)*(b.kind==='hole'?1.4:1)*Math.pow(V(s)/70,.3),auto=G.helmsman;
   if(auto){s.red=0;return}
-  const top=v*1.45,round=sstep(.45,.85,tan),edge=sstep(0,.22,dep);
+  const top=v*1.45,round=sstep(.1,.5,tan),edge=sstep(0,.1,dep);
   // speed builds the deeper and heavier she rides
-  if(s.u<top&&!(s.catch>0))s.u+=(top-s.u)*(.05+.2*dep)*(.55+.45*grip)*round*edge*dt;
-  // her path curves round: heavy tightens, light widens, and speed carries her outward
-  const K=(1+.42*(grip-1))*(1.12-.2*clamp(s.u/top,0,1.3))+(d<rD?.25:0)+(grip>.75?.24*sstep(.62,.95,d/rO):0)-1.1*Math.cos(rel),w=Math.max(s.u,30)/d;s.h=wrap(s.h+side*w*K*tan*edge*(Math.abs(s.in.rud)>.3&&Math.sign(s.in.rud)!==side?.35:1)*dt);
-  if(round>.3){s.orb=clamp(s.orb+w*tan/TAU/.5*(.6+.8*dep)*round*edge*dt,0,1);if(s.orb>=1&&!s.orbF){s.orbF=1;HOOK.emit('orbFull',s,b)}}if(s.orb<.9)s.orbF=0;s.orbA=(s.orbA||0)+w*dt;
+  if(s.u<top&&!(s.catch>0))s.u+=(top-s.u)*(.14+.16*dep)*(.55+.45*grip)*round*edge*dt;
+  // her path curves round. Hands off she settles at the height she has, clear of the red; heavy sinks her, light lets her rise. The helm overrides
+  const hb=s.in.bend||0,w=Math.max(s.u,30)/d,keep=clamp(d,rD*1.28,rO*.84),off=hb>.3?.42:hb<-.3?-.5:clamp((d-keep)/(d*.22),-1,1)*.75,want=wrap(brg(s,b)-side*(Math.PI/2-off)),lim=Math.min(1.5,Math.max(s.u,40)*1.7/Math.max(d-rD,b.R*.3)+w),steer=Math.abs(s.in.rud)>.3;
+  s.h=wrap(s.h+(side*w*tan+clamp(wrap(want-s.h)*1.6,-lim,lim)*(steer?.2:1))*Math.min(1,edge*2)*dt);
+  if(round>.3){s.orb=clamp(s.orb+Math.max(w*tan/TAU*(1.2+1.6*dep),.075+.06*dep)*round*edge*dt,0,1);if(s.orb>=1&&!s.orbF){s.orbF=1;HOOK.emit('orbFull',s,b)}}if(s.orb<.9)s.orbF=0;s.orbA=(s.orbA||0)+w*dt;
   // the red zone
   const r=clamp((rD-d)/(rD-b.R*1.06),0,1);if(r>0&&!(s.red>0))HOOK.emit('red',s,b);s.red=r;if(r>0){const p=(24+75*r)*grip*orbMassK(b);s.px+=(b.x-s.x)/d*p*3*dt;s.py+=(b.y-s.y)/d*p*3*dt}}
 const orbMassK=b=>.6+.6*Math.min(1.2,orbMass(b));
@@ -881,7 +882,7 @@ function tick(dt){const me0=G.me;if(me0&&!me0.dead)setClock(me0,dt);const mt=me0
   const my=dt;dt=G.dtw;G.t+=dt;moveMoons(dt);const c=CONDS[G.cond];G.tide.a=wrap(G.tide.a0+.5*c.veer*n1(G.t/140));G.tide.s=c.tide*(1+.22*n1(G.t/37+9));
   if(c.ring&&!G.rings.length&&Math.random()<dt*.012*c.ring){const m=bodyOf('maw');G.rings.push({x:m.x,y:m.y,r:300,w:330,A:55+45*c.ring,v:210});HOOK.emit('ring')}for(const r of G.rings){r.r+=r.v*dt;r.A*=1-.012*dt}G.rings=G.rings.filter(r=>r.r<24000);
   const m=G.me;if(m&&!m.dead){m.in.rud=(HELD.right?1:0)-(HELD.left?1:0)||HELD.rud||0;m.in.bend=(HELD.up?1:0)-(HELD.down?1:0);
-    if(G.helmsman&&G.course){if(Math.abs(m.in.rud)>.3){G.helmsman=false;setTW(1);toast('You have the helm')}else{steerTo(m,navHeading(m,G.course));if(dist(m,G.course)<Math.max(180,m.u*2.2)){G.helmsman=false;setTW(1);toast((G.course.name||'Your mark')+' reached');G.course=null;HOOK.emit('arrive')}}}
+    if(G.helmsman&&G.course){if(Math.abs(m.in.rud)>.3){G.helmsman=false;setTW(1);toast('You have the helm')}else{steerTo(m,navHeading(m,G.course));const cb=G.bodies.find(b=>dist(b,G.course)<b.R*1.3&&dist(b,m)<orbitR(b)*.92);if(cb){G.helmsman=false;setTW(1);G.course=null;toast(cb.name+' has you. You have the helm: hold the orbit');HOOK.emit('arrive')}else if(dist(m,G.course)<Math.max(180,m.u*2.2)){G.helmsman=false;setTW(1);toast((G.course.name||'Your mark')+' reached');G.course=null;HOOK.emit('arrive')}}}
     if(G.tw>1&&(!G.helmsman||danger(1500))){if(danger(1500))toast('Fast time off: Compact ship near','bad');setTW(1)}}
   // coming up out of a deep well: how much of the world's time went by while you were down there
   if(m&&!m.dead){const q=m.tau/(1+1.9*m.quick);if(q<.66&&!G.deep)G.deep={t:G.t,s:G.shipT};else if(G.deep&&q>.8){const w=G.t-G.deep.t,h=G.shipT-G.deep.s,f=v=>v<90?Math.round(v)+' s':(v/60).toFixed(1)+' min';if(w-h>12)toast('You were down there '+f(h)+'. Up here, '+f(w)+' went by');G.deep=null}}
@@ -3587,10 +3588,10 @@ HOOK.on('pad',()=>{const L=navigator.getGamepads?navigator.getGamepads():[];let 
 #hdOrb.win{border-color:#7dfa9b}#hdOrb.win span{color:#7dfa9b}#hdOrb.red{border-color:#ff4b33;background:rgba(70,8,2,.86)}#hdOrb.red b{color:#ffb3a4}
 .touch #hdOrb{left:8px;transform:none;width:calc(100% - 138px);bottom:calc(190px + var(--sb));padding:6px 10px 7px}@media (max-height:500px),(min-width:700px){.touch #hdOrb{left:50%;transform:translateX(-50%);width:236px;bottom:calc(66px + var(--sb))}}@media (max-height:500px){.touch #hdOrb b{display:none}.touch #hdOrb.red b{display:block}.touch #hdOrb.red span{display:none}.touch.learn #hdOrb,.learn .touch #hdOrb{bottom:auto;top:calc(66px + var(--st));left:calc(50% + 122px);width:216px}}
 #hdAct.sling,#hdAct.slingw{border-image:none!important;border:1px solid #ffe0a0!important}#hdAct.sling{background:#7dfa9b!important;color:#04140a!important;border-color:#d9ffe4!important}#hdAct.slingw{background:#ffae2b!important;color:#1a0f00!important}`;document.head.appendChild(st);
- HOOK.on('hud',()=>{const s=G.me,on=G.playing&&alive(s)&&!G.docked&&!G.board&&!G.raid&&!G.aim&&!!s.orbB&&s.slingT<=0&&!G.helmsman;hdHide(e,!on);const a=$('hdAct'),act=on&&curAction();a.classList.toggle('sling',!!(act&&act.id==='sling'&&slingAim(s)));a.classList.toggle('slingw',!!(act&&act.id==='sling'&&!slingAim(s)));if(!on)return;const w=slingAim(s),red=s.red>0;e.classList.toggle('red',red);e.classList.toggle('win',!!w&&!red);
+ HOOK.on('hud',()=>{const s=G.me,ok=G.playing&&alive(s)&&!G.docked&&!G.board&&!G.raid&&!G.aim&&s.slingT<=0&&!G.helmsman,far=ok&&!s.orbB&&s.plan!==2&&G.mode!=='learn'?G.bodies.find(b=>dist(s,b)<orbitR(b)*1.35):null,on=ok&&!!s.orbB;hdHide(e,!on&&!far);if(far){e.classList.remove('red','win');hdSet(e.children[0],far.name+' is close');e.children[1].style.setProperty('--v',0);hdSet(e.children[2],Math.round((dist(s,far)-orbitR(far))/10)*10+' m to the green ring')}const a=$('hdAct'),act=on&&curAction();a.classList.toggle('sling',!!(act&&act.id==='sling'&&slingAim(s)));a.classList.toggle('slingw',!!(act&&act.id==='sling'&&!slingAim(s)));if(!on)return;const w=slingAim(s),red=s.red>0;e.classList.toggle('red',red);e.classList.toggle('win',!!w&&!red);
   hdSet(e.children[0],red?'PULL OUT: the well has you':'Orbiting '+s.orbB.name);e.children[1].style.setProperty('--v',s.orb.toFixed(2));e.children[1].style.setProperty('--c',s.orb>=1?'#7dfa9b':'#ffae2b');
-  hdSet(e.children[2],red?'Steer away, go light, or slingshot':s.orb<.18?'Hold the orbit to wind up':w?'Line is good for '+w.name:s.orb>=1?'Full: wait for a world ahead, or go':'Winding up: '+Math.round(slingV(s))+' m/s')})}
-addAction({id:'sling',pri:75,ok:()=>!!G.me.orbB&&G.me.orb>=.18&&!(G.me.slingT>0)&&!G.helmsman,get label(){return'Slingshot'},run(){slingshot()}});
+  hdSet(e.children[2],red?'Steer away, go light, or slingshot':s.orb<.1?'Hold the orbit to wind up':w?'Line is good for '+w.name:s.orb>=1?'Full: wait for a world ahead, or go':'Slingshot ready: '+Math.round(slingV(s))+' m/s and rising')})}
+addAction({id:'sling',pri:75,ok:()=>!!G.me.orbB&&G.me.orb>=.1&&!(G.me.slingT>0)&&!G.helmsman&&!(snCan()&&(G.me.plan===2||G.me.orb<.5||G.me.u<60)),get label(){return'Slingshot'},run(){slingshot()}});
 HOOK.on('orbit',(s,b)=>{if(s===G.me&&G.mode!=='learn'&&(!TOUCH()||b!==HOOK.ob)&&(HOOK.ob=b))toast(b.name+' has you: hold the orbit to build speed')});
 HOOK.on('red',(s,b)=>toast('Red zone! '+b.name+' is dragging you in','bad'));
 HOOK.on('orbFull',()=>TOUCH()||toast('Slingshot fully wound','good'));
@@ -3878,7 +3879,7 @@ const LNK={steer:['slide the <b>helm</b> left or right','use <b>A D</b> or <b>â†
 const lnWay=()=>typeof PAD!=='undefined'&&PAD&&PAD.on?2:TOUCH()?0:1,lnTx=t=>t.replace('{fast1}',()=>Math.round(V(G.me)*1.32)+' m/s').replace(/\{(\w+)\}/g,(m,k)=>LNK[k]?LNK[k][lnWay()]:m),lnUp=s=>Math.abs(s.psi)/D;
 const lnBody=()=>bodyOf('tether');
 // into orbit round Tether at a share of its ring; put back if she wanders off
-function lnRing(k){const b=lnBody(),s=G.me,a=3.4,d=orbitR(b)*k;s.x=b.x+Math.sin(a)*d;s.y=b.y-Math.cos(a)*d;s.h=wrap(a+Math.PI/2);s.u=130;s.z=0;s.plan=0;s.held=false;s.orb=0;s.slingT=0;s.px=s.py=0;s.rud=0;G.shots.length=0;RIGC.yaw=null}
+function lnRing(k){const b=lnBody(),s=G.me,a=3.4,d=b.R*2.7*k;s.x=b.x+Math.sin(a)*d;s.y=b.y-Math.cos(a)*d;s.h=wrap(a+Math.PI/2);s.u=130;s.z=0;s.plan=0;s.held=false;s.orb=0;s.slingT=0;s.px=s.py=0;s.rud=0;G.shots.length=0;RIGC.yaw=null}
 function lnKeep(){const b=lnBody();if(!G.me.orbB&&dist(G.me,b)>orbitR(b)*1.3){const o=G.me.orb;lnRing(.85);G.me.orb=o;toast('Back round Tether. Hold the orbit')}}
 // put her somewhere: distance d from a body at bearing a, heading h, making u
 function lnPut(b,a,d,h,u){const s=G.me;s.x=b.x+Math.sin(a)*d;s.y=b.y-Math.cos(a)*d;if(h!==undefined)s.h=wrap(h);s.u=u===undefined?V(s)*.7:u;s.z=0;s.held=false;s.plan=0;s.rud=0;G.shots.length=0;RIGC.yaw=null;fleet().forEach((f,i)=>{f.x=s.x-160-i*90;f.y=s.y+150;f.h=s.h;f.z=0})}
