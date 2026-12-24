@@ -75,15 +75,15 @@ fit();['resize','orientationchange','pageshow','load'].forEach(function(e){addEv
 #hdClockS{font-size:14px;color:#a9bccb;margin-top:2px}
 #hdTools{position:absolute;right:calc(12px + var(--sr));top:calc(158px + var(--st));display:flex;gap:6px}
 /* fire controls */
-#hdGuns{position:absolute;right:calc(12px + var(--sr));bottom:calc(12px + var(--sb));display:grid;grid-template-columns:repeat(3,76px);gap:6px;justify-content:end}
+#hdGuns{position:absolute;right:calc(12px + var(--sr));bottom:calc(12px + var(--sb));display:grid;grid-template-columns:repeat(6,35px);gap:6px;justify-content:end}
 .hdGun{position:relative;height:76px;border:0!important;background:none!important;padding:0}
 .hdGun canvas{position:absolute;inset:0;width:100%;height:100%}
 .hdGun span{position:absolute;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;font-size:17px;line-height:1.05;font-weight:700}
 .hdGun small{display:block;font-weight:500;font-size:12px;color:var(--dim)}
 #hdGuns .hdB{height:48px;padding:3px 6px;font-weight:600;font-size:15px}
 #hdGuns .hdB small{display:block;font-weight:500;font-size:13px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden}
-#hdShield{--f:var(--fBt);grid-column:2/4}#hdShield:hover{--f:var(--fBt)}#hdShield.on{--f:var(--fBT);color:#fff}#hdGuns #hdShield{padding-bottom:9px}#hdGuns #hdShield small{margin-top:0}#hdShield.cool span{opacity:.6}
-#hdShield:before{content:"";position:absolute;left:5px;right:5px;bottom:3px;height:4px;background:var(--seg),var(--c,var(--cy));transform-origin:0 50%;clip-path:inset(0 calc(100% - var(--v,1)*100%) 0 0)}
+#hdGuns>*{grid-column:span 2}#hdShield{--f:var(--fBt)}#hdShield:hover{--f:var(--fBt)}#hdShield.on{--f:var(--fBT);color:#fff}#hdGuns #hdShield,#hdGuns #hdBoost{padding-bottom:9px}#hdGuns #hdShield small,#hdGuns #hdBoost small{margin-top:0}#hdShield.cool span,#hdBoost.cool span{opacity:.6}#hdBoost.on{--f:var(--fBo);color:#fff6e2}
+#hdShield:before,#hdBoost:before{content:"";position:absolute;left:5px;right:5px;bottom:3px;height:4px;background:var(--seg),var(--c,var(--cy));transform-origin:0 50%;clip-path:inset(0 calc(100% - var(--v,1)*100%) 0 0)}
 #hdTrim,#hdMore,#hdTray{display:none}
 /* helm: slide left or right anywhere on it */
 #hdHelm{position:absolute;left:calc(12px + var(--sl));bottom:calc(236px + var(--sb));width:216px;height:54px;pointer-events:auto;touch-action:none;cursor:ew-resize;border:1px solid transparent;border-image:var(--f,var(--fP)) 12 fill/12px}
@@ -173,7 +173,7 @@ body #hdToast.long{font:500 16px/1.3 var(--fb)}
  #hdC{width:100%;height:62px}#hdClockT{font-size:15px}#hdClockS{font-size:13px}
  #hdGlass,.touch #hdGlass{left:calc(4px + var(--sl));top:calc(118px + var(--st));bottom:auto;width:154px;height:154px}
  #hdTools{right:calc(8px + var(--sr));top:calc(134px + var(--st));gap:6px}
- #hdGuns{right:calc(8px + var(--sr));bottom:calc(12px + var(--sb));grid-template-columns:repeat(3,60px);gap:6px}
+ #hdGuns{right:calc(8px + var(--sr));bottom:calc(12px + var(--sb));grid-template-columns:repeat(6,27px);gap:6px}
  .hdGun{height:64px}#hdGuns .hdB{padding:3px 2px}
  #hdHelm,.touch #hdHelm{left:calc(8px + var(--sl));width:calc(100vw - 214px - var(--sl) - var(--sr));max-width:200px;height:100px;bottom:calc(12px + var(--sb))}
  .touch.manual #hdTrim{left:calc(8px + var(--sl));bottom:calc(120px + var(--sb))}#hdTrim .hdB{min-width:78px}
@@ -197,7 +197,7 @@ body #hdToast.long{font:500 16px/1.3 var(--fb)}
  .touch #hdGlass{left:calc(202px + var(--sl));top:calc(4px + var(--st));bottom:auto;width:136px;height:136px}
  #hdClock{right:calc(8px + var(--sr));top:calc(8px + var(--st));width:184px;padding:6px 9px 7px}#hdC{width:100%;height:60px}#hdClockT{font-size:14px;margin-top:3px}#hdClockS{font-size:13px;margin-top:1px}
  #hdTools{right:calc(200px + var(--sr));top:calc(8px + var(--st))}
- #hdGuns{right:calc(8px + var(--sr));bottom:calc(8px + var(--sb));grid-template-columns:repeat(3,64px);gap:6px}.hdGun{height:64px}#hdGuns .hdB{padding:3px 4px}
+ #hdGuns{right:calc(8px + var(--sr));bottom:calc(8px + var(--sb));grid-template-columns:repeat(6,29px);gap:6px}.hdGun{height:64px}#hdGuns .hdB{padding:3px 4px}
  .touch #hdHelm{width:198px;height:92px;bottom:calc(8px + var(--sb));left:calc(8px + var(--sl))}
  .touch.manual #hdTrim{left:calc(8px + var(--sl));bottom:calc(106px + var(--sb))}
  #hdAct{bottom:calc(10px + var(--sb));max-width:250px;font-size:13px!important}
@@ -218,24 +218,24 @@ body #hdToast.long{font:500 16px/1.3 var(--fb)}
 /* ---- touch, cut to what a thumb needs: helm, three guns, shield, and one lit button that is whatever matters now ---- */
 .touch #hdAmmo,.touch #hdView,.touch #hdC,.touch #hdClockS{display:none}
 .touch #hdBar[hidden],.hdBar[hidden]{display:none}
-.touch #hdGuns #hdShield{grid-column:1/2;height:54px;font-size:16px}
+.touch #hdGuns #hdShield,.touch #hdGuns #hdBoost{grid-column:span 3;height:54px;font-size:17px}
 .touch #hdTools{top:calc(8px + var(--st));right:calc(8px + var(--sr));flex-wrap:nowrap;width:auto}
 .touch #hdClock{top:calc(58px + var(--st));right:calc(8px + var(--sr));width:auto;padding:4px 10px}.touch #hdClockT{margin:0;font-size:15px}
-.touch #hdAct,.touch.learn #hdAct{left:auto;transform:none;right:calc(12px + var(--sr));bottom:calc(94px + var(--sb));width:158px;height:54px;min-height:0;max-width:none;padding:4px 6px;font-size:13px!important;line-height:1.15!important}
+.touch #hdAct,.touch.learn #hdAct{left:auto;transform:none;right:calc(12px + var(--sr));bottom:calc(154px + var(--sb));width:240px;height:54px;min-height:0;max-width:none;padding:4px 6px;font-size:13px!important;line-height:1.15!important}
 .touch #hdTray.on{top:calc(58px + var(--st));right:calc(8px + var(--sr))}
 @media (max-width:620px) and (orientation:portrait){
  .touch #hdShip{width:calc(100vw - 172px);max-width:230px}
  .touch #hdGlass{top:calc(66px + var(--st))}
- .touch #hdAct,.touch.learn #hdAct{right:calc(8px + var(--sr));bottom:calc(82px + var(--sb));width:126px}
- .touch #hdWarn{top:calc(94px + var(--st))}.touch #hdHelms{bottom:calc(146px + var(--sb))}.touch #hdRange{bottom:calc(148px + var(--sb))}
+ .touch #hdAct,.touch.learn #hdAct{right:calc(8px + var(--sr));bottom:calc(142px + var(--sb));width:192px}
+ .touch #hdWarn{top:calc(94px + var(--st))}.touch #hdHelms{bottom:calc(204px + var(--sb))}.touch #hdRange{bottom:calc(148px + var(--sb))}
  .touch #hdToast{top:calc(228px + var(--st));font-size:16px}.touch #hdScan{top:calc(228px + var(--st))}
  #hd.touch~#ln{top:calc(226px + var(--st))}.touch.learn #hdToast{top:calc(396px + var(--st))}
 }
 @media (max-height:480px) and (orientation:landscape){
- .touch #hdAct,.touch.learn #hdAct{right:calc(8px + var(--sr));bottom:calc(78px + var(--sb));width:134px}
+ .touch #hdAct,.touch.learn #hdAct{right:calc(8px + var(--sr));bottom:calc(138px + var(--sb));width:204px}
  .touch #hdToast{bottom:calc(14px + var(--sb))}.touch.learn #hdToast{bottom:auto}
 }
-.touch #hdGuns #hdShield{grid-row:1}.touch #hdGuns .hdGun{grid-row:2}
+.touch #hdGuns #hdShield,.touch #hdGuns #hdBoost{grid-row:1}.touch #hdGuns .hdGun{grid-row:2}
 </style>
 <style>
 /* gravity/menu and chart */
@@ -827,7 +827,7 @@ function stepShip(s,dt){const C=CLS[s.cls],L=leanAt(s.x,s.y),g=slopeAt(s.x,s.y),
   s.opt=.5+.5*clamp(sl*9,-1,1);const wb=hand&&s.in.bend?.5+.5*s.in.bend:.5+crew;s.bend+=(wb-s.bend)*Math.min(1,dt*6);s.bendV+=(s.bend-s.bendV)*Math.min(1,dt*7);const grip=gripOf(s.bendV);
   s.shield=Math.max(0,(s.shield||0)-dt);s.shieldCd=Math.max(0,(s.shieldCd||0)-dt);s.surge=Math.max(0,s.surge-dt);s.surgeCd=Math.max(0,s.surgeCd-dt);s.slingT=Math.max(0,(s.slingT||0)-dt);const sling=s.slingT>0;s.surgeV+=((s.surge>0||sling?1:0)-s.surgeV)*Math.min(1,dt*(sling?5:1.8));
   const hurt=(.6+.4*s.hp/s.hpMax)*(.45+.55*s.coil)*(1-.4*s.breach),still=s.held||s.struck;
-  let tg=V(s)*(1-.16*Math.cos(s.psi))*hurt*(s.surge>0?1.6:1)*(s.repair?.7:1);
+  let tg=V(s)*(1-.16*Math.cos(s.psi))*hurt*(s.surge>0&&!me?1.6:1)*(s.repair?.7:1);
   if(s.plan===1)tg*=.68;if(s.plan===2)tg=7;tg=Math.max(tg,5);if(still)tg=0;s.tg=tg;
   const acc=C.acc*(s.mods.acc||1),brake=s.plan===2||still;s.fall=sl*Math.min(1,Math.abs(s.u)/40)*grip;
   const brk=me&&HELD.brake&&!still&&!s.orbB&&s.u>V(s);if(brk!==!!s.brk){s.brk=brk;if(brk)HOOK.emit('brake',s)}
@@ -837,7 +837,7 @@ function stepShip(s,dt){const C=CLS[s.cls],L=leanAt(s.x,s.y),g=slopeAt(s.x,s.y),
     for(const b of G.bodies){const d=dist(s,b);if(b!==s.slingB&&d<orbitR(b)*(b.id===s.slingTo?.75:.6)){s.slingT=0;if(me){s.catch=2.2;HOOK.emit('catch',s,b)}}else if(d<b.R*8&&b!==s.slingB){const a=wrap(brg(s,b)-s.slingH);if(Math.abs(a)<1.2&&Math.abs(Math.sin(a)*d)<b.R*1.6)s.slingH=wrap(s.slingH-Math.sign(a||1)*.5*dt)}}}
   else{const fast=s.u-tg;s.catch=Math.max(0,(s.catch||0)-dt);
     s.u+=(tg-s.u)*acc*(fast>0?(brake?1.1:s.catch>0?1.6:.11+.5*clamp((s.u-V(s)*2.4)/(V(s)*3),0,1)):1)*dt;s.u+=GRAV*sl*(still?0:brake?.25:grip)*dt}
-  s.u=clamp(s.u,-10,1400);
+  if(me&&s.surge>0&&!sling&&!still&&!brk&&s.boostV>s.u)s.u+=(s.boostV-s.u)*Math.min(1,dt*1.5);s.u=clamp(s.u,-10,1400);
   s.rud+=(clamp(s.in.rud,-1,1)-s.rud)*Math.min(1,dt*(me?7:5));
   const hold=s.plan===2?1.25:.4+.6*Math.min(1,Math.abs(s.u)/(V(s)*.55));if(!still&&!sling)s.h=wrap(s.h+s.rud*C.turn*(s.mods.turn||1)*hold*(.6+.4*s.coil)*dt);
   if(me)orbitStep(s,dt,grip,sling&&!brk);
@@ -882,7 +882,11 @@ function setPlan(i){const s=G.me;if(!alive(s))return;s.plan=i===undefined?(s.pla
 const SHIELD_T=4,SHIELD_CD=14,shieldLen=s=>SHIELD_T*(1+.3*((s.ref||{}).cell||0));
 function shieldUp(s=G.me,len,cd){if(!alive(s)||G.docked&&s===G.me)return false;if(s.shield>0)return false;if(s.shieldCd>0){if(s===G.me)toast('Shield charging: '+Math.ceil(s.shieldCd)+' s');return false}s.shield=s.shield0=len||shieldLen(s);s.shieldCd=s.shieldCd0=(cd||SHIELD_CD)+s.shield;HOOK.emit('shield',s);return true}
 // the gravity brake: held while she is flying fast, it digs her well in behind her. brakeOk = is there anything to brake
-const brakeOk=()=>{const s=G.me;return alive(s)&&!s.held&&!s.orbB&&!G.helmsman&&(s.slingT>0?s.slingT0-s.slingT>.5:s.u>V(s)*(HELD.brake?1.02:1.6))};
+const brakeOk=()=>{const s=G.me;return alive(s)&&!s.held&&!s.orbB&&!G.helmsman&&(s.slingT>0?s.slingT0-s.slingT>.5:!(s.surge>0)&&s.u>V(s)*(HELD.brake?1.02:2.3))};
+// boost: a short, hard shove along her heading, for open space with no slope to fall down
+const BOOST_T=4,BOOST_CD=10;
+function boost(){const s=G.me;if(!alive(s)||G.docked||s.held||s.struck||G.board||G.raid)return false;if(s.surge>0||s.slingT>0)return false;if(s.surgeCd>0){toast('Boost charging: '+Math.ceil(s.surgeCd)+' s');return false}
+  s.boostV=Math.max(V(s)*2.6,Math.min(Math.abs(s.u)+70,330));s.surge=BOOST_T;s.surgeCd=BOOST_T+BOOST_CD;s.plan=0;HELD.brake=false;setTW(1);HOOK.emit('surge',s);return true}
 const flipAuto=()=>{OPT.auto=!OPT.auto;saveOpt();toast(OPT.auto?'The crew ride the hills a little when you let go':'The bend is all yours: hold W to go heavy, S to go light')};
 function setCourse(x,y,name){for(const b of G.bodies){const d=Math.hypot(x-b.x,y-b.y);if(d<b.R*1.5){const k=b.R*1.55/(d||1);x=b.x+(x-b.x)*k;y=b.y+(y-b.y)*k}}G.course={x,y,name:name||''};HOOK.emit('course',G.course)}
 function setHelmsman(on){if(on&&!G.course){toast('Set a course on the chart first');return}G.helmsman=!!on;if(!on)setTW(1);toast(on?'The helmsman has her':'You have the helm')}
@@ -934,8 +938,8 @@ function camStep(dt){const cam=T3.cam,s=MENUCAM||G.me;if(!s){cam.position.set(36
   if(R.shake>.01){const q=R.shake*L*.02;cam.position.x+=rnd(-q,q);cam.position.y+=rnd(-q,q);R.shake*=1-Math.min(1,dt*3)}
   SPD.step(s,dt);const f=(P.f+(T3.h>T3.w?10:0)+Math.min(sp,1.3)*4+SPD.k*27+SPD.kick*12)*(R.scope?.32:1);if(Math.abs(cam.fov-f)>.05){cam.fov+=(f-cam.fov)*Math.min(1,dt*5);cam.updateProjectionMatrix()}}
 // how fast it should feel: k 0..1.2 from her speed, kick = the punch of a launch (she leaps ahead of the camera, then it catches up)
-const SPD={k:0,kick:0,step(s,dt){const w=MENUCAM||!s.u?0:clamp((s.u-105)/330,0,1.2);this.k+=(w-this.k)*Math.min(1,dt*(w>this.k?4:1.7));this.kick*=1-Math.min(1,dt*1.5)}};
-HOOK.on('sling',()=>{SPD.kick=1;RIGC.shake+=1.6});HOOK.on('newgame',()=>{SPD.k=SPD.kick=0});
+const SPD={k:0,kick:0,step(s,dt){const w=MENUCAM||!s.u?0:Math.max(clamp((s.u-105)/330,0,1.2),s.surge>0&&s===G.me?.5:0);this.k+=(w-this.k)*Math.min(1,dt*(w>this.k?4:1.7));this.kick*=1-Math.min(1,dt*1.5)}};
+HOOK.on('sling',()=>{SPD.kick=1;RIGC.shake+=1.6});HOOK.on('surge',s=>{if(s===G.me){SPD.kick=Math.max(SPD.kick,.75);RIGC.shake+=.9}});HOOK.on('newgame',()=>{SPD.k=SPD.kick=0});
 // ship models: makeShip3(ship) -> {g: Group whose nose points to -Z, upd(ship,dt,cam distance), dispose()}
 function ships3(dt){for(const s of G.ships){let o=T3.o3.get(s);const d=Math.hypot(s.x-T3.cam.position.x,s.y-T3.cam.position.z);if(d>9000||s.dead&&s.deadT>14){if(o)o.g.visible=false;if(s.dead&&s.deadT>14&&o){T3.sc.remove(o.g);if(o.dispose)o.dispose();T3.o3.delete(s)}continue}
     if(!o){o=makeShip3(s);T3.o3.set(s,o);T3.sc.add(o.g);o.g.rotation.order='YXZ'}o.g.visible=!(s===G.me&&G.view==='bridge'&&!MENUCAM);o.g.position.set(s.x,s.z,s.y);o.g.rotation.set(s.pitch,-s.h,s.roll);o.upd(s,dt,d)}
@@ -3423,7 +3427,7 @@ const HD=hdE(`<div id="hd" hidden>
 <div id="hdTrim"><button class="hdB" data-k="up">Heavy</button><button class="hdB" data-k="down">Light</button></div>
 <div id="hdHelm" role="slider" aria-label="Helm: slide left or right to steer" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><canvas></canvas></div>
 <div id="hdGuns">
- <button class="hdB" id="hdAmmo"></button><button class="hdB" id="hdShield"><span>Shield</span><small></small></button>
+ <button class="hdB" id="hdAmmo"></button><button class="hdB" id="hdShield"><span>Shield</span><small></small></button><button class="hdB" id="hdBoost"><span>Boost</span><small></small></button>
  <button class="hdGun" data-s="P" aria-label="Port cannon: hold to aim, let go to fire"><canvas></canvas><span>Port</span></button><button class="hdGun" data-s="B" aria-label="Bow lance: hold to aim, let go to fire"><canvas></canvas><span>Bow</span></button><button class="hdGun" data-s="S" aria-label="Starboard cannon: hold to aim, let go to fire"><canvas></canvas><span>Stbd</span></button></div>
 <div class="hdP" id="hdFight" hidden><h2></h2><p></p><div id="hdSides"><div><div class="n"><span>Your boarders</span><b></b></div><i style="--c:#ffae2b"></i><i class="m" style="--c:#5cc8ff"></i></div><div><div class="n"><span>Their crew</span><b></b></div><i style="--c:#ff5a42"></i><i class="m" style="--c:#5cc8ff"></i></div></div><div id="hdOrd"></div><button id="hdFlee">Break off</button></div>
 <div class="hdP" id="hdPrize" hidden></div>
@@ -3520,7 +3524,7 @@ function hdGunDraw(b){const g=hdCan(b.firstChild);if(!g)return;const s=G.me,sd=b
   if(sd!=='B'){const ok=ro>.6;g.fillStyle=ok?'#7dfa9b':'rgba(125,250,155,.16)';if(ok){g.shadowColor='#7dfa9b';g.shadowBlur=8}g.fillRect(W/2-11,8,22,5);g.shadowBlur=0}else{g.strokeStyle=rdy?'#ffc562':'rgba(255,174,43,.4)';g.lineWidth=1.5;g.beginPath();g.moveTo(W/2-6,14);g.lineTo(W/2,8);g.lineTo(W/2+6,14);g.stroke()}const c=rdy?'#fff6e2':'#b9ae97';if(b.__c!==c){b.__c=c;b.style.color=c}}
 /* ---- plain buttons ---- */
 const hdLive=()=>G.playing&&!G.paused&&!G.docked&&G.me&&!G.me.dead&&!(typeof CHART==='object'&&CHART.open),hdTap=(id,fn)=>$(id).addEventListener('click',e=>{e.preventDefault();e.currentTarget.blur();fn(e)});
-hdTap('hdAuto',()=>{flipAuto()});hdTap('hdChart',()=>typeof chartOpen==='function'&&chartOpen());hdTap('hdView',()=>cycleView());hdTap('hdPause',()=>pauseGame(true));hdTap('hdAmmo',()=>hdLive()&&hdFn('cycleAmmo'));{const e=$('hdShield');e.addEventListener('pointerdown',v=>{v.preventDefault();if(hdLive())shieldUp()});e.addEventListener('click',v=>{e.blur();if(!v.detail&&hdLive())shieldUp()})}hdTap('hdAct',()=>hdLive()&&doAction());
+hdTap('hdAuto',()=>{flipAuto()});hdTap('hdChart',()=>typeof chartOpen==='function'&&chartOpen());hdTap('hdView',()=>cycleView());hdTap('hdPause',()=>pauseGame(true));hdTap('hdAmmo',()=>hdLive()&&hdFn('cycleAmmo'));for(const[id,f]of[['hdShield',()=>shieldUp()],['hdBoost',()=>boost()]]){const e=$(id);e.addEventListener('pointerdown',v=>{v.preventDefault();if(hdLive())f()});e.addEventListener('click',v=>{e.blur();if(!v.detail&&hdLive())f()})}hdTap('hdAct',()=>hdLive()&&doAction());
 hdTap('hdSlow',()=>{if(G.tw<=1)setHelmsman(false);else setTW(G.tw>4?4:G.tw>2?2:1)});hdTap('hdFast',()=>setTW(G.tw<2?2:G.tw<4?4:8));hdTap('hdFlee',()=>{if(G.raid)hdFn('fleeRaid');else if(G.board)hdFn('fleeBoard')});
 for(const b of HD.querySelectorAll('#hdTrim button')){b.addEventListener('pointerdown',e=>{e.preventDefault();HELD[b.dataset.k]=true});for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,()=>{HELD[b.dataset.k]=false})}
 const HDTRAY=[['steer','Shot',()=>hdFn('cycleAmmo'),1],['pause','Brakes',()=>setPlan()],['view','Change view',()=>cycleView()],['scan','Scanner',()=>hudScan()],['fleet','Fleet order',()=>hdFn('fleetOrder')],['swap','Swap ship',()=>hdFn('swapShip')]],HDTB={};
@@ -3585,6 +3589,7 @@ HOOK.on('hud',()=>{const s=G.me,vis=G.playing&&!!s&&!(typeof CHART==='object'&&C
   for(const b of HD.querySelectorAll('.hdGun'))hdGunDraw(b);
   const A=AMMO[s.ammo]||AMMO.slug,key=t=>TOUCH()?'':`<small class="k">${t}</small>`;hdHtml($('hdAmmo'),`<span style="color:${A.c}">${A.n}</span>${key('Shot, C')}`);hdSet(HDTB.Shot.lastChild,'Shot: '+A.n);hdSet(HDTB.Brakes.lastChild,s.plan===2?'Brakes off':'Brakes');const fl=fleet().length>0;hdHide(HDTB['Fleet order'],!fl);hdHide(HDTB['Swap ship'],!fl);
   const sb=$('hdShield'),up=s.shield>0,cd=s.shieldCd>0;hdV(sb,up?s.shield/s.shield0:cd?1-s.shieldCd/((s.shieldCd0||18)-(s.shield0||4)):1);hdCss(sb,up?'#dff6ff':'#5cc8ff');sb.classList.toggle('on',up);sb.classList.toggle('cool',!up&&cd);hdSet(sb.children[1],up?'Up':cd?Math.ceil(s.shieldCd)+' s':TOUCH()?'Ready':'Shift');
+  const bb=$('hdBoost'),bu=s.surge>0,bc=s.surgeCd>0;hdV(bb,bu?s.surge/BOOST_T:bc?1-s.surgeCd/BOOST_CD:1);hdCss(bb,bu?'#fff0cf':'#ffae2b');bb.classList.toggle('on',bu);bb.classList.toggle('cool',!bu&&bc);hdSet(bb.children[1],bu?'Go!':bc?Math.ceil(s.surgeCd)+' s':TOUCH()?'Ready':'T');
   hdHide(cb,TOUCH()&&s.coil>.75);hdHide(wb,TOUCH()&&s.crew>s.crewMax*.75);
   const c=G.aim?null:curAction(),ac=$('hdAct');hdHide(ac,!c);if(c){const w=c.id==='sling'?slingAim(s):null;if(c.id==='sling'&&TOUCH()){ac.__t=null;hdHtml(ac,'Slingshot<small>'+(w?'to '+w.name:Math.round(slingV(s))+' m/s')+'</small>');hdV(ac,s.orb)}else if(c.hold){ac.__t=null;hdHtml(ac,'Gravity brake'+(TOUCH()?'<small>'+(HELD.brake?Math.round(s.u)+' m/s':'hold')+'</small>':'  (hold B)'))}else{ac.__h=null;hdSet(ac,(typeof c.label==='function'?c.label():c.label)+(TOUCH()?'':'  (B)'))}}
   const hm=$('hdHelms');hdHide(hm,!G.helmsman||innerHeight<480&&(!!c||!!G.aim));if(G.helmsman)hdSet(hm.children[0],'Steering for '+(G.course&&G.course.name||'your mark')+(G.tw>1?', time ×'+G.tw:''));
@@ -3602,7 +3607,7 @@ function hudKey(e){const c=e.code;if(e.metaKey||e.ctrlKey||e.altKey)return false
   const dg=/^(Digit|Numpad)([1-4])$/.exec(c);if(dg){hdOrder(+dg[2]-1);return true}
   if(c==='Space'||c==='Escape'){e.preventDefault();pauseGame(true);return true}
   if(G.paused)return false;const sd={KeyQ:'P',KeyE:'S',KeyR:'B'}[c];if(sd){if(!G.board&&!G.raid){HDK[c]=1;hdFn('aimStart',sd)}return true}
-  const F={KeyC:()=>hdFn('cycleAmmo'),KeyX:()=>setPlan(),KeyT:()=>shieldUp(),KeyB:()=>hdDo(),Enter:()=>hdDo(),KeyF:()=>hdFn('fleetOrder'),KeyN:()=>hdFn('swapShip'),KeyP:()=>hdFn('toggleVent'),KeyG:()=>hdFn('toggleRepair'),KeyZ:()=>hudScan(),KeyY:()=>{RIGC.back=1},KeyV:()=>cycleView(),KeyJ:()=>setHelmsman(!G.helmsman),
+  const F={KeyC:()=>hdFn('cycleAmmo'),KeyX:()=>setPlan(),KeyT:()=>boost(),KeyB:()=>hdDo(),Enter:()=>hdDo(),KeyF:()=>hdFn('fleetOrder'),KeyN:()=>hdFn('swapShip'),KeyP:()=>hdFn('toggleVent'),KeyG:()=>hdFn('toggleRepair'),KeyZ:()=>hudScan(),KeyY:()=>{RIGC.back=1},KeyV:()=>cycleView(),KeyJ:()=>setHelmsman(!G.helmsman),
    BracketRight:()=>setTW(G.tw<2?2:G.tw<4?4:8),BracketLeft:()=>setTW(G.tw>4?4:G.tw>2?2:1),KeyM:()=>{mnSound(!OPT.sound);toast(OPT.sound?'Sound on':'Sound off')},ShiftLeft:()=>shieldUp(),ShiftRight:()=>shieldUp(),KeyH:()=>shieldUp(),KeyI:()=>flipAuto()}[c];
   if(F){e.preventDefault();F();return true}return false}
 addEventListener('keyup',e=>{const c=e.code,sd={KeyQ:'P',KeyE:'S',KeyR:'B'}[c];if(sd&&HDK[c]){HDK[c]=0;hdFn('aimEnd',sd)}if(c==='KeyY')RIGC.back=0;if(c==='KeyB'||c==='Enter')HELD.brake=false;});
@@ -3617,7 +3622,7 @@ function padMove(dx,dy,r){const C=padC(r);if(!C.length)return padF(null);if(!PAD
 HOOK.on('pad',()=>{const L=navigator.getGamepads?navigator.getGamepads():[];let p=null;for(const q of L)if(q&&q.connected){p=q;break}if(!p){if(PAD.f)padF(null);return}if(!PAD.told){PAD.told=true;toast('Controller ready: triggers fire, A acts, View opens the chart')}
   const bt=i=>!!(p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.5)),pr=i=>bt(i)&&!PAD.prev[i],r=padOpen(),n=performance.now(),ch=typeof CHART==='object'&&CHART.open;
   if(r){for(const k of['left','right','up','down'])HELD[k]=false;const x=p.axes[0]||0,y=p.axes[1]||0,d=bt(14)||x<-.5?'l':bt(15)||x>.5?'r':bt(12)||y<-.5?'u':bt(13)||y>.5?'d':'';if(d&&(d!==PAD.dir||n>PAD.rep)){PAD.rep=n+(d!==PAD.dir?380:150);padMove(d==='l'?-1:d==='r'?1:0,d==='u'?-1:d==='d'?1:0,r)}PAD.dir=d;if(PAD.f&&!r.contains(PAD.f)||!PAD.f)padMove(0,0,r);if(pr(0)&&PAD.f)PAD.f.click();if(pr(1)){if(ch)chartClose();else if(typeof MN==='object'&&MN.open)mnBack();else padKey('Escape','keydown')}if(pr(8)&&ch)chartClose();if(pr(9)&&typeof MN==='object'&&MN.open&&G.playing)closeMenu()}
-  else{if(PAD.f)padF(null);if(G.board||G.raid){[0,1,2,3].forEach(i=>{if(pr(i))hdOrder(i)})}else{const K={0:'KeyB',1:'KeyR',2:'KeyT',3:'KeyV',4:'KeyQ',5:'KeyE',6:'KeyQ',7:'KeyE',10:'KeyX',11:'KeyF'};for(const i in K){const o=bt(i),w=!!PAD.prev[i];if(o===w)continue;if(o)padKey(K[i],'keydown');else if(/[QERB]$/.test(K[i]))padKey(K[i],'keyup')}}
+  else{if(PAD.f)padF(null);if(G.board||G.raid){[0,1,2,3].forEach(i=>{if(pr(i))hdOrder(i)})}else{const K={0:'KeyB',1:'KeyR',2:'KeyH',3:'KeyT',12:'KeyV',4:'KeyQ',5:'KeyE',6:'KeyQ',7:'KeyE',10:'KeyX',11:'KeyF'};for(const i in K){const o=bt(i),w=!!PAD.prev[i];if(o===w)continue;if(o)padKey(K[i],'keydown');else if(/[QERB]$/.test(K[i]))padKey(K[i],'keyup')}}
     if(pr(8)&&typeof chartOpen==='function'&&G.playing)chartOpen();if(pr(9)&&G.playing)pauseGame(true);const rx=p.axes[2]||0,ry=p.axes[3]||0;if(Math.abs(rx)>.2){RIGC.dy+=rx*.045;RIGC.dragT=0}if(Math.abs(ry)>.25)RIGC.zoom=clamp(RIGC.zoom*(1+ry*.025),.45,5)}
   for(let i=0;i<17;i++)PAD.prev[i]=bt(i)});
 /* ---- games/gravity/ui/orbit.js ---- */
@@ -3923,7 +3928,7 @@ HOOK.on('respawn',()=>{SV.t=0;saveGame()});
  *   Words   {steer} {fireS}... become the button on a touch screen, the key on a computer or the button on a controller (LNK)
  *   Your place is remembered (gv_learn). Back and Skip move between lessons.  */
 const LN={i:-1,on:false,wait:0,k:'',f:{},auto0:null,hits:0,hulk:null,o:null,cs:null,rt:0};
-const LNK={steer:['slide the <b>helm</b> left or right','use <b>A D</b> or <b>← →</b>','use the <b>left stick</b>'],deep:['slide the <b>helm pad up</b>','hold <b>W</b> or <b>↑</b>','push the <b>left stick up</b>'],shal:['slide the <b>helm pad down</b>','hold <b>S</b> or <b>↓</b>','pull the <b>left stick down</b>'],brake:['Hold <b>Gravity brake</b>','Hold <b>B</b>','Hold <b>A</b>'],shield:['tap <b>Shield</b>','press <b>Shift</b>','press <b>X</b>'],
+const LNK={steer:['slide the <b>helm</b> left or right','use <b>A D</b> or <b>← →</b>','use the <b>left stick</b>'],deep:['slide the <b>helm pad up</b>','hold <b>W</b> or <b>↑</b>','push the <b>left stick up</b>'],shal:['slide the <b>helm pad down</b>','hold <b>S</b> or <b>↓</b>','pull the <b>left stick down</b>'],brake:['Hold <b>Gravity brake</b>','Hold <b>B</b>','Hold <b>A</b>'],shield:['tap <b>Shield</b>','press <b>Shift</b>','press <b>X</b>'],boost:['tap <b>Boost</b>','press <b>T</b>','press <b>Y</b>'],
  chart:['tap <b>Chart</b>','press <b>Tab</b>','press <b>View</b>'],go:['tap <b>Steer for me</b> on the chart','press <b>J</b>, or pick <b>Steer for me</b> on the chart','choose <b>Steer for me</b> on the chart'],fast:['tap <b>+</b> beside the helmsman\'s order, or <b>×4</b> on the chart','press <b>]</b>, or pick <b>×4</b> on the chart','choose <b>×4</b> on the chart'],
  fireS:['hold <b>Stbd</b>','hold <b>E</b>','hold <b>RT</b>'],fireP:['<b>Port</b>','<b>Q</b>','<b>LT</b>'],aim:['slide your thumb up or down for range','<b>↑ ↓</b> set the range','the stick sets the range'],ammo:['tap the <b>dots</b> at the top, then <b>Shot</b>','press <b>C</b>','press <b>C</b> on a keyboard'],act:['tap <b>the lit button</b>','press <b>B</b>','press <b>A</b>']};
 const lnWay=()=>typeof PAD!=='undefined'&&PAD&&PAD.on?2:TOUCH()?0:1,lnTx=t=>t.replace('{fast1}',()=>Math.round(V(G.me)*1.32)+' m/s').replace(/\{(\w+)\}/g,(m,k)=>LNK[k]?LNK[k][lnWay()]:m),lnUp=s=>Math.abs(s.psi)/D;
@@ -3940,8 +3945,8 @@ function lnHulkOff(){G.ships=G.ships.filter(s=>!s.lnT);LN.hulk=null}
 // an old Compact hulk: d metres off, ang degrees round from the bow (90 = to starboard), turned by h from your heading
 function lnHulk(d,ang,o){lnHulkOff();const s=G.me,a=s.h+ang*D;o=o||{};const t=makeShip(o.cls||'warden','navy',s.x+Math.sin(a)*d,s.y-Math.cos(a)*d,s.h+(o.turn||0),{name:'Old Hulk',lnT:true,harmless:true,u:o.u||0});t.plan=2;t.hp=t.hpMax=600;t.crew=o.crew||t.crewMax;LN.hh=t.h;LN.hu=o.u||0;LN.hulk=t;LN.hits=0;return t}
 const LNL=[
- {ch:'The helm',t:'Take the helm',d:'She turns while you hold the helm over, and runs straight when you let go. ',hl:'hdHelm',
-  set(){lnOpen(100);LN.acc=0;LN.hp=G.me.h},tick(){LN.acc+=Math.abs(wrap(G.me.h-LN.hp));LN.hp=G.me.h},pr:()=>LN.acc/(Math.PI/2),s:[['Turn her a quarter circle: {steer}',()=>LN.acc>=Math.PI/2]]},
+ {ch:'The helm',t:'Take the helm',d:'She turns while you hold the helm over, and runs straight when you let go. If you are slow and there is no hill to fall down, boost.',hl:'hdHelm hdBoost',
+  set(){lnOpen(100);LN.acc=0;LN.hp=G.me.h},tick(){LN.acc+=Math.abs(wrap(G.me.h-LN.hp));LN.hp=G.me.h;if(LN.acc>=Math.PI/2&&G.me.surge>0)LN.f.b=1},pr:()=>Math.min(1,LN.acc/(Math.PI/2))*.6+(LN.f.b?.4:0),s:[['Turn her a quarter circle: {steer}',()=>LN.acc>=Math.PI/2],['Give her a shove: {boost}',()=>LN.f.b]]},
  {ch:'The helm',t:'Ride the hills',d:'Space rolls in hills and dips. Go heavy and gravity grips her: she plunges. Go light and it barely holds her: she glides. Heavy down, light up, and she keeps the speed.',tip:'It is like a glider or a skateboard in a bowl. In a storm the hills are mountains, and a good pilot is twice as fast as a lazy one.',hl:'hdHelm hdTrim hdGlass',
   set(){const s=G.me;s.x=-2600;s.y=-8600;s.h=1.1;s.u=V(s);s.z=0;s.plan=0;RIGC.yaw=null;LN.a=LN.b=0},tick(dt){const s=G.me;if(s.fall>.03&&s.bendV>.68)LN.a+=dt;if(s.fall<-.03&&s.bendV<.32)LN.b+=dt;if(LN.a>=3&&LN.b>=2.5&&s.u>V(s)*1.32)LN.f.c=1},pr:()=>(Math.min(LN.a/3,1)+Math.min(LN.b/2.5,1)+(LN.f.c?1:clamp(G.me.u/V(G.me)-.6,0,.7)))/3,
   s:[['Going downhill, go heavy: {deep}',()=>LN.a>=3],['Going uphill, go light: {shal}',()=>LN.b>=2.5],['Keep swapping, down and up, until she makes '+'{fast1}',()=>LN.f.c]]},
@@ -3967,7 +3972,7 @@ const LNL=[
  {ch:'Fighting',t:'Choose your shot',d:'<b>Bolts</b> break hulls. <b>Drag shot</b> thickens time round her, so she moves and loads as if in treacle. <b>Shard shot</b> cuts down her crew.',tip:'Drag to stop her running, shard to thin her crew, then board. Bolts if you only want her gone.',hl:'hdAmmo hdMore',far:560,
   set(){lnOpen(100);const s=G.me;s.ammo='slug';s.cdP=s.cdS=0;setPlan(1);lnHulk(190,90)},tick(){const s=G.me;s.u=Math.min(s.u,15);s.cdS=Math.min(s.cdS,3);s.cdP=Math.min(s.cdP,3)},s:[['Load drag shot: {ammo}. Then hit her with it',()=>LN.f.drag],['Load shard shot and hit her again',()=>LN.f.drag&&LN.f.shard]]},
  {ch:'Fighting',t:'Raise the shield',d:'While it is up, nothing gets through. It lasts four seconds, then needs time to charge, so the moment you choose is everything.',tip:'Watch for the flash of her cannon, then raise it. Big Compact ships have shields too: hold your fire until theirs drops.',hl:'hdShield',far:560,
-  set(){lnOpen(100);const s=G.me;s.shield=s.shieldCd=0;setPlan(1);lnHulk(190,90);LN.t=0},tick(dt){const s=G.me,t=LN.hulk;s.u=Math.min(s.u,15);s.shieldCd=Math.min(s.shieldCd,7);if(s.shield>0){LN.f.a=1;LN.t-=dt;if(LN.t<=0&&t){LN.t=.7;LN.b=(LN.f.b=(LN.f.b||0)+1);HOOK.emit('shieldHit',s,s.x+(t.x-s.x)*.2,s.y+(t.y-s.y)*.2,0)}}},s:[['Raise the shield: {shield}',()=>LN.f.a],['Let it take three hits',()=>LN.f.b>=3]]},
+  set(){lnOpen(100);const s=G.me;s.shield=s.shieldCd=s.surge=s.surgeCd=0;setPlan(1);lnHulk(190,90);LN.t=0},tick(dt){const s=G.me,t=LN.hulk;s.u=Math.min(s.u,15);s.shieldCd=Math.min(s.shieldCd,7);if(s.shield>0){LN.f.a=1;LN.t-=dt;if(LN.t<=0&&t){LN.t=.7;LN.b=(LN.f.b=(LN.f.b||0)+1);HOOK.emit('shieldHit',s,s.x+(t.x-s.x)*.2,s.y+(t.y-s.y)*.2,0)}}},s:[['Raise the shield: {shield}',()=>LN.f.a],['Let it take three hits',()=>LN.f.b>=3]]},
  {ch:'Fighting',t:'Board her',d:'A ship taken is worth far more than a ship destroyed. Come close alongside at about her speed.',tip:'Watch what her crew do and answer it: the right order is lit. When they waver, go for her captain.',hl:'hdAct',far:420,
   set(){lnOpen(100);const s=G.me;setPlan(2);s.u=8;s.crew=s.crewMax;const t=lnHulk(82,90,{u:6});t.hp=40;t.hpMax=110;t.crew=Math.round(s.crewMax*.28);t.harmless=false;t.name='Old Hulk';LN.n0=fleet().length},tick(){const s=G.me,t=LN.hulk;if(G.board||G.prize)LN.f.a=1;if(LN.f.a&&!G.board&&!G.prize&&(fleet().length>LN.n0||!t||t.dead||!G.ships.includes(t)||t.side!=='navy'))LN.f.b=1;if(!G.board&&!G.prize)s.u=Math.min(s.u,14)},
   s:[['Alongside her, {act} to board',()=>LN.f.a],['Win the fight, then make her yours',()=>LN.f.b]]},
@@ -4027,7 +4032,7 @@ const MNP={
  <h3>Stay out of the red</h3><p>On the scope and on the sheet, <b>red</b> marks where a well drags ships down. If you are caught, go light, steer away, or slingshot out. Hit the world and you may not climb out again.</p>
  <h3>Mind the clocks</h3><p>Time runs slow deep in a well. There, the world outside hurries past you. So the ship higher up has the time gauge: she loads faster, turns faster and fires more often than the ship below her. Get above your enemy, then open fire. A mark by her name shows it: ▲ means her clock is quicker than yours.</p>
  <h3>Fight, board, take</h3><p>Your cannon fire to the sides. Hold a side to aim, ${T?'slide up or down':'press up or down'} for range, and let go when the brackets close in and turn green. Bolts break hulls, drag shot slows her very clock, shard shot cuts down her crew. When she is slow and beaten, come alongside and board.</p><p>Your <b>shield</b> stops every shot for four seconds, then has to charge. Raise it when you see her fire. Big Compact ships have one too, so hold your fire until it drops.</p>
- <h3>Controls</h3>${T?'<div class="mnKeys"><span><b>Helm pad</b>left or right to steer, up for heavy, down for light</span><span><b>Port, Stbd</b>hold, slide, let go</span><span><b>Bow</b>the lance ahead</span><span><b>Shield</b>stops shot for 4 seconds</span><span><b>Lit button</b>slingshot, brake (hold), board, dock</span><span><b>Dots, top right</b>shot, brakes, fleet, view</span><span><b>Drag space</b>look round</span><span><b>Pinch</b>zoom</span></div>':'<div class="mnKeys"><span><b>A D</b>steer</span><span><b>W S</b>heavy, light (or range)</span><span><b>Q E</b>port, starboard</span><span><b>R</b>bow lance</span><span><b>C</b>change shot</span><span><b>Shift</b>shield</span><span><b>X</b>brakes</span><span><b>B</b>slingshot, brake (hold), board, dock</span><span><b>1 to 4</b>orders</span><span><b>F</b>fleet order</span><span><b>N</b>swap ship</span><span><b>P, G</b>vent, repair</span><span><b>Z</b>scanner</span><span><b>Y, V</b>astern, view</span><span><b>Tab</b>chart</span><span><b>J</b>steer for me</span><span><b>[ ]</b>fast time</span><span><b>I</b>crew assist</span><span><b>L, M</b>log, sound</span></div>'}<div class="mnRow"><button class="mnGo go" data-a="back">Done</button></div>`},
+ <h3>Controls</h3>${T?'<div class="mnKeys"><span><b>Helm pad</b>left or right to steer, up for heavy, down for light</span><span><b>Port, Stbd</b>hold, slide, let go</span><span><b>Bow</b>the lance ahead</span><span><b>Shield</b>stops shot for 4 seconds</span><span><b>Boost</b>a short burst of speed</span><span><b>Lit button</b>slingshot, brake (hold), board, dock</span><span><b>Dots, top right</b>shot, brakes, fleet, view</span><span><b>Drag space</b>look round</span><span><b>Pinch</b>zoom</span></div>':'<div class="mnKeys"><span><b>A D</b>steer</span><span><b>W S</b>heavy, light (or range)</span><span><b>Q E</b>port, starboard</span><span><b>R</b>bow lance</span><span><b>C</b>change shot</span><span><b>Shift</b>shield</span><span><b>T</b>boost</span><span><b>X</b>brakes</span><span><b>B</b>slingshot, brake (hold), board, dock</span><span><b>1 to 4</b>orders</span><span><b>F</b>fleet order</span><span><b>N</b>swap ship</span><span><b>P, G</b>vent, repair</span><span><b>Z</b>scanner</span><span><b>Y, V</b>astern, view</span><span><b>Tab</b>chart</span><span><b>J</b>steer for me</span><span><b>[ ]</b>fast time</span><span><b>I</b>crew assist</span><span><b>L, M</b>log, sound</span></div>'}<div class="mnRow"><button class="mnGo go" data-a="back">Done</button></div>`},
  pause(){return `<h2>Paused</h2><p>The ${G.me?G.me.name:'ship'} is holding for you.</p><div class="mnL">${mnBtn('resume','Carry on')}${G.mode==='free'&&typeof saveGame==='function'?mnBtn('save','Save the voyage'):''}${mnBtn('settings','Settings')}${mnBtn('help','How to play')}${mnBtn('quit','Leave for the title',G.mode==='free'?'Your voyage is saved first':'')}</div>`},
  lost(){const s=G.stats||{};return `<h2>She is gone</h2><p>${G.me?'The '+G.me.name+' broke up':'Your ship broke up'} after ${Engine.math.fmt(G.shipT||0)} by her own clock, and ${Engine.math.fmt(G.t||0)} by Anvil's.</p><p>${G.mode==='skirmish'?'The fight is lost.':'The escape pods will carry you to Mercy Anchorage. The gold you had aboard is lost. '+(G.bank>0?Math.round(G.bank)+' in the bank is safe.':'Next time, bank some.')}</p><div class="mnL">${G.mode==='skirmish'?mnBtn('again','Fight again'):mnBtn('respawn','Start again from Mercy Anchorage')}${mnBtn('title','Leave for the title')}</div>`}};
 function mnShow(p){MN.page=p;mnB.innerHTML=MNP[p]();mnB.scrollTop=0;mnEl.className='gv-ui on '+p+(p==='help'?' wide':'')+(p==='ship'||p==='weather'?' two':'')+(G.playing&&p!=='ship'&&p!=='weather'?' pause':'');mnStage()}
