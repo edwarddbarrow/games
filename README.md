@@ -7,7 +7,8 @@ Live at https://edwarddbarrow.github.io/games/ (GitHub Pages from `main`, root).
 | `windward/` | Windward (sailing) - publish the iPad build (Windward-iPad.html) |
 | `broadside/` | Broadside (pirates) |
 | `gravity/` | Gravity (sailing space-time; Broadside's mechanics in space) |
-| `stonefold/` | Stonefold (medieval village building) |
+| `stonefold/` | Stonefold (medieval village building, England and France) |
+| `stonefold-before/` | Stonefold as it was before France, kept for comparison |
 | `toybox/` | Toybox Turbo (kart racer) |
 | `paperskies/` | Paper Skies (paper plane folding and flying) - retired, not on the main page |
 | `podstorm/` | Podstorm (podracing) - retired, not on the main page |
