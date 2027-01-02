@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>window.FILES={"core": "core.c7be584b.js", "en": "en.0acd9173.js", "enM": "en-models.307f4cbb.js", "fr": "fr.0102c0d4.js", "frM": "fr-models.0e9cf059.js"};
+<html lang="en"><head><script>window.FILES={"core": "core.17798b42.js", "en": "en.cbcb57bf.js", "enM": "en-models.307f4cbb.js", "fr": "fr.9d7b77b7.js", "frM": "fr-models.0e9cf059.js"};
 /* boot.js - which land, and then only the files of that land. LAND is kept with each village, and a new game leaves a note for the page that loads next (see pick.js) */
 (function(){const rd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},K='stonelands.';let l=null;
-/* the first time: a copy of the newest village from the other versions on this device. They are not touched */
-try{const g=k=>localStorage.getItem(k);if(!g(K+'copied')&&!g(K+'villages'))for(const A of['stonesolo'+'.','stone'+'fold.']){const v=(JSON.parse(g(A+'villages')||'[]')).sort((a,b)=>(b.at||0)-(a.at||0))[0],t=v&&g(A+'v.'+v.id);if(!t)continue;localStorage.setItem(K+'v.'+v.id,t);if(g(K+'v.'+v.id)!==t){localStorage.removeItem(K+'v.'+v.id);break}v.land='en';localStorage.setItem(K+'villages',JSON.stringify([v]));localStorage.setItem(K+'last',JSON.stringify(v.id));const q=g(A+'p.'+v.id);if(q)localStorage.setItem(K+'p.'+v.id,q);break}localStorage.setItem(K+'copied','1')}catch(e){}
+/* villages from before there were two lands, from any version on this device: the four newest are copied across once, as England. The old ones stay where they were */
+try{const S=localStorage;if(!S.getItem(K+'old')){S.setItem(K+'old','1');const N=rd(K+'villages')||[],all=[];for(const O of['stonefold.','stonesolo.'])for(const v of rd(O+'villages')||[])all.push([O,v]);all.sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+for(const[O,v]of all.slice(0,4)){const t=S.getItem(O+'v.'+v.id);if(!t||N.some(q=>q.id===v.id))continue;S.setItem(K+'v.'+v.id,t);N.push(Object.assign({},v,{land:'en'}));S.setItem(K+'villages',JSON.stringify(N))}
+if(all[0]&&!S.getItem(K+'last'))S.setItem(K+'last',JSON.stringify(all[0][1].id));const o=S.getItem('stonefold.save.2');if(o&&!S.getItem(K+'save.2'))S.setItem(K+'save.2',o);for(const[O,v]of all.slice(0,4)){const q=S.getItem(O+'p.'+v.id);if(q)S.setItem(K+'p.'+v.id,q)}}}catch(e){}
 try{const t='sf|';if(typeof window.name==='string'&&window.name.slice(0,3)===t){const o=JSON.parse(window.name.slice(3));l=o.land||null}}catch(e){}
 if(!l){const h=rd(K+'hop');if(h&&Date.now()-h.t<30000)l=h.land||null}
 const m=/[#&]land=(\w\w)/.exec(location.hash||'');if(m)l=m[1];
@@ -119,7 +121,7 @@ h1.lg{background:var(--lg) 50% 50%/contain no-repeat;aspect-ratio:1200/306;font-
 #coach .cb{display:flex;align-items:center;gap:14px;margin-bottom:-3px}#coach .cb i{flex:1;height:7px;border:1.5px solid #5d4426;border-radius:3px;background:linear-gradient(90deg,#8d2f27 var(--p),#fff5da var(--p))}#coach button{min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:3px;font-size:15px}#coach button.go{text-decoration:none;font-size:17px;font-weight:700;padding:0 22px;background:var(--oakimg) center/260px,#6b4a2e;color:#fbeed0;border-radius:5px;text-shadow:0 1px 2px #000b;box-shadow:inset 0 0 0 1.5px #2f1f12,inset 0 0 0 3.5px #ffd257,0 2px 4px #0005}
 #ui.learn #goal,#ui.learn #warn{display:none!important}#ui.learn #toast{top:auto;bottom:calc(150px + var(--b))}#ui.learn.sheet #toast{bottom:calc(calc(var(--vh)*37) + 16px)}
 .lit{outline:3.5px solid #ffd257!important;outline-offset:3px;border-radius:8px;animation:lit 1.3s ease-in-out infinite}@keyframes lit{50%{outline-color:#fff3b0;outline-offset:6px}}.tag.r.here{box-shadow:inset 0 0 0 1.5px #2f1f12,inset 0 0 0 3.5px #ffd257,0 2px 5px #0007}
-@media(max-width:700px){#ui.learn #coach{top:calc(66px + var(--t));width:auto;left:8px;right:8px}#ui.learn #coach.cr{right:66px}#ui.learn #coach.cl{left:64px}#ui.learn #coach p{font-size:15.5px}}
+@media(max-width:700px){#ui.learn #coach{top:calc(66px + var(--t));width:auto;left:8px;right:8px}#ui.learn #coach.cr,#ui.learn #side.open~#coach{right:66px}#ui.learn #coach.cl{left:64px}#ui.learn #coach p{font-size:15.5px}}
 @media(max-height:480px){#coach{top:calc(6px + var(--t));width:min(380px,calc(100% - 420px));border-width:11px 14px}#coach p{font-size:14.5px;margin:1px 0 2px}#coach b{font-size:16px}#coach small{display:none}#coach button{min-height:40px}#ui.learn #panel{max-height:calc(var(--vh)*62)}#ui.learn #toast{bottom:calc(84px + var(--b));top:auto}#menu .c{width:min(700px,100%);display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#menu h1,#menu p{grid-column:1/-1}}
 .act.lit,.mini .lit{outline-offset:-4px;animation:none}
 
